@@ -53,11 +53,11 @@
       href="https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js"
     />
     <link rel="stylesheet" href="./css/fonts.css" />
+    <link rel="stylesheet" href="./css/style.css" />
     <link
       rel="stylesheet"
-      href="./css/style.css"
+      href="./css/sindan.css?v=20261124-keifont-diagnosis"
     />
-    <link rel="stylesheet" href="./css/sindan.css?v=20261124-keifont-diagnosis" />
     <link rel="stylesheet" href="./css/responsive-menu.css" />
     <script src="./js/responsive-menu.js" defer></script>
   </head>
@@ -100,7 +100,12 @@
     </div>
 
     <header class="entry-menu responsive-menu">
-      <img class="menu-mobile-logo responsive-menu-logo" src="./images/Deepy's-logo.png" alt="DEEPY’s" loading="lazy" />
+      <img
+        class="menu-mobile-logo responsive-menu-logo"
+        src="./images/Deepy's-logo.png"
+        alt="DEEPY’s"
+        loading="lazy"
+      />
       <button
         class="responsive-menu-toggle"
         type="button"
@@ -110,37 +115,180 @@
       >
         <span class="responsive-menu-icon" aria-hidden="true"></span>
       </button>
-      <nav id="entry-menu-panel" class="responsive-menu-panel public-menu-links" aria-label="サイトナビゲーション">
+      <nav
+        id="entry-menu-panel"
+        class="responsive-menu-panel public-menu-links"
+        aria-label="サイトナビゲーション"
+      >
         <a href="./index.html">トップ</a>
-        <a href="./lp.html#story">物語を読む</a>
+        <a href="./index.html?view=landing">物語を読む</a>
         <a href="./index.html?view=diagnosis">地底人診断</a>
       </nav>
     </header>
 
     <!-- ファーストビュー -->
     <section id="first-view" class="screen first-view">
-      <button id="start-game" type="button">ゲームをはじめる</button>
-      <button class="google-login-button" data-google-login type="button">
-        <span class="google-mark" aria-hidden="true">G</span>Google でログイン
+      <h1 class="entry-title">DEEPY’s</h1>
+      <button id="open-landing" class="meet-button" type="button">
+        <span class="meet-button-kicker">地底の仲間</span>
+        <span class="meet-button-label">に会いに行く</span>
       </button>
-      <button id="email-login-shortcut" type="button">メールでログイン</button>
-      <p class="google-auth-message" role="status" aria-live="polite"></p>
+      <p
+        class="google-auth-message first-view-status"
+        role="status"
+        aria-live="polite"
+      ></p>
     </section>
+
+    <!-- ランディング -->
+    <section id="landing-screen" class="screen landing-screen" hidden>
+      <img class="landing-bg" src="./LP画像/lp-bg 4.png" alt="" />
+      <div class="landing-layout">
+        <div class="landing-main">
+          <header class="landing-sky">
+            <div class="landing-hero">
+              <img
+                class="landing-logo"
+                src="./images/Deepy's-logo.png"
+                alt="Hello Deepy’s 地底のルームメイト"
+              />
+              <div class="scroll-hint" aria-hidden="true">
+                <p class="scroll-hint-label">scroll</p>
+                <div class="scroll-hint-track">
+                  <span class="scroll-hint-line"></span>
+                  <span class="scroll-hint-stone"></span>
+                </div>
+              </div>
+            </div>
+            <p class="landing-lead">
+              時は2127年。世界は少しずつ衰退の一途をたどっていた。<br />
+              世界中が宇宙へとビジネスを広げる中、<br />
+              日本が目を向けたのは、なんと「地底」だった！
+            </p>
+          </header>
+
+          <div class="landing-ground" aria-hidden="true"></div>
+
+          <div class="landing-cave">
+            <div class="landing-beat landing-beat-find">
+              <p class="landing-copy">
+                調査を進めると、かつて日本の調査員とピラミッドの<br />
+                遺跡を調査したことがあるという地底人を発見！<br />
+                私たちは彼らとの交流を始めることにした。
+              </p>
+              <div class="landing-pyramid-scene">
+                <img
+                  class="float-in landing-mini-deepy"
+                  src="./LP画像/deepy-2.png"
+                  alt=""
+                />
+                <img
+                  class="float-in landing-pyramid"
+                  src="./LP画像/pyramid 2.png"
+                  alt="調査メモのようなピラミッド"
+                />
+              </div>
+            </div>
+
+            <div class="landing-beat landing-beat-exchange">
+              <p class="landing-copy">
+                新たな発展と改革のきっかけを求め、<br />
+                ついに地底人との交換留学を試験的に<br />
+                スタートすることに……！
+              </p>
+              <div class="landing-cards">
+                <img
+                  class="float-in landing-card landing-card-a"
+                  src="./LP画像/card1.png"
+                  alt="地底人たちの写真カード"
+                />
+                <img
+                  class="float-in landing-card landing-card-b"
+                  src="./LP画像/card2.png"
+                  alt="DEEPYの写真カード"
+                />
+              </div>
+            </div>
+
+            <div class="landing-finale">
+              <p class="landing-cta-copy">
+                さあ、みんなも地底人のルームメイトとして<br />
+                どんな仲間がいるのか地底を探索しに行こう！！
+              </p>
+              <button id="descend-login" class="landing-descend" type="button">
+                地底に降りる↓
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="landing-rail">
+          <button
+            id="open-deepy-intro"
+            class="landing-deepy"
+            type="button"
+            disabled
+          >
+            <img src="./LP画像/deepy-lp.png" alt="DEEPYのあいさつを聞く" />
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div id="deepy-intro" class="deepy-intro" hidden>
+      <button
+        class="deepy-intro-backdrop"
+        type="button"
+        data-close-intro
+        aria-label="とじる"
+      ></button>
+      <div
+        class="deepy-intro-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="deepy-intro-title"
+        tabindex="-1"
+      >
+        <img src="./LP画像/hukidasi.png" alt="" />
+        <div class="deepy-intro-copy">
+          <p id="deepy-intro-title">初めまして！わたしはDEEPY！</p>
+          <p>今回は、地上人のみなさんを地底の交流プログラムへご案内します！</p>
+          <p>
+            普段は地上のことを研究していて、特に日本のことについて学んでいるよ！
+          </p>
+          <p>
+            実は、地底の世界にも地上について書かれた本がたくさん残っているんです！
+          </p>
+          <p>
+            ずっと地上の人とお話ししてみたかったんだ！今回の交流で、お互いの世界についてたくさん知っていけたら嬉しいな！
+          </p>
+        </div>
+        <button class="deepy-intro-close" type="button" data-close-intro>
+          とじる
+        </button>
+      </div>
+    </div>
 
     <!-- ログイン・ゲスト参加 -->
     <section id="login-screen" class="screen login-screen" hidden>
-      <h2 id="login-heading" tabindex="-1">地底の世界へようこそ！</h2>
-      <p>あなたはどうやって地底生活を始める？</p>
-
-      <button class="google-login-button" data-google-login type="button">
-        <span class="google-mark" aria-hidden="true">G</span>Google でログイン
-      </button>
-      <p class="google-auth-message" role="status" aria-live="polite"></p>
-
-      <button id="guest-button">ゲストとして遊ぶ</button>
-      <button id="register-button">新規登録</button>
-      <button id="login-button">続きからログイン</button>
-      <a class="login-story-link" href="./lp.html">物語を読む</a>
+      <div class="login-stage">
+        <div class="login-heading-wrap">
+          <h2 id="login-heading" tabindex="-1">地底の世界へようこそ！</h2>
+          <p>どうやって地底に入る？</p>
+        </div>
+        <div class="login-art-wrap">
+          <img class="login-art" src="./LP画像/login-bg.png" alt="" />
+          <div class="login-board">
+            <button class="google-login-button" data-google-login type="button">
+              <span class="google-mark" aria-hidden="true">G</span>Google
+              でログイン
+            </button>
+            <p class="google-auth-message" role="status" aria-live="polite"></p>
+            <button id="guest-button" type="button">ゲストとして遊ぶ</button>
+            <button id="register-button" type="button">新規登録</button>
+            <button id="login-button" type="button">続きからログイン</button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- ④ ゲストのニックネーム入力画面 -->
@@ -286,7 +434,9 @@
           </nav>
 
           <div class="sidebar-footer">
-            <p class="deepy-speech">ようこそ<br />ディーピーズの<br />世界へ！</p>
+            <p class="deepy-speech">
+              ようこそ<br />ディーピーズの<br />世界へ！
+            </p>
             <img
               loading="lazy"
               class="deepy-menu"
@@ -342,7 +492,12 @@
 
             <div class="friendship-pill">
               <span class="star-icon" aria-hidden="true">
-                <img src="./images/star-icon.png" alt="" width="22" height="22" />
+                <img
+                  src="./images/star-icon.png"
+                  alt=""
+                  width="22"
+                  height="22"
+                />
               </span>
               <span
                 >友情ポイント
@@ -389,7 +544,11 @@
               <div class="carousel-ring">
                 <article class="character-card chippy">
                   <div class="character-portrait">
-                    <img loading="lazy" src="./images/green.png" alt="CHIPPY" />
+                    <img
+                      loading="lazy"
+                      src="./images/chippy-home.png"
+                      alt="CHIPPY"
+                    />
                   </div>
                   <div class="character-info">
                     <h3>CHIPPY</h3>
@@ -429,7 +588,7 @@
                   <div class="character-portrait">
                     <img
                       loading="lazy"
-                      src="./images/purple.png"
+                      src="./images/nasupy-home.png"
                       alt="NASUPY"
                     />
                   </div>
@@ -505,35 +664,77 @@
             <section id="diagnosis-start" class="diagnosis-screen">
               <div class="diagnosis-card diagnosis-start-card">
                 <p class="diagnosis-kicker">DEEPY’s</p>
-                <h1 class="diagnosis-title" tabindex="-1" data-focus>地底人診断</h1>
+                <h1 class="diagnosis-title" tabindex="-1" data-focus>
+                  地底人診断
+                </h1>
                 <p class="diagnosis-lead">
-                  10個の質問に答えると、7匹の地底人の中から<br class="diagnosis-br-pc" />
+                  10個の質問に答えると、7匹の地底人の中から<br
+                    class="diagnosis-br-pc"
+                  />
                   あなたと相性ぴったりの子がわかるよ！
                 </p>
                 <p class="diagnosis-meta">全10問・4つの中から選んでね</p>
-                <button id="diagnosis-start-button" class="diagnosis-button is-primary" type="button">診断をはじめる</button>
+                <button
+                  id="diagnosis-start-button"
+                  class="diagnosis-button is-primary"
+                  type="button"
+                >
+                  診断をはじめる
+                </button>
               </div>
             </section>
 
             <section id="diagnosis-question" class="diagnosis-screen" hidden>
               <div class="diagnosis-progress">
-                <p id="diagnosis-progress-text" class="diagnosis-progress-text">1 / 10</p>
-                <div class="diagnosis-progress-track" role="progressbar" aria-label="質問の進み具合" aria-valuemin="1"
-                  aria-valuemax="10" aria-valuenow="1">
-                  <span id="diagnosis-progress-bar" class="diagnosis-progress-bar"></span>
+                <p id="diagnosis-progress-text" class="diagnosis-progress-text">
+                  1 / 10
+                </p>
+                <div
+                  class="diagnosis-progress-track"
+                  role="progressbar"
+                  aria-label="質問の進み具合"
+                  aria-valuemin="1"
+                  aria-valuemax="10"
+                  aria-valuenow="1"
+                >
+                  <span
+                    id="diagnosis-progress-bar"
+                    class="diagnosis-progress-bar"
+                  ></span>
                 </div>
               </div>
 
               <div class="diagnosis-card diagnosis-question-card">
-                <p id="diagnosis-question-number" class="diagnosis-question-number">Q1</p>
-                <h1 id="diagnosis-question-text" class="diagnosis-question-text" tabindex="-1" data-focus></h1>
+                <p
+                  id="diagnosis-question-number"
+                  class="diagnosis-question-number"
+                >
+                  Q1
+                </p>
+                <h1
+                  id="diagnosis-question-text"
+                  class="diagnosis-question-text"
+                  tabindex="-1"
+                  data-focus
+                ></h1>
                 <ol id="diagnosis-options" class="diagnosis-options"></ol>
               </div>
 
-              <button id="diagnosis-back" class="diagnosis-text-button" type="button">はじめの画面にもどる</button>
+              <button
+                id="diagnosis-back"
+                class="diagnosis-text-button"
+                type="button"
+              >
+                はじめの画面にもどる
+              </button>
             </section>
 
-            <section id="diagnosis-result" class="diagnosis-screen diagnosis-result" hidden aria-live="polite"></section>
+            <section
+              id="diagnosis-result"
+              class="diagnosis-screen diagnosis-result"
+              hidden
+              aria-live="polite"
+            ></section>
           </div>
         </div>
 
@@ -924,21 +1125,54 @@
                 「家を選ぶ」で、お気に入りの家をひとつ選んでね。
               </p>
               <div class="house-toolbar" role="group" aria-label="家の操作">
-                <button id="house-move" class="house-tool" type="button" disabled>
-                  <img src="./images/house-tool-move.png" alt="" draggable="false" />
+                <button
+                  id="house-move"
+                  class="house-tool"
+                  type="button"
+                  disabled
+                >
+                  <img
+                    src="./images/house-tool-move.png"
+                    alt=""
+                    draggable="false"
+                  />
                   <span class="house-tool-label">移動</span>
                 </button>
-                <button id="house-flip" class="house-tool" type="button" disabled>
-                  <img src="./images/house-tool-mirror.png?v=20261125" alt="" draggable="false" />
+                <button
+                  id="house-flip"
+                  class="house-tool"
+                  type="button"
+                  disabled
+                >
+                  <img
+                    src="./images/house-tool-mirror.png?v=20261125"
+                    alt=""
+                    draggable="false"
+                  />
                   <span class="house-tool-label">向きを変える</span>
                 </button>
-                <button id="house-remove" class="house-tool" type="button" disabled>
-                  <img src="./images/house-tool-store.png" alt="" draggable="false" />
+                <button
+                  id="house-remove"
+                  class="house-tool"
+                  type="button"
+                  disabled
+                >
+                  <img
+                    src="./images/house-tool-store.png"
+                    alt=""
+                    draggable="false"
+                  />
                   <span class="house-tool-label">家をしまう</span>
                 </button>
                 <button id="house-add" class="house-tool" type="button">
-                  <img src="./images/house-tool-choose.png" alt="" draggable="false" />
-                  <span id="house-add-label" class="house-tool-label">家を選ぶ</span>
+                  <img
+                    src="./images/house-tool-choose.png"
+                    alt=""
+                    draggable="false"
+                  />
+                  <span id="house-add-label" class="house-tool-label"
+                    >家を選ぶ</span
+                  >
                 </button>
                 <div class="house-toolbar-extra">
                   <button id="house-cancel" type="button" hidden>
@@ -961,16 +1195,16 @@
               aria-expanded="false"
             >
               <span class="space-minimap-rolled">
-                <img src="./images/space-map-scroll.webp?v=2" alt="" draggable="false" />
+                <img
+                  src="./images/space-map-scroll.webp?v=2"
+                  alt=""
+                  draggable="false"
+                />
                 <span>全体マップ</span>
               </span>
               <span class="space-minimap-close-label">地図を巻く</span>
             </button>
-            <div
-              id="space-minimap-panel"
-              class="space-minimap-panel"
-              inert
-            >
+            <div id="space-minimap-panel" class="space-minimap-panel" inert>
               <div class="space-minimap-paper">
                 <span class="space-minimap-label">全体マップ</span>
                 <div
@@ -1080,8 +1314,16 @@
               </div>
               <div id="resident-profile-tags" class="profile-tags"></div>
             </div>
-            <footer id="resident-profile-visit" class="resident-profile-visit" hidden>
-              <button class="interior-badge-btn" type="button" aria-haspopup="dialog">
+            <footer
+              id="resident-profile-visit"
+              class="resident-profile-visit"
+              hidden
+            >
+              <button
+                class="interior-badge-btn"
+                type="button"
+                aria-haspopup="dialog"
+              >
                 おうちを見に行く
               </button>
             </footer>
@@ -1097,7 +1339,9 @@
               <header class="house-interior-header">
                 <h2 id="house-interior-title"></h2>
                 <form method="dialog">
-                  <button class="house-interior-exit" type="submit" autofocus>← 外に出る</button>
+                  <button class="house-interior-exit" type="submit" autofocus>
+                    ← 外に出る
+                  </button>
                 </form>
               </header>
               <button
@@ -1451,7 +1695,9 @@
               aria-label="撮影タイマー"
               aria-live="polite"
               aria-atomic="true"
-            >3</div>
+            >
+              3
+            </div>
             <div class="camera-stage" id="camera-stage">
               <video
                 id="camera-video"
@@ -1790,6 +2036,9 @@
     </section>
 
     <script type="module" src="./js/main.js"></script>
-    <script type="module" src="./js/sindan/sindan.js?v=20261124-sindan-view"></script>
+    <script
+      type="module"
+      src="./js/sindan/sindan.js?v=20261124-sindan-view"
+    ></script>
   </body>
 </html>

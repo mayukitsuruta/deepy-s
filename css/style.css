@@ -16,72 +16,628 @@
 
 /* ファーストビュー */
 .first-view {
+  position: relative;
   background-image: url("../images/firstview.webp");
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  padding: 50px 20px;
-  text-align: center;
+  overflow: hidden;
 }
 
-.first-view .google-auth-message {
-  color: white;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+.entry-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
-#start-game {
-  border: none;
-  border-radius: 50px;
-  background: #ff9138;
-  color: #111;
-  padding: 12px 30px;
-  font-size: 24px;
+.meet-button {
+  position: absolute;
+  left: 47%;
+  bottom: 13%;
+  box-sizing: border-box;
+  width: min(22vw, 196px);
+  height: auto;
+  aspect-ratio: 1;
+  border: 0;
+  padding: 16px 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #f7fbff 0 68%, #d5dbe2 69% 84%, #c3cad2 85%);
+  box-shadow: 0 10px 18px rgba(28, 16, 8, 0.28);
+  color: #ef8a22;
   cursor: pointer;
-}
-
-#email-login-shortcut {
-  margin-top: 10px;
-  border: none;
-  background: transparent;
-  color: white;
-  text-decoration: underline;
-  cursor: pointer;
-  font: inherit;
-  font-size: 13px;
-  text-shadow: 0 1px 4px #322;
-}
-
-/* 参加方法選択画面 */
-.login-screen {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 20px;
-  padding: 30px;
+  gap: 2px;
   text-align: center;
+  line-height: 1.2;
 }
 
-.login-screen button {
-  padding: 14px 30px;
-  border-radius: 30px;
-  border: 2px solid #222;
-  background: white;
-  font-size: 18px;
+.meet-button-kicker {
+  font-size: clamp(14px, 1.5vw, 20px);
+  font-weight: 800;
+}
+
+.meet-button-label {
+  font-size: clamp(11px, 1.15vw, 15px);
+}
+
+.meet-button:hover {
+  transform: translateY(-3px);
+}
+
+.meet-button:focus-visible {
+  outline: 3px solid #fff6ea;
+  outline-offset: 4px;
+}
+
+.first-view-status {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  translate: -50% 0;
+  color: white;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+/* ランディング：スクロールで物語を読んでからログインへ */
+.landing-screen {
+  position: relative;
+  max-width: 100%;
+  overflow-x: clip;
+  background: #1a100c;
+  color: #fffaf2;
+}
+
+body:has(#landing-screen:not([hidden])) {
+  overflow-x: clip;
+  background: #1a100c;
+}
+
+.landing-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+.landing-layout {
+  --deepy-size: min(520px, 68vw);
+  --deepy-bottom: 2.5vh;
+  position: relative;
+  z-index: 1;
+}
+
+.landing-main {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vw * 2172 / 724);
+  min-width: 0;
+}
+
+.landing-rail {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--deepy-size);
+  z-index: 3;
+  pointer-events: none;
+}
+
+.landing-rail::before {
+  content: "";
+  display: block;
+  height: calc(100vh - var(--deepy-size) - var(--deepy-bottom));
+}
+
+.landing-deepy {
+  position: sticky;
+  top: calc(100vh - var(--deepy-size) - var(--deepy-bottom));
+  translate: 60px 48px;
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: auto;
+  cursor: default;
+  filter: drop-shadow(0 12px 10px rgba(28, 14, 8, 0.28));
+}
+
+.landing-deepy img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform-origin: 50% 70%;
+}
+
+.landing-deepy.is-ready {
   cursor: pointer;
 }
 
-.login-screen button:hover {
-  background: #ff9138;
+.landing-deepy:hover img,
+.landing-deepy:focus-visible img {
+  animation: deepy-play 1.15s ease-in-out infinite;
 }
 
-.login-story-link {
-  color: #543622;
-  text-underline-offset: 0.2em;
+@keyframes deepy-play {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate(22px, -26px) rotate(8deg);
+  }
+  50% {
+    transform: translate(-18px, 12px) rotate(-8deg);
+  }
+  75% {
+    transform: translate(14px, -18px) rotate(6deg);
+  }
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+}
+
+.landing-sky {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 6vw 2vh;
+  background: transparent;
+  color: #5a341c;
+  text-align: center;
+}
+
+.landing-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.landing-logo {
+  width: min(820px, 88vw);
+  height: auto;
+  margin: 0;
+}
+
+.scroll-hint {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + min(820px, 88vw) * 0.36 + 18px);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  translate: -50% 0;
+  pointer-events: none;
+  color: #5a341c;
+}
+
+.scroll-hint-label {
+  margin: 0 0 8px;
+  font-family: "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+  font-size: 15px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+
+.scroll-hint-track {
+  position: relative;
+  width: 34px;
+  height: 108px;
+}
+
+.scroll-hint-line {
+  position: absolute;
+  left: 50%;
+  top: 16px;
+  width: 2px;
+  height: calc(100% - 16px);
+  background: #5a341c;
+  translate: -50% 0;
+}
+
+.scroll-hint-stone {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 28px;
+  height: 22px;
+  margin-left: -14px;
+  background: linear-gradient(165deg, #c4894e 0%, #8a5230 46%, #5c3418 100%);
+  clip-path: polygon(50% 0%, 82% 22%, 100% 68%, 84% 100%, 14% 100%, 0% 64%, 16% 20%);
+  filter: drop-shadow(0 2px 0 rgba(62, 34, 16, 0.28));
+  animation: scroll-hint-bob 2.2s ease-in-out infinite;
+}
+
+@keyframes scroll-hint-bob {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+
+  50% {
+    translate: 0 78px;
+  }
+}
+
+.landing-lead {
+  /* 横長だと洞窟の位置が画面のずっと下になるので、少しスクロールすれば読める高さに置く */
+  --lead-pin: max(4vh, calc(144vw - 100dvh));
+  margin: min(10dvh, var(--lead-pin)) auto 0;
+  max-width: 34em;
+  color: #5a341c;
+  font-size: clamp(18px, 2.3vw, 28px);
+  line-height: 1.75;
+  text-align: center;
+  text-shadow: none;
+}
+
+.landing-ground {
+  flex: 0 0 auto;
+  height: clamp(28px, 4vh, 48px);
+  background: transparent;
+}
+
+.landing-cave {
+  --cave-pad-right: 2vw;
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0;
+  padding: 0 var(--cave-pad-right) 0 4vw;
+  background: transparent;
+}
+
+.landing-beat {
+  --beat-shift: clamp(28px, 6vw, 110px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: clamp(12px, 1.4vw, 28px);
+  width: calc(100% + var(--cave-pad-right) - var(--beat-shift) - 2vw);
+  max-width: calc(100% + var(--cave-pad-right) - var(--beat-shift) - 2vw);
+  min-width: 0;
+  margin-left: var(--beat-shift);
+}
+
+.landing-beat-find {
+  /* 空の直下は上げすぎなので、洞窟の入口あたりまで戻す。文章が上に寄った分だけ戻している */
+  margin-top: max(8vh, calc(126vw - 116dvh + 2rem));
+}
+
+.landing-beat-find .landing-pyramid-scene,
+.landing-beat-exchange .landing-cards {
+  flex: 0 1 auto;
+  width: min(52vw, 820px);
+  max-width: min(52vw, 820px);
+  min-width: 0;
+  margin-top: 2.4em;
+  margin-left: 0;
+}
+
+.landing-cave::before,
+.landing-cave::after {
+  content: "";
+  min-height: 0;
+}
+
+.landing-cave::before,
+.landing-cave::after {
+  flex: 0 0 0;
+  height: 0;
+}
+
+.landing-beat + .landing-beat {
+  margin-top: clamp(180px, 28vw, 720px);
+}
+
+.landing-beat .landing-copy {
+  flex: 0 0 auto;
+  width: max-content;
+  max-width: min(100%, 40em);
+  min-width: 0;
+  line-height: 1.75;
+}
+
+.landing-copy,
+.landing-cta-copy {
+  margin: 0;
+  max-width: none;
+  font-size: clamp(22px, 1.65vw, 32px);
+  letter-spacing: 0.04em;
+  line-height: 1.7;
+  text-align: left;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.landing-pyramid-scene {
+  position: relative;
+  width: min(52vw, 820px);
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+.landing-pyramid {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 16px 12px rgba(0, 0, 0, 0.35));
+}
+
+.landing-mini-deepy {
+  position: absolute;
+  left: 0;
+  bottom: 6%;
+  width: 28%;
+  height: auto;
+}
+
+.landing-cards {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  margin: 0;
+}
+
+.landing-card {
+  width: 74%;
+  height: auto;
+  filter: drop-shadow(0 12px 10px rgba(0, 0, 0, 0.35));
+}
+
+.landing-card-a {
+  rotate: -8deg;
+  translate: 8px 10px;
+}
+
+.landing-card-b {
+  rotate: 7deg;
+  margin-left: -22%;
+  translate: 0 16px;
+}
+
+.float-in {
+  opacity: 0;
+  translate: 0 22px;
+  transition:
+    opacity 0.8s ease,
+    translate 0.8s ease;
+}
+
+.float-in.is-shown {
+  opacity: 1;
+  translate: 0 0;
+}
+
+.landing-invite {
+  width: min(640px, 62%);
+  margin: 0;
+}
+
+.deepy-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.deepy-intro[hidden] {
+  display: none;
+}
+
+.deepy-intro-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgba(22, 12, 8, 0.72);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 1.1s ease;
+}
+
+.deepy-intro-dialog {
+  position: relative;
+  z-index: 1;
+  width: min(860px, 148vw);
+  opacity: 0;
+  translate: 0 36px;
+  scale: 0.96;
+  transition:
+    opacity 1.35s cubic-bezier(0.22, 0.61, 0.36, 1),
+    translate 1.35s cubic-bezier(0.22, 0.61, 0.36, 1),
+    scale 1.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.deepy-intro.is-open .deepy-intro-backdrop {
+  opacity: 1;
+}
+
+.deepy-intro.is-open .deepy-intro-dialog {
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+}
+
+.deepy-intro-dialog img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.deepy-intro-copy {
+  position: absolute;
+  left: 35%;
+  right: 28%;
+  top: 31%;
+  bottom: 40%;
+  overflow: auto;
+  color: #5a3418;
+  font-size: clamp(13px, 2.2vw, 18px);
+  line-height: 1.5;
+  text-align: left;
+}
+
+.deepy-intro-copy p {
+  margin: 0 0 0.28em;
+}
+
+.deepy-intro-copy p:first-child {
+  font-weight: 800;
+}
+
+.deepy-intro-close {
+  display: block;
+  margin: 10px auto 0;
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 18px;
+  background: #fffaf2;
+  color: #5a3418;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.landing-finale {
+  position: relative;
+  left: -1vw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: center;
+  gap: clamp(24px, 3.5vh, 48px);
+  width: min(980px, 92%);
+  margin: auto auto clamp(72px, calc(50vh - 220px), 420px);
+  text-align: center;
+}
+
+.landing-cta-copy {
+  text-align: center;
+  font-size: clamp(18px, 2.2vw, 36px);
+  line-height: 1.75;
+}
+
+.landing-descend {
+  position: relative;
+  left: 0;
+  display: block;
+  align-self: center;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  padding: clamp(20px, 2.6vw, 32px) clamp(48px, 8vw, 96px);
+  background: #ff8a1e;
+  color: #fff;
+  font: inherit;
+  font-size: clamp(28px, 4.4vw, 52px);
+  cursor: pointer;
+  box-shadow: 0 8px 0 #d86a0d;
+}
+
+.landing-descend:hover {
+  translate: 0 -2px;
+}
+
+.landing-descend:focus-visible {
+  outline: 3px solid #fff6ea;
+  outline-offset: 3px;
+}
+
+/* 参加方法選択画面：木の板の上にボタンを置く */
+.login-screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: #fff;
+  color: #2b2118;
+}
+
+.login-stage {
+  width: min(860px, 100%);
+}
+
+.login-heading-wrap {
+  width: 58%;
+  margin-left: auto;
+  margin-right: 2%;
+  text-align: center;
+}
+
+.login-heading-wrap h2 {
+  margin: 0;
+  font-size: clamp(22px, 3vw, 34px);
+  letter-spacing: 0.04em;
+}
+
+.login-heading-wrap p {
+  margin: 6px 0 8px;
+  font-size: clamp(16px, 2vw, 22px);
+}
+
+.login-art-wrap {
+  position: relative;
+}
+
+.login-art {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.login-board {
+  position: absolute;
+  left: 40%;
+  top: 4%;
+  width: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: clamp(6px, 1.1vh, 10px);
+}
+
+.login-board button {
+  width: 100%;
+  padding: clamp(8px, 1.4vh, 14px) 10px;
+  border-radius: 30px;
+  border: 2px solid #4a3024;
+  background: #fffdf8;
+  color: #3a2618;
+  font-size: clamp(13px, 1.6vw, 18px);
+  cursor: pointer;
+}
+
+.login-board button:hover {
+  background: #ff9138;
+  color: #2b160c;
+}
+
+.login-board .google-login-button {
+  margin: 0;
+}
+
+.login-board .google-auth-message {
+  margin: 0;
+  text-align: center;
+  color: #4a3024;
 }
 
 /* ゲスト参加画面 */
@@ -617,7 +1173,12 @@ textarea:focus-visible {
   --card-bg: url("../キャラクター背景/home-nasupy-bg.png");
   --card-bg-size: 120% 109.9%;
   --card-bg-position: 52.2% 85%;
-  --front-portrait-width: 1.36;
+  /* 全身が横に広いので、名前の上に収める */
+  --front-portrait-width: 0.74;
+}
+
+.nasupy .character-portrait img {
+  --front-portrait-height: min(var(--card-width) * 0.92, 48cqh);
 }
 
 .hitopy {
@@ -647,14 +1208,6 @@ textarea:focus-visible {
   object-fit: contain;
   object-position: center calc((1 - var(--portrait-focus)) * 100%);
   pointer-events: none;
-}
-
-.nasupy .character-portrait img {
-  /* Center the wide silhouette above the text and offset its heavier right side. */
-  --front-portrait-height: min(75cqh, 96% + 19cqh);
-  top: 48%;
-  translate: -56% -50%;
-  object-position: center;
 }
 
 .character-info {
@@ -843,11 +1396,6 @@ textarea:focus-visible {
     width: calc(100% + var(--portrait-focus) * 20%);
   }
 
-  .nasupy .character-portrait img {
-    --front-portrait-height: 100%;
-    top: 50%;
-  }
-
   .character-info {
     flex: 1.4;
     min-width: 0;
@@ -912,8 +1460,114 @@ textarea:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .character-carousel {
+  .character-carousel,
+  .float-in,
+  .meet-button,
+  .landing-descend,
+  .landing-deepy:hover img,
+  .landing-deepy:focus-visible img,
+  .deepy-intro-backdrop,
+  .deepy-intro-dialog,
+  .scroll-hint-stone {
     transition: none;
+    animation: none;
+  }
+
+  .float-in {
+    opacity: 1;
+    translate: none;
+  }
+}
+
+@media (max-width: 650px) {
+  .meet-button {
+    left: 50%;
+    bottom: 11%;
+    translate: -50% 0;
+    width: min(42vw, 168px);
+  }
+
+  .landing-sky {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .landing-beat .landing-copy {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    line-height: 1.6;
+  }
+
+  .landing-logo {
+    width: min(820px, 92vw);
+  }
+
+  .landing-beat,
+  .landing-beat-find,
+  .landing-beat-exchange {
+    align-items: flex-end;
+    gap: 12px;
+    width: 100%;
+    max-width: 100%;
+    margin-left: 0;
+  }
+
+  .landing-beat-find {
+    margin-top: 4vh;
+  }
+
+  .landing-beat-find .landing-pyramid-scene,
+  .landing-beat-exchange .landing-cards {
+    width: 52vw;
+    margin-top: 0;
+    margin-left: 0;
+  }
+
+  .landing-beat + .landing-beat {
+    margin-top: 120px;
+  }
+
+  .landing-pyramid-scene,
+  .landing-cards {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .landing-beat-exchange .landing-cards {
+    width: 52vw;
+    margin-left: 0;
+  }
+
+  .landing-finale {
+    left: 0;
+    width: min(100%, 92vw);
+    margin-bottom: 12vh;
+  }
+
+  .landing-invite {
+    width: min(100%, 68%);
+  }
+
+  .login-heading-wrap {
+    width: auto;
+    margin-right: 0;
+  }
+
+  .login-board {
+    left: 36%;
+    width: 56%;
+    top: 3%;
+  }
+}
+
+@media (min-width: 800px) {
+  .landing-cave {
+    --cave-pad-right: calc(var(--deepy-size) - 5vw);
+  }
+
+  .landing-finale {
+    left: calc((var(--deepy-size) - 9vw) / 2);
   }
 }
 
@@ -935,12 +1589,14 @@ textarea:focus-visible {
     --menu-icon-shadow: drop-shadow(0 1px 2px #24170f);
   }
 
-  .screen:is(.login-screen, .guest-screen, .signin-screen) {
+  .screen:is(.guest-screen, .signin-screen) {
     padding-block-start: calc(var(--menu-bar-height) + 12px);
   }
 
   html.is-descending .entry-menu,
-  body:has(#home-screen:not([hidden])) .entry-menu {
+  body:has(#home-screen:not([hidden])) .entry-menu,
+  body:has(#landing-screen:not([hidden])) .entry-menu,
+  body:has(#login-screen:not([hidden])) .entry-menu {
     display: none;
   }
 

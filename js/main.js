@@ -186,6 +186,7 @@ console.log("Firestore:", db);
 
 // 画面を取得
 const firstView = document.getElementById("first-view");
+const landingScreen = document.getElementById("landing-screen");
 const loginScreen = document.getElementById("login-screen");
 
 // ゲスト参加画面
@@ -319,18 +320,134 @@ const registerNickname = document.getElementById("register-nickname");
 // 画面の切り替え
 function showScreen(screen) {
   firstView.hidden = true;
+  landingScreen.hidden = true;
   loginScreen.hidden = true;
   guestScreen.hidden = true;
   homeScreen.hidden = true;
   signinScreen.hidden = true;
 
   screen.hidden = false;
+  window.scrollTo(0, 0);
+  if (typeof updateDeepyOnScroll === "function") updateDeepyOnScroll();
 }
 
-document.getElementById("start-game").addEventListener("click", () => {
+function openRequestedEntry() {
+  const view = new URLSearchParams(location.search).get("view");
+  if (view === "landing") showScreen(landingScreen);
+  else if (view === "login") showScreen(loginScreen);
+}
+
+document.getElementById("open-landing").addEventListener("click", () => {
+  showScreen(landingScreen);
+});
+
+document.getElementById("descend-login").addEventListener("click", () => {
   showScreen(loginScreen);
   document.getElementById("login-heading").focus();
 });
+
+const deepyIntroButton = document.getElementById("open-deepy-intro");
+const deepyIntro = document.getElementById("deepy-intro");
+const deepyIntroDialog = deepyIntro.querySelector(".deepy-intro-dialog");
+
+const deepyPrefersStill = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+function updateDeepyIntroReady() {
+  if (landingScreen.hidden) {
+    deepyIntroButton.disabled = true;
+    deepyIntroButton.classList.remove("is-ready");
+    return;
+  }
+  const bottom = landingScreen.offsetTop + landingScreen.offsetHeight;
+  const ready = window.scrollY + window.innerHeight >= bottom - 28;
+  deepyIntroButton.disabled = !ready;
+  deepyIntroButton.classList.toggle("is-ready", ready);
+  if (ready && deepyIntroButton.matches(":hover")) openDeepyIntro();
+}
+
+function updateDeepyDrift() {
+  if (landingScreen.hidden || deepyPrefersStill.matches) {
+    deepyIntroButton.style.transform = "";
+    return;
+  }
+  const range = Math.max(landingScreen.offsetHeight - window.innerHeight, 1);
+  const progress = Math.min(Math.max(window.scrollY / range, 0), 1);
+  const trip = progress * 2;
+  const goingLeft = Math.floor(trip) % 2 === 0;
+  const along = trip - Math.floor(trip);
+  const reach = Math.min(window.innerWidth * 0.46, 340);
+  const x = (goingLeft ? -along : -(1 - along)) * reach;
+  const y = Math.sin(along * Math.PI) * 48;
+  const tilt = (goingLeft ? -1 : 1) * along * 8;
+  deepyIntroButton.style.transform = `translate(${x}px, ${y}px) rotate(${tilt}deg)`;
+}
+
+function updateDeepyOnScroll() {
+  updateDeepyIntroReady();
+  updateDeepyDrift();
+}
+
+window.addEventListener("scroll", updateDeepyOnScroll, { passive: true });
+window.addEventListener("resize", updateDeepyOnScroll);
+
+let deepyIntroHideTimer = 0;
+
+function openDeepyIntro() {
+  if (deepyIntroButton.disabled) return;
+  window.clearTimeout(deepyIntroHideTimer);
+  const wasHidden = deepyIntro.hidden;
+  if (wasHidden) deepyIntro.hidden = false;
+  if (deepyIntro.classList.contains("is-open")) return;
+  void deepyIntro.offsetWidth;
+  requestAnimationFrame(() => {
+    if (deepyIntroButton.disabled || deepyIntro.hidden) return;
+    deepyIntro.classList.add("is-open");
+  });
+  if (wasHidden) deepyIntroDialog.focus();
+}
+
+function closeDeepyIntro() {
+  if (deepyIntro.hidden) return;
+  deepyIntro.classList.remove("is-open");
+  window.clearTimeout(deepyIntroHideTimer);
+  deepyIntroHideTimer = window.setTimeout(() => {
+    if (!deepyIntro.classList.contains("is-open")) deepyIntro.hidden = true;
+  }, 1400);
+  deepyIntroButton.focus();
+}
+
+deepyIntroButton.addEventListener("pointerenter", openDeepyIntro);
+deepyIntroButton.addEventListener("click", openDeepyIntro);
+
+deepyIntro.addEventListener("click", (event) => {
+  if (!event.target.closest("[data-close-intro]")) return;
+  closeDeepyIntro();
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || deepyIntro.hidden) return;
+  closeDeepyIntro();
+});
+
+const floatIns = document.querySelectorAll(".float-in");
+if (
+  "IntersectionObserver" in window &&
+  !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+) {
+  const floatObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add("is-shown");
+        floatObserver.unobserve(entry.target);
+      }
+    },
+    { threshold: 0.35 },
+  );
+  floatIns.forEach((element) => floatObserver.observe(element));
+} else {
+  floatIns.forEach((element) => element.classList.add("is-shown"));
+}
 
 // 「ゲストとして遊ぶ」をクリック（1ブラウザ＝1ゲスト：既存データがあればそのまま復帰）
 let pendingGuestDocData = null;
@@ -882,10 +999,6 @@ loginButton.addEventListener("click", () => {
   showScreen(signinScreen);
   document.getElementById("signin-email").focus();
 });
-
-document
-  .getElementById("email-login-shortcut")
-  .addEventListener("click", () => loginButton.click());
 
 // もどるボタン
 signinBack.addEventListener("click", () => {
@@ -5384,6 +5497,7 @@ async function restoreAccountSession() {
   const skipDescent = returningFromSindan();
   if (!user || user.isAnonymous) {
     cancelDescent();
+    openRequestedEntry();
     return;
   }
   if (skipDescent) {
