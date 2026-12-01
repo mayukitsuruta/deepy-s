@@ -1,0 +1,131 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 地底人の情報は誰でも閲覧できる
+    match /characters/{characterId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // ユーザー情報：ログイン済みなら閲覧可能（人数カウントや交流スペース用）、編集は本人のみ
+    match /users/{userId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null
+        && request.auth.uid == userId;
+    }
+
+    // 掲示板（posts）：ログイン済み（ゲスト含む）なら閲覧・投稿可能、削除・編集は投稿者本人のみ
+    match /posts/{postId} {
+      allow read, create: if request.auth != null;
+      allow update, delete: if request.auth != null
+        && request.auth.uid == resource.data.uid;
+    }
+
+    // 音のミニゲームのランキング
+    match /simpyMelodyScores/{userId} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.bestScore is number
+        && request.resource.data.bestScore >= 0
+        && request.resource.data.bestScore <= 6000;
+      allow delete: if request.auth != null
+        && request.auth.uid == userId;
+    }
+
+    // 写真共有：推測できないリンクを知る人だけ、期限内に1枚ずつ受け取れる。
+    match /photoShares/{shareId} {
+      allow get: if shareId.matches('[a-f0-9]{32}')
+        && resource.data.expiresAt > request.time;
+      allow list, update: if false;
+      allow create: if request.auth != null
+        && shareId.matches('[a-f0-9]{32}')
+        && request.resource.data.keys().hasAll(['ownerUid', 'dataUrl', 'expiresAt'])
+        && request.resource.data.keys().hasOnly(['ownerUid', 'dataUrl', 'expiresAt'])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.dataUrl is string
+        && request.resource.data.dataUrl.size() <= 900000
+        && request.resource.data.dataUrl.matches('data:image/(png|webp);base64,[A-Za-z0-9+/=]+')
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(25, 'h');
+      allow delete: if request.auth != null
+        && request.auth.uid == resource.data.ownerUid;
+    }
+
+    // プレイヤーと地底人からのプレゼント
+    match /spaceGifts/{giftId} {
+      function registered() {
+        return request.auth != null && request.auth.token.firebase.sign_in_provider != "anonymous";
+      }
+
+      function isRecipient() {
+        return registered() && resource.data.recipientId == request.auth.uid;
+      }
+
+      function inventory(profile) {
+        return profile.get("spaceInventory", profile.get("spaceItems", []));
+      }
+
+      function validItem(itemId) {
+        return itemId in ["crystal", "soil", "leaf", "stump",
+          "flower", "mushroom", "bucket", "bottle",
+          "fruit", "lamp", "amber-ore", "star"];
+      }
+
+      function changedInventory(itemId, delta) {
+        let path = /databases/$(database)/documents/users/$(request.auth.uid);
+        let beforeProfile = get(path).data;
+        let afterProfile = getAfter(path).data;
+        let before = inventory(beforeProfile);
+        let after = inventory(afterProfile);
+        return beforeProfile.get("spaceGiftOperation", "") != giftId
+          && afterProfile.spaceGiftOperation == giftId
+          && after.size() == before.size() + delta
+          && after.removeAll([itemId]) == before.removeAll([itemId]);
+      }
+
+      function validGift() {
+        let gift = request.resource.data;
+        let fields = ["senderId", "senderName", "recipientId", "itemId", "createdAt", "claimedAt"];
+        return gift.keys().hasAll(fields) && gift.keys().hasOnly(fields)
+          && gift.senderId == request.auth.uid
+          && gift.senderName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get("nickname", "地底の住人")
+          && gift.recipientId is string && gift.recipientId != gift.senderId
+          && exists(/databases/$(database)/documents/users/$(gift.recipientId))
+          && validItem(gift.itemId)
+          && gift.createdAt == request.time && gift.claimedAt == null
+          && changedInventory(gift.itemId, -1);
+      }
+
+      function validNpcGift() {
+        let gift = request.resource.data;
+        // 日本時間の日付ごとに、受取人につき一つだけ作成できる。
+        let day = int((request.time.toMillis() + 32400000) / 86400000);
+        let names = {"deepy": "DEEPY", "chippy": "CHIPPY", "simpy": "SIMPY",
+          "nasupy": "NASUPY", "hitopy": "HITOPY", "zarpy": "ZARPY", "stappy": "STAPPY"};
+        let profile = /databases/$(database)/documents/users/$(request.auth.uid);
+        return giftId == "npc:" + request.auth.uid + ":" + string(day)
+          && gift.keys().hasOnly(["senderKind", "senderId", "senderName", "recipientId", "itemId", "createdAt", "claimedAt"])
+          && gift.senderKind == "npc" && gift.recipientId == request.auth.uid
+          && gift.senderId in names && gift.senderName == names[gift.senderId]
+          && validItem(gift.itemId)
+          && gift.createdAt == request.time && gift.claimedAt == null
+          && getAfter(profile).data.spaceNpcMailDay == day;
+      }
+
+      allow read: if isRecipient();
+      allow create: if registered() && (giftId.matches("npc:.*") ? validNpcGift() : validGift());
+      allow update: if isRecipient() && resource.data.claimedAt == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["claimedAt"])
+        && request.resource.data.claimedAt == request.time
+        && changedInventory(resource.data.itemId, 1);
+    }
+
+    // その他のデータは、まだアクセス禁止
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

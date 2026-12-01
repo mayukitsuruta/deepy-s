@@ -1,11 +1,16 @@
-import { db, auth } from "./firebase.js?v=20261110-persistent-google";
+import { db, auth } from "./firebase.js";
 import {
-  createSpaceHousing,
-  getHouseInterior,
+  avatarPresetKey,
+  createSpaceView,
   normalizeSpaceHouses,
-  houseLocation,
-  HOUSE_MESSAGE_LIFETIME_MS,
-} from "./space-houses.js?v=20261126-flower-house-interior";
+  renderAvatar,
+  clampFriendshipPoints,
+  friendshipChange,
+  friendshipPoints,
+  STORY_CLEAR_FIELDS,
+  STORY_FRIENDSHIP_REWARD,
+  ZUKAN_UNLOCK_POINTS,
+} from "./space.js";
 import {
   createUserWithEmailAndPassword,
   EmailAuthProvider,
@@ -26,13 +31,11 @@ import {
   setDoc,
   deleteDoc,
   collection,
-  addDoc,
   getDocs,
   query,
   where,
-  orderBy,
-  limit,
   onSnapshot,
+  runTransaction,
   serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
 
@@ -456,6 +459,9 @@ let guestUserPromise = null;
 let profilePrefetch = null;
 let profilePrefetchUid = null;
 let sessionVersion = 0;
+let progressRevision = 0;
+let friendshipWrites = Promise.resolve();
+let pendingFriendshipDeltas = [];
 
 function readProfileCache(uid) {
   try {
@@ -475,6 +481,12 @@ function writeProfileCache(uid, data) {
   Object.entries(data).forEach(([key, value]) => {
     if (key === "spaceHouses") {
       plain[key] = normalizeSpaceHouses(value);
+      return;
+    }
+    if (key === "spaceItemRespawns" && value && typeof value === "object") {
+      plain[key] = Object.fromEntries(
+        Object.entries(value).filter(([, deadline]) => Number.isFinite(deadline)),
+      );
       return;
     }
     if (
@@ -587,9 +599,11 @@ function prefetchProfile(user) {
 
   profilePrefetchUid = user.uid;
   const version = sessionVersion;
+  const revision = progressRevision;
   profilePrefetch = getDoc(doc(db, "users", user.uid))
     .then((snapshot) => {
-      if (version !== sessionVersion || auth.currentUser?.uid !== user.uid) {
+      if (version !== sessionVersion || revision !== progressRevision ||
+        auth.currentUser?.uid !== user.uid) {
         return pendingGuestDocData;
       }
       if (snapshot.exists()) {
@@ -1049,7 +1063,7 @@ signinForm.addEventListener("submit", async (event) => {
 });
 
 // =========================================
-// 交流スペース・オンライン人数・プロフィール・掲示板機能
+// 地底のナビゲーションと共通ステータス
 // =========================================
 const navItems = document.querySelectorAll(".home-nav button[data-view]");
 const homeViewContent = document.getElementById("home-view-content");
@@ -1068,119 +1082,7 @@ const topbarTitleArea = document.getElementById("topbar-title-area");
 const topbarAvatar = document.getElementById("topbar-avatar");
 const onlineCountEl = document.getElementById("online-count");
 const friendshipValueEl = document.getElementById("friendship-value");
-
-// ② プロフィール
-const profileAvatarDisplay = document.getElementById("profile-avatar-display");
-const profileNickname = document.getElementById("profile-nickname");
-const profileBio = document.getElementById("profile-bio");
-const profileTags = document.getElementById("profile-tags");
-const toggleProfileEditBtn = document.getElementById("toggle-profile-edit");
-const profileEditForm = document.getElementById("profile-edit-form");
-const profileEditFields = document.getElementById("profile-edit-fields");
-const profileAvatarInput = document.getElementById("profile-avatar-input");
-const profileAvatarPreview = document.getElementById("profile-avatar-preview");
-const profileAvatarPresets = document.getElementById("profile-avatar-presets");
-const profileAvatarModeButtons = profileEditForm.querySelectorAll(
-  ".profile-avatar-actions button",
-);
-const profileNicknameInput = document.getElementById("profile-nickname-input");
-const profileBioInput = document.getElementById("profile-bio-input");
-const profileTagsInput = document.getElementById("profile-tags-input");
-const profileSaveBtn = document.getElementById("profile-save");
-const cancelProfileEditBtn = document.getElementById("cancel-profile-edit");
-const profileEditStatus = document.getElementById("profile-edit-status");
-const residentProfileDialog = document.getElementById(
-  "resident-profile-dialog",
-);
-const residentProfileAvatar = document.getElementById(
-  "resident-profile-avatar",
-);
-const residentProfileName = document.getElementById("resident-profile-name");
-const residentProfileHouse = document.getElementById("resident-profile-house");
-const residentProfileStatus = document.getElementById(
-  "resident-profile-status",
-);
-const residentProfileBody = document.getElementById("resident-profile-body");
-const residentProfileIntro = document.getElementById("resident-profile-intro");
-const residentProfileBio = document.getElementById("resident-profile-bio");
-const residentProfileTags = document.getElementById("resident-profile-tags");
-const residentProfileVisit = document.getElementById("resident-profile-visit");
-const houseInterior = document.getElementById("house-interior");
-const houseInteriorArt = document.getElementById("house-interior-art");
-const houseInteriorTitle = document.getElementById("house-interior-title");
-const houseInteriorLight = document.getElementById("house-interior-light");
-
-// ③ 掲示板
-const boardPostForm = document.getElementById("board-post-form");
-const boardMessageInput = document.getElementById("board-message-input");
-const boardList = document.getElementById("board-list");
-const toggleBoardMoreBtn = document.getElementById("toggle-board-more");
-
-const AVATAR_PRESETS = {
-  pink: { label: "ピンク", color: "#f2a6b8" },
-  green: { label: "グリーン", color: "#9ed18b" },
-  cream: { label: "クリーム", color: "#ecd9b5" },
-  purple: { label: "パープル", color: "#b89fd9" },
-  orange: { label: "オレンジ", color: "#f4ad7b" },
-  chippy: { label: "CHIPPY", color: "#9ed18b", src: "./images/green.png" },
-  simpy: { label: "SIMPY", color: "#f2a6b8", src: "./images/pink.png" },
-  nasupy: { label: "NASUPY", color: "#b89fd9", src: "./images/purple.png" },
-};
-const AVATAR_FILE_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const MAX_AVATAR_FILE_SIZE = 10 * 1024 * 1024;
-const MAX_AVATAR_DATA_LENGTH = 64000;
-const AVATAR_IMAGE_DATA =
-  /^data:image\/(?:webp|png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/;
-
-function isAvatarImage(data) {
-  return (
-    typeof data === "string" &&
-    data.length <= MAX_AVATAR_DATA_LENGTH &&
-    AVATAR_IMAGE_DATA.test(data)
-  );
-}
-
-function avatarPresetKey(avatarKey) {
-  return typeof avatarKey === "string" &&
-    Object.hasOwn(AVATAR_PRESETS, avatarKey)
-    ? avatarKey
-    : "pink";
-}
-
-function getAvatarSvg(color, size) {
-  return `
-    <svg viewBox="0 0 36 36" width="${size}" height="${size}" aria-hidden="true">
-      <circle cx="18" cy="18" r="18" fill="${color}" />
-    </svg>
-  `;
-}
-
-function renderAvatar(container, { avatar, avatarImage }, size) {
-  const preset = AVATAR_PRESETS[avatarPresetKey(avatar)];
-  const uploaded = isAvatarImage(avatarImage);
-  const source = uploaded ? avatarImage : preset.src;
-  if (!source) {
-    container.innerHTML = getAvatarSvg(preset.color, size);
-    return;
-  }
-
-  if (container.firstElementChild?.getAttribute("src") === source) return;
-  const image = new Image(size, size);
-  image.className = "avatar-image";
-  if (!uploaded) image.classList.add("avatar-image-preset");
-  image.alt = "";
-  image.addEventListener(
-    "error",
-    () => {
-      if (container.firstElementChild === image) {
-        container.innerHTML = getAvatarSvg(preset.color, size);
-      }
-    },
-    { once: true },
-  );
-  image.src = source;
-  container.replaceChildren(image);
-}
+const friendshipSaveStatus = document.getElementById("friendship-save-status");
 
 let currentUserId = null;
 
@@ -1197,18 +1099,17 @@ function createBlankUserData() {
 }
 
 function resetPlayMemory() {
-  unsubscribeHouseMessages?.();
-  unsubscribeHouseMessages = null;
   currentUserId = null;
+  openZukanId = null;
   pendingGuestDocData = null;
   guestUserPromise = null;
   profilePrefetch = null;
   profilePrefetchUid = null;
   currentUserData = createBlankUserData();
-  closeProfileEditForm();
-  houseInterior.close();
-  residentProfileDialog.close();
-  spaceHousing.reset();
+  friendshipWrites = Promise.resolve();
+  pendingFriendshipDeltas = [];
+  friendshipSaveStatus.textContent = "";
+  space.reset();
   stopMelodyPlayback();
   stopRhythmGame();
   stopMelodyRanking();
@@ -1216,24 +1117,15 @@ function resetPlayMemory() {
 }
 
 let currentUserData = createBlankUserData();
-let unsubscribeBoard = null;
-let unsubscribeHouseMessages = null;
 let unsubscribeOnlineUsers = null;
 let heartbeatTimer = null;
 let latestUsersDocs = [];
-let residentProfileOwnerId = null;
-let mapNeedsInitialFocus = true;
 
 const ONLINE_TIMEOUT_MS = 90 * 1000;
 
 // ホーム画面内のサブビュー切り替え（ホーム / 交流スペース）
 function switchUndergroundView(viewName) {
-  if (viewName !== "space") {
-    houseInterior.close();
-    residentProfileDialog.close();
-    spaceHousing.cancel();
-    setMinimapExpanded(false);
-  }
+  if (viewName !== "space") space.leave();
   homeScreen.classList.toggle(
     "is-home",
     viewName === "home" || viewName === "diagnosis",
@@ -1278,14 +1170,8 @@ function switchUndergroundView(viewName) {
   if (viewName === "zukan") renderZukan();
 
   if (viewName === "space") {
+    space.enter();
     if (topbarTitleArea) topbarTitleArea.textContent = "";
-    requestAnimationFrame(() => {
-      if (mapNeedsInitialFocus) {
-        focusMapOnHome();
-        mapNeedsInitialFocus = false;
-      }
-      updateMapScrollbar();
-    });
   } else if (viewName === "camera") {
     if (topbarTitleArea)
       topbarTitleArea.textContent = "地底の思い出を写真に残そう。";
@@ -1349,76 +1235,135 @@ let chippyGameStarted = false;
 let chippyCleared = false;
 let chippyShowingClear = false;
 
-function chippyClearStorageKey() {
-  return `deepys-chippy-cleared:${currentUserId || "local"}`;
-}
-
-function friendshipStorageKey(uid = currentUserId) {
-  return `deepys-friendship:${uid || "local"}`;
-}
-
-function readStoredFriendship(uid = currentUserId) {
-  if (!auth.currentUser || auth.currentUser.isAnonymous) return 0;
-  try {
-    const value = Number(localStorage.getItem(friendshipStorageKey(uid)));
-    return Number.isFinite(value) ? value : 0;
-  } catch {
-    return 0;
-  }
-}
-
 function progressCanBeSaved() {
   return Boolean(
     currentUserId && auth.currentUser && !auth.currentUser.isAnonymous,
   );
 }
 
-function writeStoredFriendship(points, uid = currentUserId) {
-  if (!progressCanBeSaved()) return;
-  try {
-    localStorage.setItem(friendshipStorageKey(uid), String(points));
-  } catch {
-    // 端末に保存できない場合も、画面上の数字は更新する
-  }
+function storyClearStorageKey(field, uid = currentUserId) {
+  return `deepys-${field.replace(/Cleared$/, "")}-cleared:${uid || "local"}`;
 }
 
-function resolvedFriendshipPoints(points, uid = currentUserId) {
-  const parsed = Number(points ?? 0);
-  const safe = Number.isFinite(parsed) ? parsed : 0;
-  return Math.min(100, Math.max(0, safe, readStoredFriendship(uid)));
+function readLegacyFriendship(uid = currentUserId) {
+  if (!uid || auth.currentUser?.uid !== uid || auth.currentUser.isAnonymous) return {};
+  try {
+    const clears = {};
+    for (const field of STORY_CLEAR_FIELDS) {
+      if (localStorage.getItem(storyClearStorageKey(field, uid)) === "1") clears[field] = true;
+    }
+    return { points: localStorage.getItem(`deepys-friendship:${uid}`), clears };
+  } catch {
+    return {};
+  }
 }
 
 function withSavedFriendship(data, uid = currentUserId) {
   return {
     ...(data || {}),
-    friendshipPoints: resolvedFriendshipPoints(data?.friendshipPoints, uid),
+    friendshipPoints: friendshipPoints(data || {}, readLegacyFriendship(uid)),
   };
 }
 
-function storyFriendshipFloor() {
-  let points = 0;
-  if (isChippyStoryCleared()) points += 25;
-  if (isSimpyStoryCleared()) points += 25;
-  if (isNasupyStoryCleared()) points += 25;
-  if (isHitopyStoryCleared()) points += 25;
-  return Math.min(100, points);
+function shownFriendshipPoints(points) {
+  return pendingFriendshipDeltas.reduce(
+    (score, change) => clampFriendshipPoints(score + change.delta),
+    points,
+  );
 }
 
 function syncFriendshipPill() {
-  const points = Math.min(
-    100,
-    Math.max(
-      resolvedFriendshipPoints(currentUserData.friendshipPoints),
-      storyFriendshipFloor(),
-    ),
-  );
-  if (points !== readStoredFriendship()) writeStoredFriendship(points);
+  const points = friendshipPoints(currentUserData, readLegacyFriendship());
   currentUserData.friendshipPoints = points;
-  if (friendshipValueEl) friendshipValueEl.textContent = String(points);
-  if (openZukanId) renderZukan();
+  const shown = shownFriendshipPoints(points);
+  if (friendshipValueEl) friendshipValueEl.textContent = String(shown);
+  if (!zukanViewContent.hidden) renderZukan();
+  return shown;
 }
 
-const ZUKAN_UNLOCK_POINTS = 25;
+function applyFriendshipDelta(delta, { storyField, preview = false } = {}) {
+  const uid = currentUserId;
+  const version = sessionVersion;
+  const sameSession = () =>
+    version === sessionVersion && uid === currentUserId && auth.currentUser?.uid === uid;
+  const apply = (result) => {
+    progressRevision += 1;
+    Object.assign(currentUserData, result.fields);
+    if (pendingGuestDocData) Object.assign(pendingGuestDocData, result.fields);
+    syncFriendshipPill();
+    if (result.fields.chippyCleared) updateHitopyPortrait();
+    if (progressCanBeSaved()) {
+      writeProfileCache(uid, currentUserData);
+      if (storyField) {
+        try {
+          localStorage.setItem(storyClearStorageKey(storyField, uid), "1");
+        } catch {
+          // 端末に保存できない場合も、Firestore の結果は反映する。
+        }
+      }
+    }
+    return result;
+  };
+
+  if (!progressCanBeSaved()) {
+    const change = apply(friendshipChange(currentUserData, {}, delta, storyField));
+    return { delta: change.delta, saved: Promise.resolve(change) };
+  }
+
+  // 画面にはすぐ反映し、プロフィールと図鑑には確定した値を使う。
+  const pending = preview ? { delta } : null;
+  let visibleDelta = 0;
+  if (pending) {
+    const before = shownFriendshipPoints(currentUserData.friendshipPoints);
+    pendingFriendshipDeltas.push(pending);
+    friendshipSaveStatus.textContent = "";
+    visibleDelta = syncFriendshipPill() - before;
+  }
+  const removePreview = () => {
+    if (pending) pendingFriendshipDeltas = pendingFriendshipDeltas.filter((change) => change !== pending);
+  };
+
+  const write = friendshipWrites.then(async () => {
+    if (!sameSession()) return null;
+    const legacy = readLegacyFriendship(uid);
+    const userRef = doc(db, "users", uid);
+    return runTransaction(db, async (transaction) => {
+      const snapshot = await transaction.get(userRef);
+      if (!sameSession()) return null;
+      const change = friendshipChange(snapshot.data() || {}, legacy, delta, storyField);
+      transaction.set(userRef, change.fields, { merge: true });
+      return change;
+    });
+  });
+  const saved = write.then((result) => {
+    removePreview();
+    return sameSession() && result ? apply(result) : null;
+  }, (error) => {
+    removePreview();
+    if (pending && sameSession()) {
+      syncFriendshipPill();
+      friendshipSaveStatus.textContent = "友情ポイントを保存できませんでした";
+    }
+    throw error;
+  });
+  friendshipWrites = saved.catch(() => {});
+  return { delta: visibleDelta, saved };
+}
+
+function awardStoryFriendship(storyField, message, onSaved) {
+  const version = sessionVersion;
+  applyFriendshipDelta(STORY_FRIENDSHIP_REWARD, { storyField }).saved
+    .then((result) => {
+      if (version === sessionVersion && result) onSaved?.(result.fields.friendshipPoints);
+    })
+    .catch((error) => {
+      console.error("友情ポイントの保存エラー:", error);
+      if (version === sessionVersion && message) {
+        message.textContent = "クリア！ 友情ポイントを保存できませんでした。接続を確認して、もう一度遊んでね。";
+      }
+    });
+}
+
 let openZukanId = null;
 
 const zukanEntries = [
@@ -1442,6 +1387,9 @@ const zukanEntries = [
     name: "CHIPPY",
     kana: "チッピー",
     image: "./images/green.png",
+    lockedImage: "./images/zukan-locked-chippy.webp",
+    unlockField: "chippyCleared",
+    unlockHint: "ホームで土にかくれたクリスタルを見つけよう。",
     signatureImage: "./images/chippy-sign.png",
     occupation: "土吸収員",
     likes: "きれいな鉱物。とくにクリスタル",
@@ -1456,6 +1404,9 @@ const zukanEntries = [
     name: "SIMPY",
     kana: "シンピー",
     image: "./images/pink.png",
+    lockedImage: "./images/zukan-locked-simpy.webp",
+    unlockField: "simpyCleared",
+    unlockHint: "ホームで聴いた音を順番にならべて、曲を完成させよう。",
     signatureImage: "./images/simpy-sign.png",
     occupation: "音の採集家",
     likes: "不思議な音、鈴、音楽、静かな場所、古い楽器",
@@ -1470,6 +1421,9 @@ const zukanEntries = [
     name: "NASUPY",
     kana: "ナスピー",
     image: "./images/purple.png",
+    lockedImage: "./images/zukan-locked-nasupy.webp",
+    unlockField: "nasupyCleared",
+    unlockHint: "ホームの調合ゲームで、くすりを作ろう。",
     signatureImage: "./images/nasupy-sign.png",
     occupation: "植物の医者",
     likes: "植物、激辛調理",
@@ -1484,6 +1438,9 @@ const zukanEntries = [
     name: "HITOPY",
     kana: "ヒトピー",
     image: "./images/white.png",
+    lockedImage: "./images/zukan-locked-hitopy.webp",
+    unlockField: "hitopyCleared",
+    unlockHint: "ホームのリズムゲームで、家を完成させよう。",
     signatureImage: "./images/hitopy-sign.png",
     occupation: "建築家",
     likes: "海、海洋生物",
@@ -1498,6 +1455,9 @@ const zukanEntries = [
     name: "STAPPY",
     kana: "スタッピー",
     image: "./images/stappy.png",
+    lockedImage: "./images/zukan-locked-stappy.webp",
+    unlockField: "photoTaken",
+    unlockHint: "地底カメラで写真を1枚撮ろう。",
     signatureImage: "./images/stappy-sign.png",
     occupation: "カリスマ",
     likes: "光るもの、かわいいもの",
@@ -1513,6 +1473,9 @@ const zukanEntries = [
     name: "ZARPY",
     kana: "ザーピー",
     image: "./images/zarppy.png",
+    lockedImage: "./images/zukan-locked-zarpy.webp",
+    unlockField: "diagnosisCompleted",
+    unlockHint: "地底人診断に答えて、結果を見てみよう。",
     signatureImage: "./images/zarpy-sign.png",
     occupation: "ザーファー",
     likes: "化石、ザーフボード",
@@ -1526,11 +1489,31 @@ const zukanEntries = [
   },
 ];
 
+function recordZukanDiscovery(field) {
+  if (!currentUserId || currentUserData[field]) return;
+  const fields = { [field]: true };
+  progressRevision += 1;
+  Object.assign(currentUserData, fields);
+  if (pendingGuestDocData) Object.assign(pendingGuestDocData, fields);
+  if (!progressCanBeSaved()) return;
+
+  writeProfileCache(currentUserId, currentUserData);
+  setDoc(doc(db, "users", currentUserId), fields, { merge: true }).catch((error) => {
+    console.warn("図鑑の発見記録を保存できませんでした:", error);
+  });
+}
+
+diagnosisViewContent.addEventListener("deepys:diagnosis-completed", () => {
+  recordZukanDiscovery("diagnosisCompleted");
+});
+
+function isZukanEntryUnlocked(entry, legacyClears) {
+  const field = entry.unlockField;
+  return !field || Boolean(currentUserData[field] || legacyClears?.[field]);
+}
+
 function zukanSecretsOpen() {
-  return (
-    resolvedFriendshipPoints(currentUserData.friendshipPoints) >=
-    ZUKAN_UNLOCK_POINTS
-  );
+  return currentUserData.zukanUnlocked || currentUserData.friendshipPoints >= ZUKAN_UNLOCK_POINTS;
 }
 
 function renderZukan() {
@@ -1550,7 +1533,7 @@ function renderZukanIndex() {
   header.className = "field-album-header";
   header.innerHTML = `
     <h2>地底調査ノート</h2>
-    <p>シールを選ぶと、その子の調査ページが開くよ。</p>
+    <p>シールを選んで、調査ページやヒントを見よう。</p>
   `;
 
   const albumBody = document.createElement("div");
@@ -1565,17 +1548,21 @@ function renderZukanIndex() {
     <img class="field-album-item" data-item="leaf" src="${nasupyArt("nasupy-item03.png")}" alt="" />
     <img class="field-album-item" data-item="lamp" src="${nasupyArt("nasupy-item06.png")}" alt="" />
   `;
+  const legacyClears = readLegacyFriendship().clears;
   zukanEntries.forEach((entry) => {
+    const unlocked = isZukanEntryUnlocked(entry, legacyClears);
     const button = document.createElement("button");
     button.type = "button";
     button.className = "field-sticker";
     button.dataset.character = entry.id;
-    const image = entry.fullImage ?? entry.image;
+    button.classList.toggle("is-locked", !unlocked);
+    if (!unlocked) button.setAttribute("aria-label", `未発見。${entry.unlockHint}`);
+    const image = unlocked ? (entry.fullImage ?? entry.image) : entry.lockedImage;
     button.innerHTML = `
-      ${image ? `<span class="field-full-art"><img src="${image}" alt="" /></span>` : ""}
+      <span class="field-full-art"><img src="${image}" alt="" /></span>
       <span class="field-sticker-label">
-        <span class="field-sticker-name">${entry.name}</span>
-        ${entry.kana ? `<span class="field-sticker-kana">${entry.kana}</span>` : ""}
+        <span class="field-sticker-name">${unlocked ? entry.name : "未発見"}</span>
+        ${unlocked && entry.kana ? `<span class="field-sticker-kana">${entry.kana}</span>` : ""}
       </span>
     `;
     button.addEventListener("click", () => {
@@ -1593,7 +1580,6 @@ function renderZukanIndex() {
 function renderZukanFile(entryId) {
   const entry = zukanEntries.find((item) => item.id === entryId);
   if (!entry || !zukanNote) return;
-  const open = zukanSecretsOpen();
   zukanNote.classList.remove("field-note--album");
   zukanNote.replaceChildren();
 
@@ -1610,15 +1596,22 @@ function renderZukanFile(entryId) {
   const page = document.createElement("article");
   page.className = "field-file";
   page.dataset.character = entry.id;
-  if (entry.unknown) {
+  if (!isZukanEntryUnlocked(entry, readLegacyFriendship().clears)) {
+    page.classList.add("is-locked");
     page.innerHTML = `
-      <div class="field-photo field-photo-empty" aria-hidden="true">？</div>
       <div class="field-file-copy" role="region" aria-labelledby="field-file-title" tabindex="0">
         <header>
-          <p class="field-file-kicker">未発見</p>
-          <h2 id="field-file-title">${entry.name}</h2>
+          <p class="field-file-kicker">調査ページ</p>
+          <h2 id="field-file-title">未発見</h2>
         </header>
-        <p class="field-file-notes">${entry.note}</p>
+        <p class="field-file-notes">${entry.unlockHint}</p>
+      </div>
+      <div class="field-study">
+        <div class="field-study-figure">
+          <div class="field-full-art">
+            <img src="${entry.lockedImage}" alt="" />
+          </div>
+        </div>
       </div>
     `;
   } else {
@@ -1635,7 +1628,7 @@ function renderZukanFile(entryId) {
     ].filter(([, value]) => value);
     const secretLabels = secretBlocks.map(([label]) => label).join("・");
     const secret = secretBlocks.length
-      ? open
+      ? zukanSecretsOpen()
         ? `
         <section class="field-secret">
           <p class="field-stamp">開封済み</p>
@@ -1702,7 +1695,7 @@ function isChippyStoryCleared() {
   if (currentUserData?.chippyCleared) return true;
   if (!progressCanBeSaved()) return false;
   try {
-    return localStorage.getItem(chippyClearStorageKey()) === "1";
+    return localStorage.getItem(storyClearStorageKey("chippyCleared")) === "1";
   } catch {
     return false;
   }
@@ -1715,38 +1708,6 @@ function updateHitopyPortrait() {
   const revealed = isChippyStoryCleared();
   portrait.classList.toggle("is-silhouette", !revealed);
   card.classList.toggle("is-revealed", revealed);
-}
-
-function awardChippyFriendship() {
-  if (isChippyStoryCleared()) return;
-
-  currentUserData.chippyCleared = true;
-
-  const nextPoints = Math.min(
-    100,
-    Math.max(
-      resolvedFriendshipPoints(currentUserData.friendshipPoints) + 25,
-      storyFriendshipFloor(),
-    ),
-  );
-  renderUserData({ friendshipPoints: nextPoints, chippyCleared: true });
-  syncFriendshipPill();
-  updateHitopyPortrait();
-
-  if (!progressCanBeSaved()) return;
-  try {
-    localStorage.setItem(chippyClearStorageKey(), "1");
-  } catch {
-    // 保存できない場合も、この画面の表示は更新済み
-  }
-  writeProfileCache(currentUserId, currentUserData);
-  setDoc(
-    doc(db, "users", currentUserId),
-    { friendshipPoints: nextPoints, chippyCleared: true },
-    { merge: true },
-  ).catch((error) => {
-    console.error("友情ポイントの保存エラー:", error);
-  });
 }
 
 function shuffleChippyItems(items) {
@@ -1856,7 +1817,7 @@ function absorbChippyMound(mound) {
     mound.classList.add("is-clear");
     mound.setAttribute("aria-label", "クリスタル");
     const alreadyCleared = isChippyStoryCleared();
-    awardChippyFriendship();
+    if (!alreadyCleared) awardStoryFriendship("chippyCleared", chippyFinishMessage);
     showChippyFinish(
       alreadyCleared
         ? "ありがとう！　またクリスタルを見つけてくれたね。友情ポイントは、このまえ渡してあるよ。"
@@ -2130,10 +2091,6 @@ let melodyRanking = [];
 let melodyRankError = "";
 let suppressMelodyClick = false;
 
-function simpyClearStorageKey() {
-  return `deepys-simpy-cleared:${currentUserId || "local"}`;
-}
-
 function melodyBestStorageKey() {
   return `deepys-melody-best:${currentUserId || "local"}`;
 }
@@ -2156,7 +2113,7 @@ function isSimpyStoryCleared() {
   if (currentUserData?.simpyCleared) return true;
   if (!progressCanBeSaved()) return false;
   try {
-    return localStorage.getItem(simpyClearStorageKey()) === "1";
+    return localStorage.getItem(storyClearStorageKey("simpyCleared")) === "1";
   } catch {
     return false;
   }
@@ -2234,45 +2191,6 @@ function rewindSimpyStory() {
   if (simpyStoryIndex <= 0) return;
   simpyStoryIndex -= 1;
   renderSimpyStory();
-}
-
-function awardSimpyFriendship() {
-  const already = isSimpyStoryCleared();
-  if (!already) currentUserData.simpyCleared = true;
-
-  const nextPoints = already
-    ? Math.max(
-      resolvedFriendshipPoints(currentUserData.friendshipPoints),
-      storyFriendshipFloor(),
-    )
-    : Math.min(
-      100,
-      Math.max(
-        resolvedFriendshipPoints(currentUserData.friendshipPoints) + 25,
-        storyFriendshipFloor(),
-      ),
-    );
-
-  renderUserData({ friendshipPoints: nextPoints, simpyCleared: true });
-  syncFriendshipPill();
-
-  if (!already && progressCanBeSaved()) {
-    try {
-      localStorage.setItem(simpyClearStorageKey(), "1");
-    } catch {
-      // 保存できない場合も、この画面の表示は更新済み
-    }
-    writeProfileCache(currentUserId, currentUserData);
-    setDoc(
-      doc(db, "users", currentUserId),
-      { friendshipPoints: nextPoints, simpyCleared: true },
-      { merge: true },
-    ).catch((error) => {
-      console.error("友情ポイントの保存エラー:", error);
-    });
-  }
-
-  return { already, points: nextPoints };
 }
 
 function simpyAudioContext() {
@@ -2737,7 +2655,14 @@ function startStoryMelodyGame() {
 }
 
 function completeStoryMelody() {
-  const result = awardSimpyFriendship();
+  const already = isSimpyStoryCleared();
+  if (!already) {
+    awardStoryFriendship("simpyCleared", simpyFinishMessage, (points) => {
+      if (simpyFinishMessage && !simpyFinish?.hidden) {
+        simpyFinishMessage.textContent = `一曲になったよ。友情ポイントを25%あげるね。ホームの右上は、いま${points}%だよ。`;
+      }
+    });
+  }
   silenceMelody();
   simpyMelodyPlaying = false;
   melodyPhase = "done";
@@ -2745,9 +2670,9 @@ function completeStoryMelody() {
   simpyStoryView?.classList.remove("is-playing");
   if (simpyDialogue) simpyDialogue.hidden = true;
   if (simpyFinishMessage) {
-    simpyFinishMessage.textContent = result.already
+    simpyFinishMessage.textContent = already
       ? "また、聴いた順番に並べられたね。"
-      : `一曲になったよ。友情ポイントを25%あげるね。ホームの右上は、いま${result.points}%だよ。`;
+      : "一曲になったよ。友情ポイントを25%あげるね。";
   }
   if (simpyFinish) simpyFinish.hidden = false;
   simpyFinishHome?.focus();
@@ -3346,54 +3271,13 @@ let hitopyStoryIndex = 0;
 let hitopyPlaying = false;
 let hitopyShowingClear = false;
 
-function hitopyClearStorageKey() {
-  return `deepys-hitopy-cleared:${currentUserId || "local"}`;
-}
-
 function isHitopyStoryCleared() {
   if (currentUserData?.hitopyCleared) return true;
   if (!progressCanBeSaved()) return false;
   try {
-    return localStorage.getItem(hitopyClearStorageKey()) === "1";
+    return localStorage.getItem(storyClearStorageKey("hitopyCleared")) === "1";
   } catch {
     return false;
-  }
-}
-
-function awardHitopyFriendship() {
-  const already = isHitopyStoryCleared();
-  if (!already) currentUserData.hitopyCleared = true;
-
-  const nextPoints = already
-    ? Math.max(
-      resolvedFriendshipPoints(currentUserData.friendshipPoints),
-      storyFriendshipFloor(),
-    )
-    : Math.min(
-      100,
-      Math.max(
-        resolvedFriendshipPoints(currentUserData.friendshipPoints) + 25,
-        storyFriendshipFloor(),
-      ),
-    );
-
-  renderUserData({ friendshipPoints: nextPoints, hitopyCleared: true });
-  syncFriendshipPill();
-
-  if (!already && progressCanBeSaved()) {
-    try {
-      localStorage.setItem(hitopyClearStorageKey(), "1");
-    } catch {
-      // 保存できない場合も、この画面の表示は更新済み
-    }
-    writeProfileCache(currentUserId, currentUserData);
-    setDoc(
-      doc(db, "users", currentUserId),
-      { friendshipPoints: nextPoints, hitopyCleared: true },
-      { merge: true },
-    ).catch((error) => {
-      console.error("友情ポイントの保存エラー:", error);
-    });
   }
 }
 
@@ -3500,7 +3384,7 @@ function startHitopyGame() {
 function finishHitopyBuild() {
   if (!hitopyPlaying) return;
   const already = isHitopyStoryCleared();
-  awardHitopyFriendship();
+  if (!already) awardStoryFriendship("hitopyCleared", hitopyFinishMessage);
   hitopyPlaying = false;
   hitopyStoryView?.classList.remove("is-playing");
   hitopyStoryView?.classList.add("is-built");
@@ -3635,54 +3519,13 @@ function nasupyArt(file) {
   return `${NASUPY_MIX_DIR}/${file}`;
 }
 
-function nasupyClearStorageKey() {
-  return `deepys-nasupy-cleared:${currentUserId || "local"}`;
-}
-
 function isNasupyStoryCleared() {
   if (currentUserData?.nasupyCleared) return true;
   if (!progressCanBeSaved()) return false;
   try {
-    return localStorage.getItem(nasupyClearStorageKey()) === "1";
+    return localStorage.getItem(storyClearStorageKey("nasupyCleared")) === "1";
   } catch {
     return false;
-  }
-}
-
-function awardNasupyFriendship() {
-  const already = isNasupyStoryCleared();
-  if (!already) currentUserData.nasupyCleared = true;
-
-  const nextPoints = already
-    ? Math.max(
-      resolvedFriendshipPoints(currentUserData.friendshipPoints),
-      storyFriendshipFloor(),
-    )
-    : Math.min(
-      100,
-      Math.max(
-        resolvedFriendshipPoints(currentUserData.friendshipPoints) + 25,
-        storyFriendshipFloor(),
-      ),
-    );
-
-  renderUserData({ friendshipPoints: nextPoints, nasupyCleared: true });
-  syncFriendshipPill();
-
-  if (!already && progressCanBeSaved()) {
-    try {
-      localStorage.setItem(nasupyClearStorageKey(), "1");
-    } catch {
-      // 保存できない場合も、この画面の表示は更新済み
-    }
-    writeProfileCache(currentUserId, currentUserData);
-    setDoc(
-      doc(db, "users", currentUserId),
-      { friendshipPoints: nextPoints, nasupyCleared: true },
-      { merge: true },
-    ).catch((error) => {
-      console.error("友情ポイントの保存エラー:", error);
-    });
   }
 }
 
@@ -3816,7 +3659,7 @@ function rewindNasupyStory() {
 function finishNasupyGame() {
   if (!nasupyPlaying) return;
   const already = isNasupyStoryCleared();
-  awardNasupyFriendship();
+  if (!already) awardStoryFriendship("nasupyCleared", nasupyFinishMessage);
   nasupyPlaying = false;
   nasupyLocked = true;
   clearNasupyDrag();
@@ -4131,6 +3974,9 @@ const resetPhotoButton = document.getElementById("reset-photo");
 const downloadPhotoLink = document.getElementById("download-photo");
 const togglePhotoCornersButton = document.getElementById("toggle-photo-corners");
 const photoRewardDialog = document.getElementById("photo-reward-dialog");
+const photoRewardImage = photoRewardDialog.querySelector(".reward-image");
+const photoRewardTitle = document.getElementById("reward-title");
+const photoRewardDescription = document.getElementById("reward-description");
 const closePhotoRewardButton = document.getElementById("close-photo-reward");
 const frameChoices = document.querySelectorAll(".frame-choice");
 const frameImages = document.querySelectorAll("[data-frame-image]");
@@ -4142,6 +3988,7 @@ let photoCountdownDeadline = 0;
 let photoCountdownRemaining = PHOTO_COUNTDOWN_MS;
 let selectedFrame = "frame-1";
 let roundedPhotoCorners = false;
+let photoResultVersion = 0;
 const photoSharing = setupPhotoSharing();
 
 function updateCameraFrameOrientation() {
@@ -4179,6 +4026,7 @@ togglePhotoCornersButton.addEventListener("click", () => {
 });
 
 function resetPhotoResult() {
+  photoResultVersion += 1;
   photoSharing.reset();
   cameraResult.hidden = true;
   cameraResult.removeAttribute("src");
@@ -4215,7 +4063,7 @@ photoRewardDialog.addEventListener("click", (event) => {
 });
 photoRewardDialog.addEventListener("close", () => {
   if (!downloadPhotoLink.hidden && !photoRewardDialog.open) {
-    downloadPhotoLink.focus();
+    downloadPhotoLink.focus({ preventScroll: true });
   }
 });
 
@@ -4379,7 +4227,7 @@ resetPhotoButton.addEventListener("click", () => {
   resetPhotoResult();
 });
 
-function capturePhoto() {
+async function capturePhoto() {
   if (
     cameraViewContent.hidden ||
     !cameraStream?.active ||
@@ -4452,9 +4300,30 @@ function capturePhoto() {
   downloadPhotoLink.href = cameraResult.src;
   cameraResult.hidden = false;
   downloadPhotoLink.hidden = false;
+  recordZukanDiscovery("photoTaken");
   setCameraMessage("", false);
-  photoRewardDialog.showModal();
   photoSharing.show(cameraResult.src);
+  const version = photoResultVersion;
+  const { item, saved } = space.awardPhotoItem();
+  photoRewardImage.src = item.image;
+  photoRewardImage.hidden = false;
+  photoRewardTitle.textContent = item.name + "が当たった！";
+  photoRewardDescription.textContent = "アイテムボックスに保存中…";
+  photoRewardDialog.showModal();
+
+  let addedToBox = false;
+  try {
+    addedToBox = await saved;
+  } catch (error) {
+    console.error("撮影アイテムの保存エラー:", error);
+  }
+  if (version !== photoResultVersion || !photoRewardDialog.open) return;
+  if (!addedToBox) {
+    photoRewardDescription.textContent = "アイテムを保存できませんでした。";
+    return;
+  }
+  photoRewardTitle.textContent = item.name + "をゲット！";
+  photoRewardDescription.textContent = "交流スペースのアイテムボックスに入りました。";
 }
 
 // ユーザー情報を右上バー・私の家・プロフィールに反映
@@ -4470,161 +4339,8 @@ function renderUserData(data) {
   }
   syncFriendshipPill();
 
-  // ① 私の家カード
-  spaceHousing.render(currentUserData.spaceHouses);
-
-  // ② プロフィールカード
-  if (profileAvatarDisplay) {
-    renderAvatar(profileAvatarDisplay, currentUserData, 52);
-  }
-  if (profileNickname) {
-    profileNickname.textContent = currentUserData.nickname || "ゲスト";
-  }
-  if (profileBio) {
-    profileBio.textContent =
-      currentUserData.bio ||
-      "地底でのんびり暮らしてます。よろしくお願いします！";
-  }
-
-  if (profileTags) {
-    const tags = Array.isArray(currentUserData.tags)
-      ? currentUserData.tags
-      : ["デザイン", "カフェ巡り", "音楽"];
-    renderProfileTags(profileTags, tags);
-  }
-  renderBoardAvatars();
+  space.renderProfile(currentUserData);
 }
-
-function renderProfileTags(container, tags) {
-  container.replaceChildren();
-  tags.forEach((tagText) => {
-    const cleanTag = String(tagText).replace(/^#/, "").trim();
-    if (!cleanTag) return;
-    const span = document.createElement("span");
-    span.className = "tag";
-    span.textContent = `#${cleanTag}`;
-    container.appendChild(span);
-  });
-}
-
-function openResidentProfile(uid, house) {
-  const resident = latestUsersDocs.find((user) => user.id === uid);
-  if (!resident || residentProfileDialog.open) return;
-  residentProfileOwnerId = uid;
-  renderAvatar(residentProfileAvatar, resident, 36);
-  residentProfileName.textContent = resident.nickname || "地底の住人";
-  renderResidentHouse(house);
-  renderResidentStatus(isUserOnline(resident, Date.now()));
-  const bio = typeof resident.bio === "string" ? resident.bio.trim() : "";
-  residentProfileBio.textContent = bio;
-  residentProfileIntro.hidden = !bio;
-  renderProfileTags(
-    residentProfileTags,
-    Array.isArray(resident.tags)
-      ? resident.tags.filter((tag) => typeof tag === "string")
-      : [],
-  );
-  residentProfileBody.hidden = !bio && !residentProfileTags.childElementCount;
-  residentProfileDialog.showModal();
-}
-
-function renderResidentHouse(house) {
-  residentProfileHouse.hidden = !house;
-  if (house) {
-    residentProfileDialog.dataset.layer = house.layer;
-    residentProfileHouse.src = `./images/${house.type}.png`;
-    residentProfileHouse.classList.toggle("is-flipped", house.flipped);
-  } else {
-    delete residentProfileDialog.dataset.layer;
-  }
-  const visitWasFocused = residentProfileVisit.contains(document.activeElement);
-  residentProfileVisit.hidden = !getHouseInterior(house);
-  if (residentProfileVisit.hidden && visitWasFocused) {
-    residentProfileDialog.querySelector(".resident-profile-close").focus();
-  }
-}
-
-residentProfileVisit.querySelector("button").addEventListener("click", () => {
-  const resident = latestUsersDocs.find((user) => user.id === residentProfileOwnerId);
-  const [house] = normalizeSpaceHouses(resident?.spaceHouses);
-  openHouseInterior(house, `${residentProfileName.textContent}の家`);
-});
-
-function setHouseLightLit(lit) {
-  houseInterior.classList.toggle("is-dark", !lit);
-  houseInteriorLight.setAttribute("aria-pressed", String(lit));
-  const label = houseInteriorLight.getAttribute("aria-label");
-  houseInteriorLight.title = `${label}を${lit ? "消す" : "つける"}`;
-}
-
-function openHouseInterior(house, title) {
-  const interior = getHouseInterior(house);
-  if (!interior || houseInterior.open) return;
-  if (houseInterior.dataset.interiorType !== house.type) {
-    const litImage = new Image();
-    litImage.alt = interior.description;
-    litImage.src = interior.lit;
-    const darkImage = new Image();
-    darkImage.alt = "";
-    darkImage.className = "house-interior-dark";
-    darkImage.src = interior.dark;
-    houseInteriorArt.replaceChildren(litImage, darkImage);
-    houseInterior.dataset.interiorType = house.type;
-  }
-  houseInteriorTitle.textContent = title;
-  houseInteriorLight.setAttribute("aria-label", interior.lightLabel);
-  setHouseLightLit(true);
-  houseInterior.showModal();
-}
-
-houseInteriorLight.addEventListener("click", () => {
-  setHouseLightLit(houseInteriorLight.getAttribute("aria-pressed") !== "true");
-});
-
-houseInterior.addEventListener("close", () => {
-  if (houseInterior.open || spaceViewContent.hidden || homeScreen.hidden) return;
-  if (residentProfileDialog.open) {
-    if (!residentProfileDialog.contains(document.activeElement)) {
-      residentProfileDialog.querySelector(".resident-profile-close").focus();
-    }
-  } else if (
-    document.activeElement === document.body ||
-    houseInterior.contains(document.activeElement)
-  ) {
-    // Presence updates can replace the house button while its interior is open.
-    const trigger = spaceMapViewport.querySelector(".own-house");
-    (trigger || spaceMapViewport).focus({ preventScroll: true });
-  }
-});
-
-residentProfileDialog.addEventListener("click", (event) => {
-  if (event.target !== residentProfileDialog) return;
-  const { left, top, right, bottom } =
-    residentProfileDialog.getBoundingClientRect();
-  if (
-    event.clientX < left ||
-    event.clientX >= right ||
-    event.clientY < top ||
-    event.clientY >= bottom
-  ) {
-    residentProfileDialog.close();
-  }
-});
-
-residentProfileDialog.addEventListener("close", () => {
-  if (residentProfileDialog.open) return;
-  const uid = residentProfileOwnerId;
-  residentProfileOwnerId = null;
-  // The users listener can replace the house button while the dialog is open.
-  if (!uid || spaceViewContent.hidden || homeScreen.hidden) return;
-  const focused = document.activeElement;
-  if (focused !== document.body && !residentProfileDialog.contains(focused))
-    return;
-  const trigger = spaceMapViewport.querySelector(
-    `.resident-house[data-owner-id="${CSS.escape(uid)}"] .resident-house-trigger`,
-  );
-  (trigger || spaceMapViewport).focus({ preventScroll: true });
-});
 
 // リアルタイムオンライン人数
 function isUserOnline(user, now) {
@@ -4635,25 +4351,13 @@ function isUserOnline(user, now) {
   );
 }
 
-function renderResidentStatus(online) {
-  const label = online ? "オンライン" : "オフライン";
-  if (residentProfileStatus.textContent === label) return;
-  residentProfileStatus.classList.toggle("is-online", online);
-  residentProfileStatus.textContent = label;
-}
-
 function recalculateOnlineCount() {
   const now = Date.now();
   const count = latestUsersDocs.filter((user) =>
     isUserOnline(user, now),
   ).length;
 
-  if (residentProfileDialog.open) {
-    const resident = latestUsersDocs.find(
-      (user) => user.id === residentProfileOwnerId,
-    );
-    renderResidentStatus(isUserOnline(resident, now));
-  }
+  space.updateResidentPresence(now);
 
   if (onlineCountEl) {
     onlineCountEl.textContent = `${Math.max(count, currentUserId ? 1 : 0)}人`;
@@ -4694,17 +4398,8 @@ function startOnlinePresence() {
         snapshot.forEach((docSnap) => {
           latestUsersDocs.push({ id: docSnap.id, ...docSnap.data() });
         });
-        const resident = latestUsersDocs.find(
-          (user) => user.id === residentProfileOwnerId,
-        );
-        if (residentProfileDialog.open) {
-          if (resident) renderAvatar(residentProfileAvatar, resident, 36);
-          const [house] = normalizeSpaceHouses(resident?.spaceHouses);
-          renderResidentHouse(house);
-        }
-        renderBoardAvatars();
+        space.renderResidents(latestUsersDocs);
         recalculateOnlineCount();
-        spaceHousing.renderResidents(latestUsersDocs, currentUserId);
         publishRhythmRanking();
       },
       (error) => {
@@ -4750,155 +4445,6 @@ window.addEventListener("pageshow", (event) => {
   }
 });
 
-// 相対時間のフォーマット
-function formatRelativeTime(timestamp) {
-  if (!timestamp || !timestamp.toDate) return "たった今";
-  const diffSec = Math.floor(
-    (Date.now() - timestamp.toDate().getTime()) / 1000,
-  );
-  if (diffSec < 60) return "たった今";
-  const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin}分前`;
-  const diffHour = Math.floor(diffMin / 60);
-  if (diffHour < 24) return `${diffHour}時間前`;
-  const diffDay = Math.floor(diffHour / 24);
-  return `${diffDay}日前`;
-}
-
-// 掲示板のリアルタイム購読開始
-function startHouseMessagesListener() {
-  if (unsubscribeHouseMessages) return;
-  // Keep this separate from the board's 20-post preview so every resident is covered.
-  const recentPostsQuery = query(
-    collection(db, "posts"),
-    where("createdAt", ">=", new Date(Date.now() - HOUSE_MESSAGE_LIFETIME_MS)),
-    orderBy("createdAt", "desc"),
-  );
-  unsubscribeHouseMessages = onSnapshot(
-    recentPostsQuery,
-    (snapshot) => {
-      const posts = [];
-      snapshot.forEach((docSnap) => {
-        posts.push(docSnap.data({ serverTimestamps: "estimate" }));
-      });
-      spaceHousing.renderMessages(posts);
-    },
-    (error) => {
-      console.warn("家のひとことの取得に失敗:", error);
-      spaceHousing.renderMessages([]);
-    },
-  );
-}
-
-function startBoardListener() {
-  startHouseMessagesListener();
-  if (unsubscribeBoard) return;
-
-  const postsQuery = query(
-    collection(db, "posts"),
-    orderBy("createdAt", "desc"),
-    limit(20),
-  );
-
-  unsubscribeBoard = onSnapshot(
-    postsQuery,
-    (snapshot) => {
-      boardList.innerHTML = "";
-
-      if (snapshot.empty) {
-        boardList.innerHTML =
-          '<p class="board-empty">まだ投稿がありません。最初のメッセージを書いてみよう！</p>';
-        return;
-      }
-
-      snapshot.forEach((docSnap) => {
-        const post = docSnap.data();
-        const item = document.createElement("div");
-        item.className = "board-item";
-
-        const avatarDiv = document.createElement("div");
-        avatarDiv.className = "board-avatar";
-        avatarDiv.dataset.uid = post.uid || "";
-        avatarDiv.dataset.avatar = post.avatar || "pink";
-
-        const bodyDiv = document.createElement("div");
-        bodyDiv.className = "board-body";
-
-        const metaDiv = document.createElement("div");
-        metaDiv.className = "board-meta";
-
-        const authorSpan = document.createElement("span");
-        authorSpan.className = "board-author";
-        authorSpan.textContent = post.nickname || "名無しの地底人";
-
-        const timeSpan = document.createElement("span");
-        timeSpan.className = "board-time";
-        timeSpan.textContent = formatRelativeTime(post.createdAt);
-
-        const textP = document.createElement("p");
-        textP.className = "board-text";
-        textP.textContent = post.text || "";
-
-        metaDiv.appendChild(authorSpan);
-        metaDiv.appendChild(timeSpan);
-
-        // 自分の投稿には削除ボタンを表示
-        if (currentUserId && post.uid === currentUserId) {
-          const deleteBtn = document.createElement("button");
-          deleteBtn.type = "button";
-          deleteBtn.className = "board-delete-btn";
-          deleteBtn.title = "この投稿を削除";
-          deleteBtn.setAttribute("aria-label", "この投稿を削除");
-          deleteBtn.innerHTML = `
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0v13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6h12Z" />
-            </svg>
-          `;
-          deleteBtn.addEventListener("click", async () => {
-            try {
-              await deleteDoc(doc(db, "posts", docSnap.id));
-            } catch (err) {
-              console.error("投稿削除エラー:", err);
-              alert("削除に失敗しました。");
-            }
-          });
-          metaDiv.appendChild(deleteBtn);
-        }
-
-        bodyDiv.appendChild(metaDiv);
-        bodyDiv.appendChild(textP);
-
-        item.appendChild(avatarDiv);
-        item.appendChild(bodyDiv);
-        boardList.appendChild(item);
-      });
-      renderBoardAvatars();
-    },
-    (error) => {
-      console.error("掲示板の取得エラー:", error);
-      boardList.innerHTML =
-        '<p class="board-empty">掲示板の読み込みに失敗しました。</p>';
-    },
-  );
-}
-
-function renderBoardAvatars() {
-  const residents = new Map(latestUsersDocs.map((user) => [user.id, user]));
-  boardList.querySelectorAll(".board-avatar").forEach((container) => {
-    const uid = container.dataset.uid;
-    const profile =
-      uid === currentUserId ? currentUserData : residents.get(uid);
-    renderAvatar(
-      container,
-      {
-        avatar: profile?.avatar ?? container.dataset.avatar,
-        avatarImage: profile?.avatarImage,
-      },
-      30,
-    );
-  });
-}
-
 // ホーム画面入場時の共通初期化
 function requestedDiagnosisView() {
   if (new URLSearchParams(location.search).get("view") !== "diagnosis")
@@ -4910,561 +4456,49 @@ function requestedDiagnosisView() {
 }
 
 function enterHomeWithUser(uid, userData) {
-  mapNeedsInitialFocus = true;
-  if (uid !== currentUserId) closeProfileEditForm();
+  if (uid !== currentUserId) space.closeProfileEdit();
   currentUserId = uid;
   renderUserData(userData || {});
-  spaceHousing.renderResidents(latestUsersDocs, uid);
+  space.prepareEntry(latestUsersDocs);
   switchUndergroundView(requestedDiagnosisView() ? "diagnosis" : "home");
   showScreen(homeScreen);
   // 画面を出してから通信を始める。人数と掲示板の取得で最初の表示を止めない
   requestAnimationFrame(() => {
     if (currentUserId !== uid || homeScreen.hidden) return;
     startOnlinePresence();
-    startBoardListener();
+    space.startBoard();
   });
 }
 
-// ② プロフィール：編集＆Firebase保存
-let avatarSelection = 0;
-let pendingAvatarFields = null;
-
-function showProfileAvatarPanel(panelId) {
-  if (
-    panelId === profileAvatarPresets.id &&
-    !profileAvatarPresets.childElementCount
-  ) {
-    buildProfileAvatarPresets();
-  }
-  profileAvatarModeButtons.forEach((button) => {
-    const panel = document.getElementById(button.getAttribute("aria-controls"));
-    const expanded = panel.id === panelId;
-    panel.hidden = !expanded;
-    button.setAttribute("aria-expanded", String(expanded));
-  });
-}
-
-function renderProfileAvatarPreview() {
-  const profile = { ...currentUserData, ...pendingAvatarFields };
-  renderAvatar(profileAvatarPreview, profile, 52);
-  const selected = isAvatarImage(profile.avatarImage)
-    ? null
-    : avatarPresetKey(profile.avatar);
-  profileAvatarPresets.querySelectorAll("button").forEach((button) => {
-    button.setAttribute("aria-pressed", String(button.value === selected));
-  });
-}
-
-profileAvatarModeButtons.forEach((button) => {
-  button.addEventListener("click", () => {
-    const expanded = button.getAttribute("aria-expanded") === "true";
-    showProfileAvatarPanel(
-      expanded ? null : button.getAttribute("aria-controls"),
-    );
-  });
-});
-
-function buildProfileAvatarPresets() {
-  for (const [avatar, preset] of Object.entries(AVATAR_PRESETS)) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.value = avatar;
-    button.className = "profile-avatar-option";
-    button.title = preset.label;
-    button.setAttribute("aria-label", preset.label);
-    renderAvatar(button, { avatar }, 32);
-    button.addEventListener("click", () => {
-      avatarSelection += 1;
-      pendingAvatarFields = { avatar, avatarImage: null };
-      profileAvatarInput.value = "";
-      profileSaveBtn.disabled = false;
-      profileEditStatus.textContent = "";
-      renderProfileAvatarPreview();
-    });
-    profileAvatarPresets.append(button);
-  }
-  renderProfileAvatarPreview();
-}
-
-async function prepareAvatarImage(file) {
-  const source = URL.createObjectURL(file);
-  try {
-    const image = new Image();
-    image.src = source;
-    await image.decode();
-
-    const canvas = document.createElement("canvas");
-    const size = 192;
-    const crop = Math.min(image.naturalWidth, image.naturalHeight);
-    canvas.width = size;
-    canvas.height = size;
-    canvas
-      .getContext("2d")
-      .drawImage(
-        image,
-        (image.naturalWidth - crop) / 2,
-        (image.naturalHeight - crop) / 2,
-        crop,
-        crop,
-        0,
-        0,
-        size,
-        size,
-      );
-    const data = canvas.toDataURL("image/webp", 0.82);
-    if (isAvatarImage(data)) return data;
-
-    const jpeg = canvas.toDataURL("image/jpeg", 0.85);
-    if (isAvatarImage(jpeg)) return jpeg;
-    throw new Error("アイコン画像を作成できませんでした。");
-  } finally {
-    URL.revokeObjectURL(source);
-  }
-}
-
-function openProfileEditForm() {
-  renderProfileAvatarPreview();
-  profileNicknameInput.value = currentUserData.nickname || "";
-  profileBioInput.value = currentUserData.bio || "";
-  const tagsList = Array.isArray(currentUserData.tags)
-    ? currentUserData.tags
-    : [];
-  profileTagsInput.value = tagsList.join(", ");
-  profileEditForm.hidden = false;
-  toggleProfileEditBtn.setAttribute("aria-expanded", "true");
-}
-
-function closeProfileEditForm() {
-  avatarSelection += 1;
-  pendingAvatarFields = null;
-  profileEditForm.hidden = true;
-  profileEditForm.reset();
-  showProfileAvatarPanel(null);
-  profileAvatarPreview.replaceChildren();
-  profileEditStatus.textContent = "";
-  profileEditFields.disabled = false;
-  profileSaveBtn.disabled = false;
-  toggleProfileEditBtn.disabled = false;
-  toggleProfileEditBtn.setAttribute("aria-expanded", "false");
-}
-
-toggleProfileEditBtn.addEventListener("click", () => {
-  if (profileEditForm.hidden) {
-    openProfileEditForm();
-  } else {
-    closeProfileEditForm();
-  }
-});
-
-cancelProfileEditBtn.addEventListener("click", () => {
-  closeProfileEditForm();
-  toggleProfileEditBtn.focus();
-});
-
-profileAvatarInput.addEventListener("change", async () => {
-  const selection = ++avatarSelection;
-  const file = profileAvatarInput.files[0];
-  profileEditStatus.textContent = "";
-  profileSaveBtn.disabled = false;
-  if (!file) return;
-
-  if (file.type && !AVATAR_FILE_TYPES.includes(file.type)) {
-    profileAvatarInput.value = "";
-    profileEditStatus.textContent = "JPEG・PNG・WebP の画像を選んでね。";
-    return;
-  }
-  if (file.size > MAX_AVATAR_FILE_SIZE) {
-    profileAvatarInput.value = "";
-    profileEditStatus.textContent = "10 MB 以下の画像を選んでね。";
-    return;
-  }
-
-  profileSaveBtn.disabled = true;
-  profileEditStatus.textContent = "画像を読み込んでいます…";
-  try {
-    const avatarImage = await prepareAvatarImage(file);
-    if (selection !== avatarSelection) return;
-    pendingAvatarFields = { avatarImage };
-    renderProfileAvatarPreview();
-    profileEditStatus.textContent = "";
-  } catch {
-    if (selection !== avatarSelection) return;
-    profileAvatarInput.value = "";
-    profileEditStatus.textContent =
-      "画像を読み込めませんでした。別の画像を選んでね。";
-  } finally {
-    if (selection === avatarSelection) profileSaveBtn.disabled = false;
-  }
-});
-
-profileEditForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  if (
-    profileEditForm.hidden ||
-    profileEditFields.disabled ||
-    profileSaveBtn.disabled
-  )
-    return;
-  const newNickname = profileNicknameInput.value.trim();
-  const newBio = profileBioInput.value.trim();
-  const newTags = profileTagsInput.value
-    .split(/[,、\s]+/)
-    .map((t) => t.replace(/^#/, "").trim())
-    .filter(Boolean)
-    .slice(0, 3);
-
-  if (!newNickname) return;
-
-  const updatedFields = {
-    ...pendingAvatarFields,
-    nickname: newNickname,
-    bio: newBio || "地底でのんびり暮らしてます。よろしくお願いします！",
-    tags: newTags.length > 0 ? newTags : ["地底生活"],
-  };
-
-  const user = auth.currentUser;
-  const uid = currentUserId;
-  const version = sessionVersion;
-  if (!progressCanBeSaved()) {
-    renderUserData(updatedFields);
-    closeProfileEditForm();
-    toggleProfileEditBtn.focus();
-    return;
-  }
-
-  if (user.uid !== uid) return;
-  profileEditFields.disabled = true;
-  toggleProfileEditBtn.disabled = true;
-  profileEditStatus.textContent = "プロフィールを保存しています…";
-
-  try {
-    await setDoc(doc(db, "users", uid), updatedFields, { merge: true });
-  } catch (error) {
-    console.error("プロフィール保存エラー:", error);
-    if (
-      version === sessionVersion &&
-      uid === currentUserId &&
-      auth.currentUser?.uid === uid
-    ) {
-      profileEditFields.disabled = false;
-      toggleProfileEditBtn.disabled = false;
-      profileEditStatus.textContent =
-        "プロフィールを保存できませんでした。もう一度試してね。";
-    }
-    return;
-  }
-
-  if (
-    version !== sessionVersion ||
-    uid !== currentUserId ||
-    auth.currentUser?.uid !== uid
-  )
-    return;
-  const nicknameChanged = currentUserData.nickname !== newNickname;
-  renderUserData(updatedFields);
-  if (pendingGuestDocData)
-    pendingGuestDocData = { ...pendingGuestDocData, ...updatedFields };
-  writeProfileCache(uid, currentUserData);
-  closeProfileEditForm();
-  toggleProfileEditBtn.focus();
-  if (!nicknameChanged) return;
-  updateProfile(user, { displayName: newNickname }).catch(() => { });
-  touchMelodyProfile();
-});
-
-// ③ 掲示板：新規投稿＆もっと見る切り替え
-boardPostForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const text = boardMessageInput.value.trim();
-  if (!text) return;
-
-  const submitBtn = boardPostForm.querySelector('button[type="submit"]');
-  submitBtn.disabled = true;
-
-  try {
-    await addDoc(collection(db, "posts"), {
-      uid: currentUserId || "guest",
-      nickname: currentUserData.nickname || "ゲスト",
-      avatar: avatarPresetKey(currentUserData.avatar),
-      text: text,
-      createdAt: serverTimestamp(),
-    });
-    boardMessageInput.value = "";
-  } catch (error) {
-    console.error("掲示板投稿エラー:", error);
-    alert("投稿に失敗しました。Firestoreのルール設定などを確認してください。");
-  } finally {
-    submitBtn.disabled = false;
-  }
-});
-
-toggleBoardMoreBtn.addEventListener("click", () => {
-  const isExpanded = boardList.classList.toggle("expanded");
-  toggleBoardMoreBtn.setAttribute("aria-expanded", String(isExpanded));
-  toggleBoardMoreBtn.querySelector(".board-more-label").textContent =
-    isExpanded ? "閉じる" : "もっと見る";
-});
-
-// =========================================
-// ④ 交流スペース：固定サイズのワールドを、カメラで上下左右に探索する。
-// =========================================
-const spaceMapViewport = document.getElementById("space-map-viewport");
-const currentLayerIndicator = document.getElementById(
-  "current-layer-indicator",
-);
-const spaceMinimapToggle = document.getElementById("space-minimap-toggle");
-const spaceMinimapPanel = document.getElementById("space-minimap-panel");
-const spaceMinimapSurface = document.getElementById("space-minimap-surface");
-const spaceMinimapWindow = document.getElementById("space-minimap-window");
-
-function setMinimapExpanded(expanded) {
-  if (!expanded && spaceMinimapPanel.contains(document.activeElement)) {
-    spaceMinimapToggle.focus({ preventScroll: true });
-  }
-  spaceMinimapToggle.setAttribute("aria-expanded", String(expanded));
-  spaceMinimapPanel.inert = !expanded;
-}
-
-spaceMinimapToggle.addEventListener("click", () => {
-  setMinimapExpanded(spaceMinimapPanel.inert);
-});
-spaceMinimapToggle.parentElement.addEventListener("keydown", (event) => {
-  if (event.key !== "Escape" || spaceMinimapPanel.inert) return;
-  event.preventDefault();
-  event.stopPropagation();
-  setMinimapExpanded(false);
-});
-
-function focusMapOnHome() {
-  const house = spaceMapViewport.querySelector(".own-house");
-  if (!house) {
-    spaceMapViewport.scrollTo({
-      left: (spaceMapViewport.scrollWidth - spaceMapViewport.clientWidth) / 2,
-      top: 0,
-    });
-    return;
-  }
-  const viewportRect = spaceMapViewport.getBoundingClientRect();
-  const houseRect = house.getBoundingClientRect();
-  spaceMapViewport.scrollTo({
-    left:
-      spaceMapViewport.scrollLeft +
-      houseRect.left -
-      viewportRect.left +
-      houseRect.width / 2 -
-      spaceMapViewport.clientWidth * 0.42,
-    top:
-      spaceMapViewport.scrollTop +
-      houseRect.top -
-      viewportRect.top +
-      houseRect.height / 2 -
-      spaceMapViewport.clientHeight * 0.55,
-    behavior: "auto",
-  });
-}
-
-function updateMapScrollbar() {
-  if (!spaceMapViewport || !currentLayerIndicator) return;
-
-  const viewportHeight = spaceMapViewport.clientHeight;
-  const scrollHeight = spaceMapViewport.scrollHeight;
-  const scrollTop = spaceMapViewport.scrollTop;
-  const maxScroll = Math.max(1, scrollHeight - viewportHeight);
-
-  // 現在表示中の地層と深度を計算してバッジに表示
-  const centerPos = scrollTop + viewportHeight * 0.45;
-  const depthMeters = Math.min(
-    300,
-    Math.max(0, Math.round((scrollTop / maxScroll) * 300)),
-  );
-  let layerText = "第1層（上層）";
-  if (centerPos >= (scrollHeight * 2) / 3) {
-    layerText = "第3層（深層）";
-  } else if (centerPos >= scrollHeight / 3) {
-    layerText = "第2層（中層）";
-  }
-  currentLayerIndicator.textContent = `${layerText}｜地下 -${depthMeters}m`;
-  if (spaceMapViewport.scrollWidth && scrollHeight) {
-    spaceMinimapWindow.style.width = `${(spaceMapViewport.clientWidth / spaceMapViewport.scrollWidth) * 100}%`;
-    spaceMinimapWindow.style.height = `${(viewportHeight / scrollHeight) * 100}%`;
-    spaceMinimapWindow.style.left = `${(spaceMapViewport.scrollLeft / spaceMapViewport.scrollWidth) * 100}%`;
-    spaceMinimapWindow.style.top = `${(scrollTop / scrollHeight) * 100}%`;
-  }
-}
-
-document
-  .getElementById("space-go-home")
-  .addEventListener("click", focusMapOnHome);
-spaceMinimapSurface.addEventListener("click", (event) => {
-  const rect = spaceMinimapSurface.getBoundingClientRect();
-  spaceMapViewport.scrollTo({
-    left:
-      ((event.clientX - rect.left) / rect.width) *
-      spaceMapViewport.scrollWidth -
-      spaceMapViewport.clientWidth / 2,
-    top:
-      ((event.clientY - rect.top) / rect.height) *
-      spaceMapViewport.scrollHeight -
-      spaceMapViewport.clientHeight / 2,
-    behavior: "auto",
-  });
-});
-spaceMinimapSurface.addEventListener("keydown", (event) => {
-  const directions = {
-    ArrowLeft: [-200, 0],
-    ArrowRight: [200, 0],
-    ArrowUp: [0, -200],
-    ArrowDown: [0, 200],
-  };
-  const direction = directions[event.key];
-  if (direction) {
-    event.preventDefault();
-    spaceMapViewport.scrollBy({ left: direction[0], top: direction[1] });
-  } else if (event.key === "Enter" || event.key === " ") {
-    event.preventDefault();
-    focusMapOnHome();
-  }
-});
-
-if (spaceMapViewport) {
-  // スクロール時に深度表示を同期
-  spaceMapViewport.addEventListener("scroll", updateMapScrollbar, {
-    passive: true,
-  });
-  window.addEventListener("resize", updateMapScrollbar);
-  new ResizeObserver(updateMapScrollbar).observe(spaceMapViewport);
-
-  // Capture only after a drag threshold, so a click can place a house or open a profile.
-  let drag = null;
-  let suppressMapClick = false;
-
-  spaceMapViewport.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0) return;
-    suppressMapClick = false;
-    if (
-      event.target.closest(
-        "button:not(.resident-house-trigger), a, input, select, textarea, .house-speech",
-      )
-    )
-      return;
-    // Native touch scrolling supports both axes and cancels taps after a swipe.
-    if (event.pointerType === "touch") return;
-    drag = {
-      id: event.pointerId,
-      x: event.clientX,
-      y: event.clientY,
-      left: spaceMapViewport.scrollLeft,
-      top: spaceMapViewport.scrollTop,
-      moved: false,
-    };
-  });
-
-  spaceMapViewport.addEventListener("pointermove", (event) => {
-    if (!drag || event.pointerId !== drag.id) return;
-    const dx = event.clientX - drag.x;
-    const dy = event.clientY - drag.y;
-    if (!drag.moved && Math.hypot(dx, dy) < 5) return;
-    if (!drag.moved) {
-      drag.moved = true;
-      spaceMapViewport.classList.add("is-dragging");
-      spaceMapViewport.setPointerCapture(event.pointerId);
-    }
-    event.preventDefault();
-    spaceMapViewport.scrollLeft = drag.left - dx;
-    spaceMapViewport.scrollTop = drag.top - dy;
-  });
-
-  const stopMapDragging = (event) => {
-    if (
-      !drag ||
-      (event?.pointerId !== undefined && event.pointerId !== drag.id)
-    )
-      return;
-    suppressMapClick = drag.moved;
-    const pointerId = drag.id;
-    drag = null;
-    spaceMapViewport.classList.remove("is-dragging");
-    if (spaceMapViewport.hasPointerCapture(pointerId))
-      spaceMapViewport.releasePointerCapture(pointerId);
-  };
-
-  window.addEventListener("pointerup", stopMapDragging);
-  window.addEventListener("pointercancel", stopMapDragging);
-  window.addEventListener("blur", () => stopMapDragging());
-  spaceMapViewport.addEventListener("lostpointercapture", stopMapDragging);
-  spaceMapViewport.addEventListener(
-    "click",
-    (event) => {
-      if (!suppressMapClick || event.detail === 0) return;
-      suppressMapClick = false;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    },
-    true,
-  );
-}
-
-const spaceHousing = createSpaceHousing({
-  canSave: progressCanBeSaved,
-  ownerName: () => currentUserData.nickname || "私",
-  ownerId: () => currentUserId,
-  onPlacementStart: () => setSpacePanelCollapsed(true),
-  onOwnHouseSelect: (house) => openHouseInterior(house, "私の家"),
-  onResidentSelect: openResidentProfile,
-  onChange(houses, previousWrite) {
-    const uid = currentUserId;
-    const version = sessionVersion;
-    const fields = {
-      spaceHouses: houses,
-      houseLocation: houseLocation(houses[0]),
-    };
+const space = createSpaceView({
+  view: spaceViewContent,
+  getSession: () => ({
+    uid: currentUserId,
+    version: sessionVersion,
+    user: auth.currentUser,
+    data: currentUserData,
+    canSave: progressCanBeSaved(),
+  }),
+  isUserOnline,
+  onSpaceProgressChange(fields) {
+    progressRevision += 1;
     currentUserData = { ...currentUserData, ...fields };
     if (pendingGuestDocData)
       pendingGuestDocData = { ...pendingGuestDocData, ...fields };
-    if (!progressCanBeSaved()) return Promise.resolve();
-    writeProfileCache(uid, currentUserData);
-    // Serialize complete layouts so a slow earlier write cannot replace a later edit.
-    return previousWrite.then(async () => {
-      if (version !== sessionVersion || uid !== currentUserId) return;
-      await setDoc(doc(db, "users", uid), fields, { merge: true });
-    });
+    if (progressCanBeSaved()) writeProfileCache(currentUserId, currentUserData);
   },
-});
-
-const toggleSpacePanel = document.getElementById("toggle-space-panel");
-const spaceRightPanel = document.getElementById("space-right-panel");
-const SPACE_PANEL_PREF_KEY = "deepys-space-panel-collapsed";
-
-function setSpacePanelCollapsed(collapsed) {
-  if (collapsed && spaceRightPanel.contains(document.activeElement))
-    toggleSpacePanel.focus();
-  spaceViewContent.classList.toggle("is-panel-collapsed", collapsed);
-  spaceRightPanel.hidden = collapsed;
-  toggleSpacePanel.setAttribute("aria-expanded", String(!collapsed));
-  const label = collapsed ? "右パネルを開く" : "右パネルを閉じる";
-  toggleSpacePanel.setAttribute("aria-label", label);
-  toggleSpacePanel.title = label;
-  toggleSpacePanel.querySelector(".space-panel-toggle-label").textContent =
-    collapsed ? "開く" : "閉じる";
-  requestAnimationFrame(updateMapScrollbar);
-}
-
-let savedPanelCollapsed = window.matchMedia("(max-width: 950px)").matches;
-try {
-  const preference = localStorage.getItem(SPACE_PANEL_PREF_KEY);
-  if (preference !== null) savedPanelCollapsed = preference === "1";
-} catch {
-  /* Use the default layout. */
-}
-setSpacePanelCollapsed(savedPanelCollapsed);
-toggleSpacePanel.addEventListener("click", () => {
-  const collapsed = !spaceRightPanel.hidden;
-  setSpacePanelCollapsed(collapsed);
-  try {
-    localStorage.setItem(SPACE_PANEL_PREF_KEY, collapsed ? "1" : "0");
-  } catch {
-    /* The panel still works without storage. */
-  }
+  onProfileChange(fields) {
+    const nicknameChanged = currentUserData.nickname !== fields.nickname;
+    renderUserData(fields);
+    if (!progressCanBeSaved()) return;
+    if (pendingGuestDocData)
+      pendingGuestDocData = { ...pendingGuestDocData, ...fields };
+    writeProfileCache(currentUserId, currentUserData);
+    if (!nicknameChanged) return;
+    updateProfile(auth.currentUser, { displayName: fields.nickname }).catch(() => { });
+    touchMelodyProfile();
+  },
+  onFriendshipChange: (delta) => applyFriendshipDelta(delta, { preview: true }),
 });
 
 function returningFromSindan() {
@@ -5753,6 +4787,9 @@ async function createPhotoShare(source, signal) {
 }
 
 function setupPhotoSharing() {
+  const panel = document.getElementById("photo-share-panel");
+  const closeButton = document.getElementById("close-photo-share");
+  const status = document.getElementById("photo-share-status");
   const qr = document.getElementById("photo-share-qr");
   const link = document.getElementById("photo-share-link");
   let upload = null;
@@ -5760,14 +4797,26 @@ function setupPhotoSharing() {
   function reset() {
     upload?.abort();
     upload = null;
+    panel.hidden = true;
+    status.textContent = "";
     qr.removeAttribute("src");
     link.hidden = true;
     link.removeAttribute("href");
   }
 
+  closeButton.addEventListener("click", () => {
+    reset();
+    downloadPhotoLink.focus({ preventScroll: true });
+  });
+
   async function show(source) {
     reset();
-    if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) return;
+    panel.hidden = false;
+    if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
+      status.textContent = "この環境ではQRコードを作れません。";
+      return;
+    }
+    status.textContent = "QRコードを作成中…";
     upload = new AbortController();
     const { signal } = upload;
     try {
@@ -5784,12 +4833,11 @@ function setupPhotoSharing() {
       qr.src = code.createDataURL(4, 16);
       link.href = url.href;
       link.hidden = false;
+      status.textContent = "QRコードができました。";
     } catch (error) {
       if (signal.aborted) return;
       console.error("写真の共有に失敗:", error);
-      setCameraMessage(
-        "QRコードを作れませんでした。写真はダウンロードできます。",
-      );
+      status.textContent = "QRコードを作れませんでした。写真はダウンロードできます。";
     } finally {
       if (upload?.signal === signal) upload = null;
     }

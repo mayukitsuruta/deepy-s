@@ -119,11 +119,6 @@ function buildResult() {
   return { answers: [...answers], scores, type, ranking, top: ranking[0] };
 }
 
-// 将来、診断結果を保存する場合はここで行う（今は保存しない）
-function onResultReady(result) {
-  return result;
-}
-
 function portrait(character, className) {
   const frame = el("div", className);
   if (character.image) {
@@ -275,7 +270,7 @@ function renderActions() {
 }
 
 function showResult() {
-  const result = onResultReady(buildResult());
+  const result = buildResult();
   const container = screens.result;
   container.replaceChildren(
     ...[
@@ -290,6 +285,7 @@ function showResult() {
     ].filter(Boolean),
   );
   showScreen("result");
+  container.dispatchEvent(new Event("deepys:diagnosis-completed", { bubbles: true }));
 }
 
 function start() {
