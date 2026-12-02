@@ -355,6 +355,7 @@ const deepyIntro = document.getElementById("deepy-intro");
 const deepyIntroDialog = deepyIntro.querySelector(".deepy-intro-dialog");
 
 const deepyPrefersStill = window.matchMedia("(prefers-reduced-motion: reduce)");
+const deepyCanHover = window.matchMedia("(hover: hover) and (pointer: fine)");
 
 function updateDeepyIntroReady() {
   if (landingScreen.hidden) {
@@ -366,7 +367,7 @@ function updateDeepyIntroReady() {
   const ready = window.scrollY + window.innerHeight >= bottom - 28;
   deepyIntroButton.disabled = !ready;
   deepyIntroButton.classList.toggle("is-ready", ready);
-  if (ready && deepyIntroButton.matches(":hover")) openDeepyIntro();
+  if (ready && deepyCanHover.matches && deepyIntroButton.matches(":hover")) openDeepyIntro();
 }
 
 function updateDeepyDrift() {
@@ -407,11 +408,13 @@ function openDeepyIntro() {
     if (deepyIntroButton.disabled || deepyIntro.hidden) return;
     deepyIntro.classList.add("is-open");
   });
+  deepyIntroButton.classList.add("is-playing");
   if (wasHidden) deepyIntroDialog.focus();
 }
 
 function closeDeepyIntro() {
   if (deepyIntro.hidden) return;
+  deepyIntroButton.classList.remove("is-playing");
   deepyIntro.classList.remove("is-open");
   window.clearTimeout(deepyIntroHideTimer);
   deepyIntroHideTimer = window.setTimeout(() => {
@@ -420,7 +423,9 @@ function closeDeepyIntro() {
   deepyIntroButton.focus();
 }
 
-deepyIntroButton.addEventListener("pointerenter", openDeepyIntro);
+deepyIntroButton.addEventListener("pointerenter", () => {
+  if (deepyCanHover.matches) openDeepyIntro();
+});
 deepyIntroButton.addEventListener("click", openDeepyIntro);
 
 deepyIntro.addEventListener("click", (event) => {

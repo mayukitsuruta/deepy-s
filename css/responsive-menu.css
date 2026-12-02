@@ -9,7 +9,7 @@
     --menu-inset: 12px;
     --menu-bar-padding: 6px;
     --menu-logo-height: clamp(52px, 10dvh, 64px);
-    --menu-bar-height: calc(var(--menu-logo-height) + 2 * var(--menu-bar-padding));
+    --menu-bar-height: calc(var(--menu-logo-height) + 2 * var(--menu-bar-padding) + env(safe-area-inset-top, 0px));
   }
 
   :where(.responsive-menu) {
@@ -23,6 +23,7 @@
     justify-content: space-between;
     gap: 12px;
     padding-block: var(--menu-bar-padding);
+    padding-top: calc(var(--menu-bar-padding) + env(safe-area-inset-top, 0px));
   }
 
   .responsive-menu-logo {

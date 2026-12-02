@@ -163,6 +163,7 @@ body:has(#landing-screen:not([hidden])) {
 }
 
 .landing-deepy:hover img,
+.landing-deepy.is-playing img,
 .landing-deepy:focus-visible img {
   animation: deepy-play 1.15s ease-in-out infinite;
 }
@@ -1493,6 +1494,7 @@ textarea:focus-visible {
   .meet-button,
   .landing-descend,
   .landing-deepy:hover img,
+  .landing-deepy.is-playing img,
   .landing-deepy:focus-visible img,
   .deepy-intro-backdrop,
   .deepy-intro-dialog,
@@ -4045,19 +4047,83 @@ textarea:focus-visible {
 }
 
 @media (max-width: 650px) {
+  .home-header {
+    gap: 8px;
+  }
+
+  .home-header .topbar-right,
+  .home-header .user-status-pill {
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .home-header .user-status-pill,
+  .home-header .friendship-pill {
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+
+  .home-header .user-info-badge {
+    min-width: 0;
+    gap: 4px;
+  }
+
+  .home-header .user-avatar {
+    flex: none;
+    width: 22px;
+    height: 22px;
+  }
+
+  .home-header .user-name,
+  .home-header :is(#open-register, #logout-button) {
+    white-space: nowrap;
+  }
+
+  .home-header :is(#open-register, #logout-button) {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+
   .activity-claim {
-    right: 10px;
+    top: auto;
+    right: 12px;
+    bottom: max(16px, env(safe-area-inset-bottom));
     width: 64px;
     height: 64px;
+    translate: none;
+  }
+
+  .activity-claim.is-ready {
+    animation-name: activity-claim-ready-phone;
   }
 
   .activity-claim-note {
-    right: 82px;
+    top: auto;
+    right: 84px;
+    bottom: max(28px, calc(env(safe-area-inset-bottom) + 12px));
+    translate: none;
   }
 
   .activity-claim-total {
+    top: auto;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
     left: 12px;
-    width: min(280px, calc(100vw - 24px));
+    width: auto;
+    max-height: min(46dvh, 420px);
+    overflow: auto;
+    translate: none;
+  }
+}
+
+@keyframes activity-claim-ready-phone {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+
+  50% {
+    translate: 0 -6px;
   }
 }
 
@@ -8760,6 +8826,89 @@ html.is-descending .descent-screen {
   text-shadow: 0 1px 4px #322;
 }
 
-.first-view .sindan-entry-link:hover {
+.first-view .sindan-entry-link:hover,
+.first-view .sindan-entry-link:active {
   color: #ffd0a8;
+}
+
+@media (max-width: 650px) and (orientation: portrait) {
+  .login-board button,
+  .character-button,
+  .nav-item,
+  .carousel-arrow {
+    min-height: 44px;
+  }
+
+  .field-album-body {
+    align-items: flex-start;
+    overflow: auto;
+  }
+
+  .field-sticker-sheet {
+    width: min(100%, 520px);
+  }
+}
+
+@media (hover: none) {
+  button,
+  a,
+  .field-sticker,
+  .space-map-item,
+  .own-house,
+  .resident-house-trigger {
+    touch-action: manipulation;
+  }
+
+  .meet-button:active {
+    filter: brightness(1.08);
+  }
+
+  .landing-descend:active {
+    translate: 0 -2px;
+  }
+
+  .login-board button:active {
+    background: #ff9138;
+    color: #2b160c;
+  }
+
+  .chippy-game-start:active {
+    background: #ffb067;
+  }
+
+  .nav-item:active,
+  .public-menu-links a:active {
+    background: rgba(255, 235, 210, 0.16);
+  }
+
+  .character-button:active:not(:disabled) {
+    background: #684737;
+  }
+
+  .carousel-arrow:active {
+    background: #634530;
+  }
+
+  .field-sticker:active {
+    z-index: 2;
+    transform: translateY(-4px) rotate(var(--tilt));
+  }
+
+  .space-map-item:active {
+    background: radial-gradient(circle, #ffedb3, transparent 72%);
+  }
+
+  .own-house:active img,
+  .resident-house-trigger:active img {
+    filter: drop-shadow(0 6px 8px #ffe7a477);
+  }
+
+  .space-panel-toggle:active {
+    background: #795435;
+  }
+
+  .house-type-option:active {
+    background: #e6d1ad;
+    border-color: #94704b;
+  }
 }

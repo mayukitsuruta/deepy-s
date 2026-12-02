@@ -1071,7 +1071,74 @@
     animation: none;
   }
 
-  .diagnosis-top-button:hover {
+  .diagnosis-top-button:hover,
+  .diagnosis-top-button:active {
+    scale: 1;
+  }
+}
+
+@media (max-width: 650px) and (orientation: portrait) {
+  .diagnosis-top-zarpy {
+    left: -8%;
+    bottom: 0;
+    height: 34%;
+  }
+
+  .diagnosis-top-center {
+    left: 42%;
+    top: 46%;
+    width: 70%;
+  }
+
+  .diagnosis-top-button {
+    width: 38%;
+  }
+
+  .diagnosis-top-catch {
+    top: 92px;
+    right: 2%;
+    gap: 0.4em;
+    font-size: 12px;
+    translate: none;
+  }
+
+  .diagnosis-top-catch span {
+    padding: 0.35em 0.28em;
+  }
+
+  .diagnosis-top-catch span:last-child {
+    margin-top: 0.8em;
+  }
+
+  .home-screen:has(#diagnosis-view-content:not([hidden]) #diagnosis-start:not([hidden])) .home-header {
+    top: 6px;
+    right: 8px;
+    left: 8px;
+  }
+}
+
+@media (hover: none) {
+  .diagnosis-top-button:active {
+    scale: 1.04;
+  }
+
+  .diagnosis-choice:active:not(:disabled) {
+    background: #ffd29a;
+  }
+
+  .diagnosis-option:hover:not(.is-selected) {
+    background: transparent;
+    color: #4b3028;
+  }
+
+  .diagnosis-option:active:not(:disabled) {
+    background: #4b3028;
+    color: #fff6ea;
+  }
+}
+
+@media (hover: none) and (prefers-reduced-motion: reduce) {
+  .diagnosis-top-button:active {
     scale: 1;
   }
 }
