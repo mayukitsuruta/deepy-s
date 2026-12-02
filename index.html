@@ -18,6 +18,40 @@
         document.documentElement.classList.add("is-standalone");
       }
 
+      // スマホの横画面は、PCと同じ幅の画面を縮めて1画面に収める。
+      (function () {
+        const viewport = document.querySelector('meta[name="viewport"]');
+        const mobileViewport = "width=device-width, initial-scale=1.0, viewport-fit=cover";
+        const designHeight = 900;
+
+        function syncPhoneFrame() {
+          const shortSide = Math.min(screen.width, screen.height);
+          const phone =
+            shortSide > 0 &&
+            shortSide <= 600 &&
+            (matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0);
+          const landscape = matchMedia("(orientation: landscape)").matches;
+          document.documentElement.classList.toggle("is-phone-portrait", phone && !landscape);
+          document.documentElement.classList.toggle("is-phone-landscape", phone && landscape);
+          if (!viewport) return;
+          if (!phone || !landscape) {
+            if (viewport.content !== mobileViewport) viewport.content = mobileViewport;
+            return;
+          }
+          const longSide = Math.max(screen.width, screen.height);
+          const layoutWidth = Math.ceil(designHeight * (longSide / shortSide));
+          const desktopViewport = `width=${layoutWidth}, viewport-fit=cover`;
+          if (viewport.content !== desktopViewport) viewport.content = desktopViewport;
+        }
+
+        syncPhoneFrame();
+        matchMedia("(orientation: landscape)").addEventListener("change", syncPhoneFrame);
+        window.addEventListener("orientationchange", () => {
+          window.setTimeout(syncPhoneFrame, 60);
+          window.setTimeout(syncPhoneFrame, 280);
+        });
+      })();
+
       function openSharedPhoto() {
         const id = new URLSearchParams(location.hash.slice(1)).get("photo");
         if (id === null) return false;
@@ -75,6 +109,9 @@
   </head>
 
   <body>
+    <div class="phone-rotate" role="status">
+      <p>横画面にして遊んでね</p>
+    </div>
     <!-- ログイン・新規登録のあと、またはログイン済みで戻ったときに地底へ潜るローディング -->
     <div
       id="descent-screen"

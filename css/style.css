@@ -8927,3 +8927,41 @@ html.is-standalone body {
   background: #1a100c;
   overscroll-behavior: none;
 }
+
+/* スマホは横画面だけ。縦のときは向きを変えてもらう */
+.phone-rotate {
+  display: none;
+}
+
+html.is-phone-portrait .phone-rotate {
+  display: flex;
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  margin: 0;
+  padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+  background: #2a1a10;
+  color: #fff6ea;
+  text-align: center;
+}
+
+html.is-phone-portrait .phone-rotate p {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+html.is-phone-portrait,
+html.is-phone-portrait body {
+  overflow: hidden;
+  background: #2a1a10;
+}
+
+/* 横画面のスマホでは、入力で画面が拡大してPCの1画面がずれないようにする */
+html.is-phone-landscape :is(input, textarea, select) {
+  font-size: 16px !important;
+}
