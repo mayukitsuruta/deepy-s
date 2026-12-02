@@ -1752,6 +1752,19 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
       });
       return { item, saved };
     },
+    rollRandomItem() {
+      return SPACE_COLLECTIBLES[Math.floor(Math.random() * SPACE_COLLECTIBLES.length)];
+    },
+    saveItems(items) {
+      const ids = items.map((item) => item.id).filter(Boolean);
+      if (!ids.length) return Promise.resolve(false);
+      return changeInventory(getSession(), (data) => ({
+        spaceInventory: [...spaceInventory(data), ...ids],
+      })).then((fields) => {
+        if (fields && dialog.open) renderBox();
+        return Boolean(fields);
+      });
+    },
     awardStoryItem(storyKey) {
       const reward = STORY_CLEAR_REWARDS[storyKey];
       const item = reward && SPACE_ITEMS_BY_ID.get(reward.itemId);
@@ -2676,6 +2689,8 @@ export function createSpaceView({
     renderProfile,
     renderResidents,
     awardRandomItem: spaceItems.awardRandomItem,
+    rollRandomItem: spaceItems.rollRandomItem,
+    saveItems: spaceItems.saveItems,
     awardStoryItem: spaceItems.awardStoryItem,
     closeProfileEdit: closeProfileEditForm,
     startBoard: startBoardListener,

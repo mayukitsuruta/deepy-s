@@ -28,12 +28,8 @@ const screens = {
   result: document.getElementById("diagnosis-result"),
 };
 const startButton = document.getElementById("diagnosis-start-button");
-const progressText = document.getElementById("diagnosis-progress-text");
-const progressBar = document.getElementById("diagnosis-progress-bar");
-const questionNumber = document.getElementById("diagnosis-question-number");
-const questionText = document.getElementById("diagnosis-question-text");
-const optionList = document.getElementById("diagnosis-options");
-const backButton = document.getElementById("diagnosis-back");
+const chatLog = document.getElementById("diagnosis-chat");
+const ZARPY_ICON = "./地底人診断素材/zarpy-icon.png";
 
 let answers = [];
 let currentIndex = 0;
@@ -59,56 +55,145 @@ function showScreen(name) {
   Object.entries(screens).forEach(([key, screen]) => {
     screen.hidden = key !== name;
   });
-  scrollDiagnosis();
+  if (name !== "question") scrollDiagnosis();
   const heading = screens[name].querySelector("[data-focus]");
   if (heading) heading.focus({ preventScroll: true });
 }
 
-// ===== 質問画面 =====
-function renderQuestion() {
-  const question = QUESTIONS[currentIndex];
-  const total = QUESTIONS.length;
-  progressText.textContent = `${currentIndex + 1} / ${total}`;
-  progressBar.style.width = `${((currentIndex + 1) / total) * 100}%`;
-  progressBar.parentElement.setAttribute("aria-valuenow", String(currentIndex + 1));
-  questionNumber.textContent = `Q${currentIndex + 1}`;
-  questionText.textContent = question.text;
+// ===== 質問画面（会話） =====
+function zarpyIcon() {
+  const icon = el("img", "diagnosis-chat-icon");
+  icon.src = ZARPY_ICON;
+  icon.alt = "";
+  return icon;
+}
 
-  optionList.replaceChildren();
-  question.options.forEach((option, index) => {
-    const item = el("li");
-    const button = el("button", "diagnosis-option");
+function zarpyTurn(bubbles) {
+  const row = el("div", "diagnosis-turn");
+  const column = el("div", "diagnosis-bubbles");
+  bubbles.forEach((bubble) => column.append(bubble));
+  row.append(zarpyIcon(), column);
+  return row;
+}
+
+function textBubble(text) {
+  const bubble = el("p", "diagnosis-bubble", text);
+  return bubble;
+}
+
+function userBubble(text) {
+  const row = el("div", "diagnosis-user");
+  row.append(el("p", "diagnosis-user-bubble", text));
+  return row;
+}
+
+function questionTurn(index, selected) {
+  const question = QUESTIONS[index];
+  const bubble = el("div", "diagnosis-bubble diagnosis-q-bubble");
+  const label = el("p", "diagnosis-q-label");
+  const number = el("span", "diagnosis-q-num", `Q.${index + 1}`);
+  label.append(number, ` /${QUESTIONS.length}`);
+  bubble.append(label, el("p", "diagnosis-q-text", question.text));
+  if (selected === undefined) {
+    bubble.tabIndex = -1;
+    bubble.dataset.focus = "";
+  }
+
+  const grid = el("div", "diagnosis-choice-grid");
+  question.options.forEach((option, optionIndex) => {
+    const button = el("button", "diagnosis-choice", option.label);
     button.type = "button";
-    if (answers[currentIndex] === index) button.classList.add("is-selected");
-    button.append(el("span", "diagnosis-option-mark", option.id), el("span", "diagnosis-option-label", option.label));
-    button.addEventListener("click", () => selectOption(index));
-    item.append(button);
-    optionList.append(item);
+    if (selected === optionIndex) button.classList.add("is-selected");
+    if (selected !== undefined) button.disabled = true;
+    else button.addEventListener("click", () => selectOption(optionIndex));
+    grid.append(button);
   });
 
-  backButton.textContent = currentIndex === 0 ? "はじめの画面にもどる" : "前の質問にもどる";
+  const row = el("div", "diagnosis-turn");
+  const column = el("div", "diagnosis-bubbles");
+  column.append(bubble, grid);
+  row.append(zarpyIcon(), column);
+  return row;
+}
+
+function scrollCurrentQuestion() {
+  const screen = screens.question;
+  if (!screen) return;
+  const target = chatLog.querySelector(".diagnosis-turn.is-current")
+    || chatLog.querySelector(".diagnosis-chat-actions");
+  if (!target) return;
+  const screenRect = screen.getBoundingClientRect();
+  const targetRect = target.getBoundingClientRect();
+  const delta = (targetRect.top + targetRect.height / 2) - (screenRect.top + screenRect.height / 2);
+  const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  screen.scrollTo({ top: screen.scrollTop + delta, behavior });
+}
+
+function renderChat() {
+  const total = QUESTIONS.length;
+  const finished = currentIndex >= total;
+  const nodes = [
+    zarpyTurn([
+      textBubble("キミに相性ぴったりの地底人を\n一緒に見つけよう！"),
+      textBubble(`質問は全部で${total}問！\n当てはまる選択肢を選んでね。`),
+      textBubble("それじゃあスタート！"),
+    ]),
+  ];
+
+  const shown = finished ? total : currentIndex + 1;
+  for (let index = 0; index < shown; index += 1) {
+    if (index > 0) {
+      nodes.push(userBubble(QUESTIONS[index - 1].options[answers[index - 1]].label));
+      nodes.push(zarpyTurn([
+        textBubble("いいね！"),
+        textBubble(`じゃあ、${index + 1}問目の質問をするね。`),
+      ]));
+    }
+    const selected = finished || index < currentIndex ? answers[index] : undefined;
+    const turn = questionTurn(index, selected);
+    if (!finished && index === currentIndex) turn.classList.add("is-current");
+    nodes.push(turn);
+  }
+
+  if (finished) {
+    nodes.push(userBubble(QUESTIONS[total - 1].options[answers[total - 1]].label));
+    nodes.push(zarpyTurn([
+      textBubble("答えてくれてありがとう！\n質問はこれで終わりだよ。"),
+      textBubble("キミに相性ぴったりの地底人がわかったよ！"),
+      textBubble("下のボタンを押して結果をチェックしてね！"),
+    ]));
+    const actions = el("div", "diagnosis-chat-actions");
+    const resultButton = el("button", "diagnosis-chat-next", "結果を見る");
+    resultButton.type = "button";
+    resultButton.append(el("span", "diagnosis-chat-chevron", "›"));
+    resultButton.addEventListener("click", showResult);
+    const redoButton = el("button", "diagnosis-chat-redo");
+    redoButton.type = "button";
+    redoButton.append(el("span", "diagnosis-chat-chevron", "‹"), "はじめからやり直す");
+    redoButton.addEventListener("click", redoChat);
+    actions.append(resultButton, redoButton);
+    nodes.push(actions);
+  } else {
+    nodes.push(el("div", "diagnosis-chat-spacer"));
+  }
+
+  chatLog.replaceChildren(...nodes);
+  chatLog.querySelectorAll("img").forEach((img) => {
+    if (!img.complete) img.addEventListener("load", scrollCurrentQuestion, { once: true });
+  });
+  requestAnimationFrame(scrollCurrentQuestion);
 }
 
 function selectOption(index) {
   answers[currentIndex] = index;
-  if (currentIndex < QUESTIONS.length - 1) {
-    currentIndex += 1;
-    renderQuestion();
-    scrollDiagnosis();
-    questionText.focus({ preventScroll: true });
-  } else {
-    showResult();
-  }
+  currentIndex += 1;
+  renderChat();
 }
 
-function goBack() {
-  if (currentIndex === 0) {
-    showScreen("start");
-    return;
-  }
-  currentIndex -= 1;
-  renderQuestion();
-  questionText.focus({ preventScroll: true });
+function redoChat() {
+  answers = [];
+  currentIndex = 0;
+  renderChat();
 }
 
 // ===== 結果 =====
@@ -291,8 +376,8 @@ function showResult() {
 function start() {
   answers = [];
   currentIndex = 0;
-  renderQuestion();
   showScreen("question");
+  renderChat();
 }
 
 function restart() {
@@ -303,4 +388,3 @@ function restart() {
 }
 
 startButton.addEventListener("click", start);
-backButton.addEventListener("click", goBack);

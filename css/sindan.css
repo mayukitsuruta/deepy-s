@@ -164,27 +164,381 @@
 }
 
 /* ----- スタート画面 ----- */
-.diagnosis-start-card {
-  margin-top: 24px;
-  text-align: center;
+.home-screen.is-home:has(#diagnosis-view-content:not([hidden]) #diagnosis-start:not([hidden])) {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  background-image: none;
+  background-color: #e8a15c;
 }
 
-.diagnosis-title {
-  margin: 14px 0 10px;
-  font-size: clamp(30px, 6vw, 40px);
-  letter-spacing: 0.08em;
+.home-screen:has(#diagnosis-view-content:not([hidden]) #diagnosis-start:not([hidden])) .home-main {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  gap: 0;
+  padding: 0;
 }
 
-.diagnosis-lead {
+.home-screen:has(#diagnosis-view-content:not([hidden]) #diagnosis-start:not([hidden])) .home-header {
+  position: absolute;
+  z-index: 6;
+  top: 10px;
+  right: 16px;
+  left: 16px;
+}
+
+.home-screen:has(#diagnosis-view-content:not([hidden]) #diagnosis-question:not([hidden])) {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.home-screen:has(#diagnosis-view-content:not([hidden]) #diagnosis-question:not([hidden])) .home-main {
+  min-height: 0;
+  overflow: hidden;
+  gap: 0;
+  padding: 0;
+}
+
+.diagnosis-view:has(#diagnosis-question:not([hidden])) {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  overflow: hidden;
+  background: #fff4df;
+}
+
+.diagnosis-main:has(#diagnosis-question:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  height: 100%;
   margin: 0;
-  font-size: 16px;
-  line-height: 1.9;
+  padding: 0;
 }
 
-.diagnosis-meta {
-  margin: 12px 0 22px;
-  color: #8a6a52;
-  font-size: 13px;
+.diagnosis-chat-screen {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background: #fff4df;
+  padding: 28px 22px 48px;
+}
+
+.diagnosis-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  width: min(760px, 100%);
+  margin: 0 auto;
+}
+
+.diagnosis-turn {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.diagnosis-chat-icon {
+  width: 84px;
+  height: auto;
+  aspect-ratio: 130 / 113;
+}
+
+.diagnosis-bubbles {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.diagnosis-bubble {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 12px 16px;
+  border: 2px solid #f0c24a;
+  border-radius: 18px;
+  background: #fffdf8;
+  color: #5a3818;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+.diagnosis-bubbles > .diagnosis-bubble:first-child::before {
+  content: "";
+  position: absolute;
+  top: 18px;
+  left: -9px;
+  border-width: 7px 9px 7px 0;
+  border-style: solid;
+  border-color: transparent #f0c24a transparent transparent;
+}
+
+.diagnosis-q-bubble {
+  width: min(100%, 560px);
+}
+
+.diagnosis-q-label {
+  margin: 0 0 4px;
+  color: #8a5a32;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.diagnosis-q-num {
+  color: #e08a22;
+}
+
+.diagnosis-q-text {
+  margin: 0;
+}
+
+.diagnosis-choice-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: min(100%, 560px);
+}
+
+.diagnosis-choice {
+  min-height: 58px;
+  padding: 12px 14px;
+  border: 2px solid #f08a1f;
+  border-radius: 16px;
+  background: #ffe4c2;
+  color: #5a3418;
+  box-shadow: none;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.45;
+  text-align: center;
+  cursor: pointer;
+}
+
+.diagnosis-choice:hover:not(:disabled) {
+  background: #ffd29a;
+}
+
+.diagnosis-choice.is-selected {
+  border-color: #5a3418;
+  background: #5a3418;
+  color: #fff6ea;
+}
+
+.diagnosis-choice:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.diagnosis-user {
+  display: flex;
+  justify-content: flex-end;
+  padding-left: 22%;
+}
+
+.diagnosis-user-bubble {
+  position: relative;
+  max-width: 100%;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: #5a3418;
+  color: #fff6ea;
+  line-height: 1.5;
+}
+
+.diagnosis-user-bubble::after {
+  content: "";
+  position: absolute;
+  top: 16px;
+  right: -8px;
+  border-width: 7px 0 7px 8px;
+  border-style: solid;
+  border-color: transparent transparent transparent #5a3418;
+}
+
+.diagnosis-chat-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.diagnosis-chat-next,
+.diagnosis-chat-redo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(440px, 100%);
+  min-height: 54px;
+  padding: 12px 42px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.diagnosis-chat-next {
+  background: #5a3418;
+  color: #f08a1f;
+}
+
+.diagnosis-chat-redo {
+  background: #fff;
+  color: #5a3418;
+  box-shadow: 0 2px 0 rgba(90, 52, 24, 0.12);
+}
+
+.diagnosis-chat-chevron {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  color: #f08a1f;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.diagnosis-chat-next .diagnosis-chat-chevron {
+  right: 18px;
+}
+
+.diagnosis-chat-redo .diagnosis-chat-chevron {
+  left: 18px;
+}
+
+.diagnosis-chat-spacer {
+  flex: none;
+  height: 46vh;
+}
+
+.diagnosis-view:has(#diagnosis-start:not([hidden])) {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  display: flex;
+  max-height: none;
+  overflow: hidden;
+}
+
+.diagnosis-main:has(#diagnosis-start:not([hidden])) {
+  display: flex;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.diagnosis-top {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  container-type: size;
+  overflow: hidden;
+  background: #e8a15c url("../地底人診断素材/sindan-bg.png") center / 100% 100% no-repeat;
+}
+
+.diagnosis-top-zarpy {
+  position: absolute;
+  z-index: 1;
+  left: -2%;
+  bottom: 10%;
+  height: 50%;
+  width: auto;
+  pointer-events: none;
+  transform-origin: 52% 96%;
+  animation: diagnosis-zarpy-tilt 2.6s ease-in-out infinite;
+}
+
+.diagnosis-top-center {
+  position: absolute;
+  z-index: 2;
+  left: 53%;
+  top: 48%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 54%;
+  translate: -50% -50%;
+}
+
+.diagnosis-top-title {
+  margin: 0;
+  width: 100%;
+}
+
+.diagnosis-top-title img,
+.diagnosis-top-button img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.diagnosis-top-button {
+  width: 26%;
+  margin-top: 3%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.diagnosis-top-button:hover {
+  scale: 1.04;
+}
+
+.diagnosis-top-catch {
+  position: absolute;
+  z-index: 2;
+  top: 36%;
+  right: 6%;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-start;
+  gap: 1.15em;
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: #5a3418;
+  font-size: clamp(13px, 4.4cqh, 22px);
+  line-height: 1.25;
+  letter-spacing: 0.08em;
+  translate: 0 -50%;
+}
+
+.diagnosis-top-catch span {
+  display: block;
+  padding: 0.55em 0.38em;
+  background: #ffe14a;
+  writing-mode: vertical-rl;
+}
+
+.diagnosis-top-catch span:last-child {
+  margin-top: 2.8em;
+}
+
+@keyframes diagnosis-zarpy-tilt {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: -2.5deg;
+  }
+
+  50% {
+    translate: 12px -6px;
+    rotate: 3deg;
+  }
 }
 
 /* ----- 質問画面 ----- */
@@ -638,6 +992,27 @@
     display: none;
   }
 
+  .diagnosis-chat-screen {
+    padding: 16px 12px 32px;
+  }
+
+  .diagnosis-turn {
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .diagnosis-chat-icon {
+    width: 58px;
+  }
+
+  .diagnosis-choice-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .diagnosis-user {
+    padding-left: 12%;
+  }
+
   .diagnosis-card {
     padding: 22px 18px;
   }
@@ -687,7 +1062,16 @@
 @media (prefers-reduced-motion: reduce) {
   .diagnosis-progress-bar,
   .diagnosis-option,
-  .diagnosis-button {
+  .diagnosis-button,
+  .diagnosis-top-button {
     transition: none;
+  }
+
+  .diagnosis-top-zarpy {
+    animation: none;
+  }
+
+  .diagnosis-top-button:hover {
+    scale: 1;
   }
 }

@@ -659,72 +659,38 @@
 
         <div id="diagnosis-view-content" class="diagnosis-view" hidden>
           <div class="diagnosis-main">
-            <section id="diagnosis-start" class="diagnosis-screen">
-              <div class="diagnosis-card diagnosis-start-card">
-                <p class="diagnosis-kicker">DEEPY’s</p>
-                <h1 class="diagnosis-title" tabindex="-1" data-focus>
-                  地底人診断
-                </h1>
-                <p class="diagnosis-lead">
-                  10個の質問に答えると、7匹の地底人の中から<br
-                    class="diagnosis-br-pc"
+            <section id="diagnosis-start" class="diagnosis-screen diagnosis-top">
+              <img
+                class="diagnosis-top-zarpy"
+                src="./地底人診断素材/sindan-zarpy.png"
+                alt=""
+              />
+              <div class="diagnosis-top-center">
+                <h1 class="diagnosis-top-title" tabindex="-1" data-focus>
+                  <img
+                    src="./地底人診断素材/sindan-title.png"
+                    alt="Hello Deepy's 地底人診断"
                   />
-                  あなたと相性ぴったりの子がわかるよ！
-                </p>
-                <p class="diagnosis-meta">全10問・4つの中から選んでね</p>
+                </h1>
                 <button
                   id="diagnosis-start-button"
-                  class="diagnosis-button is-primary"
+                  class="diagnosis-top-button"
                   type="button"
                 >
-                  診断をはじめる
+                  <img
+                    src="./地底人診断素材/sindan-button.png"
+                    alt="診断する"
+                  />
                 </button>
               </div>
+              <p class="diagnosis-top-catch">
+                <span>キミに相性ぴったりの</span>
+                <span>地底人を見つけよう！</span>
+              </p>
             </section>
 
-            <section id="diagnosis-question" class="diagnosis-screen" hidden>
-              <div class="diagnosis-progress">
-                <p id="diagnosis-progress-text" class="diagnosis-progress-text">
-                  1 / 10
-                </p>
-                <div
-                  class="diagnosis-progress-track"
-                  role="progressbar"
-                  aria-label="質問の進み具合"
-                  aria-valuemin="1"
-                  aria-valuemax="10"
-                  aria-valuenow="1"
-                >
-                  <span
-                    id="diagnosis-progress-bar"
-                    class="diagnosis-progress-bar"
-                  ></span>
-                </div>
-              </div>
-
-              <div class="diagnosis-card diagnosis-question-card">
-                <p
-                  id="diagnosis-question-number"
-                  class="diagnosis-question-number"
-                >
-                  Q1
-                </p>
-                <h1
-                  id="diagnosis-question-text"
-                  class="diagnosis-question-text"
-                  tabindex="-1"
-                  data-focus
-                ></h1>
-                <ol id="diagnosis-options" class="diagnosis-options"></ol>
-              </div>
-
-              <button
-                id="diagnosis-back"
-                class="diagnosis-text-button"
-                type="button"
-              >
-                はじめの画面にもどる
-              </button>
+            <section id="diagnosis-question" class="diagnosis-screen diagnosis-chat-screen" hidden>
+              <div id="diagnosis-chat" class="diagnosis-chat"></div>
             </section>
 
             <section
@@ -2282,6 +2248,21 @@
         </a>
         <p id="photo-share-status" class="photo-share-status" role="status"></p>
       </div>
+
+      <button id="activity-claim" class="activity-claim" type="button" hidden>
+        <img src="./images/space-chest.webp" alt="" />
+        <span id="activity-claim-count" class="activity-claim-count" hidden></span>
+      </button>
+      <p id="activity-claim-note" class="activity-claim-note" hidden></p>
+      <dialog id="activity-claim-total" class="activity-claim-total">
+        <p class="activity-claim-total-kicker">もらったアイテム</p>
+        <p class="activity-claim-total-count">合計 <strong id="activity-claim-total-number">0</strong>個</p>
+        <ul id="activity-claim-total-list" class="activity-claim-total-list"></ul>
+        <p class="activity-claim-total-note">最新の1個は、いまのカードに出しているよ。</p>
+        <button id="activity-claim-total-close" class="activity-claim-total-close" type="button">
+          閉じる
+        </button>
+      </dialog>
     </section>
 
     <!-- アカウント登録ポップアップ -->

@@ -1124,8 +1124,51 @@ let latestUsersDocs = [];
 
 const ONLINE_TIMEOUT_MS = 90 * 1000;
 
+let undergroundView = "home";
+const PENDING_ACTIVITY_KEY = "deepys-pending-activity-items";
+let activityClaimNoteTimer = 0;
+
+function loadPendingActivityItems() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(PENDING_ACTIVITY_KEY) || "[]");
+    if (!Array.isArray(saved)) return [];
+    return saved.filter((item) => (
+      item &&
+      item.id &&
+      item.name &&
+      item.image &&
+      (item.source === "camera" || item.source === "diagnosis")
+    ));
+  } catch {
+    return [];
+  }
+}
+
+let pendingActivityItems = loadPendingActivityItems();
+
+function savePendingActivityItems() {
+  sessionStorage.setItem(PENDING_ACTIVITY_KEY, JSON.stringify(pendingActivityItems));
+}
+
+function renderActivityClaim() {
+  const button = document.getElementById("activity-claim");
+  const count = document.getElementById("activity-claim-count");
+  if (!button || !count) return;
+  const total = pendingActivityItems.length;
+  const onRewardScreen = undergroundView === "camera";
+  button.hidden = !onRewardScreen && total === 0;
+  button.classList.toggle("is-ready", total > 0);
+  button.setAttribute(
+    "aria-label",
+    total > 0 ? `たまっているアイテムを${total}個もらう` : "もらえるアイテムはまだない",
+  );
+  count.hidden = total === 0;
+  count.textContent = String(total);
+}
+
 // ホーム画面内のサブビュー切り替え（ホーム / 交流スペース）
 function switchUndergroundView(viewName) {
+  undergroundView = viewName;
   if (viewName !== "story" || activeStoryId !== "chippy") cancelChippyReveal();
   if (viewName !== "story") {
     hideStoryItemReward();
@@ -1190,6 +1233,7 @@ function switchUndergroundView(viewName) {
     updateHitopyPortrait();
     syncFriendshipPill();
   }
+  renderActivityClaim();
 }
 
 navItems.forEach((btn) => {
@@ -4613,7 +4657,7 @@ async function capturePhoto() {
   recordZukanDiscovery("photoTaken");
   setCameraMessage("", false);
   photoSharing.show(cameraResult.src);
-  presentActivityReward("camera");
+  queueActivityReward("camera");
 }
 
 // ユーザー情報を右上バー・私の家・プロフィールに反映
@@ -4831,6 +4875,7 @@ function hideStoryItemReward() {
   storyItemReward?.classList.remove("is-item-only");
   storyItemRewardClose?.setAttribute("aria-label", "閉じてストーリーを終える");
   if (storyItemReward) storyItemReward.hidden = true;
+  document.getElementById("activity-claim-total")?.close();
 }
 
 function closeStoryItemReward() {
@@ -4881,11 +4926,143 @@ function showItemReward({
   return true;
 }
 
+function queueActivityReward(source) {
+  const host = ACTIVITY_ITEM_HOSTS[source];
+  const item = space.rollRandomItem?.();
+  if (!host || !item) return false;
+  pendingActivityItems.push({
+    source,
+    id: item.id,
+    name: item.name,
+    image: item.image,
+  });
+  savePendingActivityItems();
+  renderActivityClaim();
+  return true;
+}
+
+function showActivityClaimNote(message) {
+  const note = document.getElementById("activity-claim-note");
+  if (!note) return;
+  note.textContent = message;
+  note.hidden = false;
+  window.clearTimeout(activityClaimNoteTimer);
+  activityClaimNoteTimer = window.setTimeout(() => {
+    note.hidden = true;
+  }, 1800);
+}
+
+function openActivityTotal(items) {
+  const dialog = document.getElementById("activity-claim-total");
+  const number = document.getElementById("activity-claim-total-number");
+  const list = document.getElementById("activity-claim-total-list");
+  if (!dialog || !number || !list) return;
+  const groups = new Map();
+  items.forEach((item) => {
+    const group = groups.get(item.id) || { ...item, count: 0 };
+    group.count += 1;
+    groups.set(item.id, group);
+  });
+  number.textContent = String(items.length);
+  list.replaceChildren(...[...groups.values()].map((item) => {
+    const row = document.createElement("li");
+    const image = document.createElement("img");
+    image.src = item.image;
+    image.alt = "";
+    const name = document.createElement("span");
+    name.textContent = item.name;
+    const count = document.createElement("strong");
+    count.textContent = `×${item.count}`;
+    row.append(image, name, count);
+    return row;
+  }));
+  if (!dialog.open) dialog.show();
+}
+
+function claimActivityRewards() {
+  if (!pendingActivityItems.length) {
+    showActivityClaimNote("まだアイテムはないよ");
+    return;
+  }
+  if (isStoryItemRewardOpen()) return;
+  const items = pendingActivityItems.slice();
+  pendingActivityItems = [];
+  savePendingActivityItems();
+  renderActivityClaim();
+  const latest = items[items.length - 1];
+  const host = ACTIVITY_ITEM_HOSTS[latest.source];
+  const token = ++activityRewardToken;
+  const opened = showItemReward({
+    bubbleImage: host.bubbleImage,
+    bubbleAlt: host.bubbleAlt,
+    character: host.character,
+    image: latest.image,
+    name: latest.name,
+    showFriendship: false,
+    onClose: latest.source === "camera"
+      ? () => {
+          if (!downloadPhotoLink.hidden) {
+            downloadPhotoLink.focus({ preventScroll: true });
+          }
+        }
+      : null,
+    source: latest.source,
+  });
+  if (!opened) {
+    pendingActivityItems = items.concat(pendingActivityItems);
+    savePendingActivityItems();
+    renderActivityClaim();
+    return;
+  }
+  if (items.length > 1) openActivityTotal(items);
+  if (storyItemRewardStatus) {
+    storyItemRewardStatus.textContent = "交流スペースのアイテムボックスに保存中…";
+  }
+  const finish = (savedToBox) => {
+    if (
+      token !== activityRewardToken ||
+      itemRewardSource !== latest.source ||
+      !isStoryItemRewardOpen() ||
+      !storyItemRewardStatus
+    ) {
+      return;
+    }
+    storyItemRewardStatus.textContent = savedToBox
+      ? "交流スペースのアイテムボックスに入ったよ。"
+      : "アイテムを保存できませんでした。接続を確認して、もう一度遊んでね。";
+  };
+  const restore = () => {
+    pendingActivityItems = items.concat(pendingActivityItems);
+    savePendingActivityItems();
+    renderActivityClaim();
+    finish(false);
+  };
+  space.saveItems(items).then((savedToBox) => {
+    if (!savedToBox) {
+      restore();
+      return;
+    }
+    finish(true);
+  }, (error) => {
+    console.error("アイテムの保存エラー:", error);
+    restore();
+  });
+}
+
+document.getElementById("activity-claim")?.addEventListener("click", claimActivityRewards);
+document.getElementById("activity-claim-total-close")?.addEventListener("click", () => {
+  document.getElementById("activity-claim-total")?.close();
+});
+renderActivityClaim();
+
 function presentActivityReward(source) {
   const host = ACTIVITY_ITEM_HOSTS[source];
-  if (!host || !storyItemReward || isStoryItemRewardOpen()) return false;
+  if (!host || (isStoryItemRewardOpen() && itemRewardSource === "story")) return false;
+  const rolled = space.awardRandomItem?.();
+  if (!rolled?.item) return false;
+  if (isStoryItemRewardOpen()) hideStoryItemReward();
+  const { item, saved } = rolled;
   const token = ++activityRewardToken;
-  const { item, saved } = space.awardRandomItem();
   const opened = showItemReward({
     bubbleImage: host.bubbleImage,
     bubbleAlt: host.bubbleAlt,
@@ -4893,13 +5070,6 @@ function presentActivityReward(source) {
     image: item.image,
     name: item.name,
     showFriendship: false,
-    onClose: source === "camera"
-      ? () => {
-          if (!downloadPhotoLink.hidden) {
-            downloadPhotoLink.focus({ preventScroll: true });
-          }
-        }
-      : null,
     source,
   });
   if (!opened) return false;
@@ -4919,7 +5089,7 @@ function presentActivityReward(source) {
       ? "交流スペースのアイテムボックスに入ったよ。"
       : "アイテムを保存できませんでした。接続を確認して、もう一度遊んでね。";
   };
-  saved.then(finish, (error) => {
+  Promise.resolve(saved).then(finish, (error) => {
     console.error("アイテムの保存エラー:", error);
     finish(false);
   });
