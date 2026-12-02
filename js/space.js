@@ -1741,7 +1741,8 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
   return {
     render, updateLayout, close, startMail,
     openGift: openBox,
-    awardPhotoItem() {
+    // カメラと地底人診断の報酬。ストーリーと違い、出るアイテムは毎回ランダム。
+    awardRandomItem() {
       const item = SPACE_COLLECTIBLES[Math.floor(Math.random() * SPACE_COLLECTIBLES.length)];
       const saved = changeInventory(getSession(), (data) => ({
         spaceInventory: [...spaceInventory(data), item.id],
@@ -2674,7 +2675,7 @@ export function createSpaceView({
   return {
     renderProfile,
     renderResidents,
-    awardPhotoItem: spaceItems.awardPhotoItem,
+    awardRandomItem: spaceItems.awardRandomItem,
     awardStoryItem: spaceItems.awardStoryItem,
     closeProfileEdit: closeProfileEditForm,
     startBoard: startBoardListener,

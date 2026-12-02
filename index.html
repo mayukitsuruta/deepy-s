@@ -765,20 +765,24 @@
                 class="chippy-story-prev"
                 type="button"
               >
-                前に戻る
+                前へ
               </button>
-              <p class="chippy-dialogue-next" id="chippy-dialogue-next">
-                click
-              </p>
+              <button
+                id="chippy-game-start"
+                class="chippy-game-start"
+                type="button"
+                hidden
+              >
+                ゲーム<br />スタート
+              </button>
+              <button
+                id="chippy-dialogue-next"
+                class="chippy-dialogue-next"
+                type="button"
+              >
+                次へ
+              </button>
             </div>
-            <button
-              id="chippy-game-start"
-              class="chippy-game-start"
-              type="button"
-              hidden
-            >
-              ゲームスタート
-            </button>
           </div>
           <div id="chippy-finish" class="chippy-finish" hidden>
             <p id="chippy-finish-message"></p>
@@ -822,18 +826,24 @@
                 class="chippy-story-prev"
                 type="button"
               >
-                前に戻る
+                前へ
               </button>
-              <p class="chippy-dialogue-next" id="simpy-dialogue-next">click</p>
+              <button
+                id="simpy-game-start"
+                class="chippy-game-start"
+                type="button"
+                hidden
+              >
+                ゲーム<br />スタート
+              </button>
+              <button
+                id="simpy-dialogue-next"
+                class="chippy-dialogue-next"
+                type="button"
+              >
+                次へ
+              </button>
             </div>
-            <button
-              id="simpy-game-start"
-              class="chippy-game-start"
-              type="button"
-              hidden
-            >
-              ゲームスタート
-            </button>
           </div>
           <div id="melody-play" class="simpy-melody" hidden>
             <p id="melody-round" class="melody-round"></p>
@@ -883,17 +893,60 @@
             alt="NASUPY"
           />
           <div id="nasupy-game" class="nasupy-game" hidden>
-            <div class="nasupy-items" id="nasupy-items"></div>
-            <div class="nasupy-bowl-slot" id="nasupy-bowl-slot">
-              <img
-                id="nasupy-bowl-image"
-                class="nasupy-bowl-image"
-                src="./調合ゲーム素材/nasupy-bowl.png"
-                alt="調合のボウル"
-                draggable="false"
-              />
+            <button
+              id="nasupy-hint-open"
+              class="nasupy-hint"
+              type="button"
+              aria-haspopup="dialog"
+              aria-controls="nasupy-hint-dialog"
+              aria-label="ヒントを見る"
+            >
+              <img src="./調合ゲーム素材/hinto.png" alt="" draggable="false" />
+            </button>
+            <div class="nasupy-stage">
+              <div class="nasupy-items" id="nasupy-items"></div>
+              <div class="nasupy-bowl-slot" id="nasupy-bowl-slot">
+                <img
+                  id="nasupy-bowl-image"
+                  class="nasupy-bowl-image"
+                  src="./調合ゲーム素材/nasupy-bowl.png"
+                  alt="調合のボウル"
+                  draggable="false"
+                />
+              </div>
             </div>
           </div>
+          <dialog
+            id="nasupy-hint-dialog"
+            class="nasupy-hint-dialog"
+            aria-labelledby="nasupy-hint-title"
+          >
+            <div class="nasupy-hint-card">
+              <h2 id="nasupy-hint-title">正解の組み合わせ</h2>
+              <div class="nasupy-hint-items">
+                <img
+                  src="./調合ゲーム素材/nasupy-item02.png"
+                  alt="くすりのバケツ"
+                />
+                <img
+                  src="./調合ゲーム素材/nasupy-item03.png"
+                  alt="まきひげの葉"
+                />
+                <img
+                  src="./調合ゲーム素材/nasupy-item05.png"
+                  alt="とろけるビン"
+                />
+              </div>
+              <button
+                id="nasupy-hint-close"
+                class="nasupy-hint-close"
+                type="button"
+                aria-label="閉じる"
+              >
+                <img src="./images/close.svg" alt="" />
+              </button>
+            </div>
+          </dialog>
           <div class="chippy-dialogue" id="nasupy-dialogue">
             <p class="chippy-dialogue-name nasupy-dialogue-name">NASUPY</p>
             <p
@@ -907,20 +960,24 @@
                 class="chippy-story-prev"
                 type="button"
               >
-                前に戻る
+                前へ
               </button>
-              <p class="chippy-dialogue-next" id="nasupy-dialogue-next">
-                click
-              </p>
+              <button
+                id="nasupy-game-start"
+                class="chippy-game-start"
+                type="button"
+                hidden
+              >
+                ゲーム<br />スタート
+              </button>
+              <button
+                id="nasupy-dialogue-next"
+                class="chippy-dialogue-next"
+                type="button"
+              >
+                次へ
+              </button>
             </div>
-            <button
-              id="nasupy-game-start"
-              class="chippy-game-start"
-              type="button"
-              hidden
-            >
-              ゲームスタート
-            </button>
           </div>
           <div id="nasupy-finish" class="chippy-finish" hidden>
             <p id="nasupy-finish-message"></p>
@@ -999,20 +1056,24 @@
                 class="chippy-story-prev"
                 type="button"
               >
-                前に戻る
+                前へ
               </button>
-              <p class="chippy-dialogue-next" id="hitopy-dialogue-next">
-                click
-              </p>
+              <button
+                id="hitopy-game-start"
+                class="chippy-game-start"
+                type="button"
+                hidden
+              >
+                ゲーム<br />スタート
+              </button>
+              <button
+                id="hitopy-dialogue-next"
+                class="chippy-dialogue-next"
+                type="button"
+              >
+                次へ
+              </button>
             </div>
-            <button
-              id="hitopy-game-start"
-              class="chippy-game-start"
-              type="button"
-              hidden
-            >
-              ゲームスタート
-            </button>
           </div>
           <div id="hitopy-finish" class="chippy-finish" hidden>
             <p id="hitopy-finish-message"></p>
@@ -2195,35 +2256,6 @@
               alt=""
             />
           </div>
-          <dialog
-            id="photo-reward-dialog"
-            class="reward-backdrop"
-            aria-labelledby="reward-title"
-            aria-describedby="reward-description"
-          >
-            <div class="reward-dialog">
-              <img
-                class="reward-image"
-                hidden
-                width="500"
-                height="500"
-                alt=""
-              />
-              <div class="reward-caption" aria-live="polite" aria-atomic="true">
-                <h2 id="reward-title"></h2>
-                <p id="reward-description"></p>
-              </div>
-              <button
-                id="close-photo-reward"
-                class="reward-close-button"
-                type="button"
-                aria-label="閉じる"
-                autofocus
-              >
-                <img src="./images/close.svg" width="80" height="80" alt="" />
-              </button>
-            </div>
-          </dialog>
         </section>
       </main>
       <div id="photo-share-panel" class="photo-share-panel" hidden>

@@ -1158,6 +1158,7 @@ function switchUndergroundView(viewName) {
   const showingStory = viewName === "story";
   if (!(showingStory && activeStoryId === "simpy")) stopMelodyPlayback();
   if (!(showingStory && activeStoryId === "hitopy")) stopRhythmGame();
+  if (!(showingStory && activeStoryId === "nasupy")) closeNasupyHint();
   if (storyViewContent) {
     storyViewContent.hidden = !(showingStory && activeStoryId === "chippy");
   }
@@ -1512,6 +1513,7 @@ function recordZukanDiscovery(field) {
 
 diagnosisViewContent.addEventListener("deepys:diagnosis-completed", () => {
   recordZukanDiscovery("diagnosisCompleted");
+  presentActivityReward("diagnosis");
 });
 
 function isZukanEntryUnlocked(entry, legacyClears) {
@@ -1752,6 +1754,13 @@ function setStoryDialogue(element, message) {
     .replace(/\n+$/, "");
 }
 
+function setDialogueCue(element, hint) {
+  if (!element) return;
+  const nav = hint === "click";
+  element.classList.toggle("is-hint", !nav);
+  element.textContent = nav ? "次へ" : hint || "";
+}
+
 const STORY_THANKS_LINES = {
   chippy: [
     "手伝ってくれてありがとう。これからもよろしくね。",
@@ -1803,8 +1812,8 @@ function renderChippyStory() {
   const showStart = isLast && !chippyGameStarted;
   setStoryDialogue(chippyDialogueText, chippyStoryLines[chippyStoryIndex]);
   chippyGameStart.hidden = !showStart;
-  chippyDialogueNext.hidden = showStart;
-  chippyDialogueNext.textContent = "click";
+  chippyDialogueNext.hidden = false;
+  setDialogueCue(chippyDialogueNext, "click");
   chippyDialogueNext.classList.toggle("is-more", !isLast && !showStart);
   updateChippyPrev();
 }
@@ -1819,7 +1828,7 @@ function showChippyFinish(message) {
 function sayChippy(message, hint) {
   setStoryDialogue(chippyDialogueText, message);
   chippyDialogueNext.hidden = false;
-  chippyDialogueNext.textContent = hint;
+  setDialogueCue(chippyDialogueNext, hint);
   chippyDialogueNext.classList.remove("is-more");
   updateChippyPrev();
 }
@@ -2270,9 +2279,8 @@ function renderSimpyStory() {
   const showStart = isLast && !simpyMelodyPlaying;
   setStoryDialogue(simpyDialogueText, simpyStoryLines[simpyStoryIndex]);
   simpyGameStart.hidden = !showStart;
-  simpyGameStart.textContent = "ゲームスタート";
-  simpyDialogueNext.hidden = showStart;
-  simpyDialogueNext.textContent = "click";
+  simpyDialogueNext.hidden = false;
+  setDialogueCue(simpyDialogueNext, "click");
   simpyDialogueNext.classList.toggle("is-more", !isLast && !showStart);
   updateSimpyPrev();
 }
@@ -2300,7 +2308,7 @@ function saySimpyThanks(line, more) {
   setStoryDialogue(simpyDialogueText, line);
   if (simpyDialogueNext) {
     simpyDialogueNext.hidden = false;
-    simpyDialogueNext.textContent = "click";
+    setDialogueCue(simpyDialogueNext, "click");
     simpyDialogueNext.classList.toggle("is-more", more);
   }
   updateSimpyPrev();
@@ -2516,7 +2524,7 @@ function renderMelodyCards() {
   melodyOrder.forEach((measure, index) => {
     const card = document.createElement("article");
     card.className = "melody-card";
-    card.draggable = !melodyAwaitingNext;
+    card.draggable = false;
     card.dataset.id = measure.id;
 
     const slot = document.createElement("p");
@@ -2579,35 +2587,34 @@ function renderMelodyCards() {
       }
       previewMeasure(measure);
     });
-    card.addEventListener("dragstart", (event) => {
-      if (melodyAwaitingNext || event.target.closest("button")) {
-        event.preventDefault();
-        return;
-      }
-      suppressMelodyClick = false;
-      event.dataTransfer.effectAllowed = "move";
-      event.dataTransfer.setData("text/plain", measure.id);
-      card.classList.add("is-dragging");
-    });
-    card.addEventListener("dragend", () => {
-      suppressMelodyClick = true;
-      card.classList.remove("is-dragging");
-      setTimeout(() => {
-        suppressMelodyClick = false;
-      }, 80);
-    });
-    card.addEventListener("dragover", (event) => {
-      event.preventDefault();
-      card.classList.add("is-over");
-    });
-    card.addEventListener("dragleave", () => {
-      card.classList.remove("is-over");
-    });
-    card.addEventListener("drop", (event) => {
-      event.preventDefault();
-      card.classList.remove("is-over");
-      const fromId = event.dataTransfer.getData("text/plain");
-      swapMeasures(fromId, measure.id);
+    card.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || melodyAwaitingNext || melodyPhase !== "sort") return;
+      if (event.target.closest("button")) return;
+      const originX = event.clientX;
+      const originY = event.clientY;
+      let dragging = false;
+      const move = (ev) => {
+        if (Math.hypot(ev.clientX - originX, ev.clientY - originY) > 8) {
+          dragging = true;
+          card.classList.add("is-dragging");
+        }
+      };
+      const finish = (ev) => {
+        document.removeEventListener("pointermove", move);
+        document.removeEventListener("pointerup", finish);
+        document.removeEventListener("pointercancel", finish);
+        card.classList.remove("is-dragging");
+        if (!dragging) return;
+        suppressMelodyClick = true;
+        const hit = document.elementFromPoint(ev.clientX, ev.clientY);
+        const target = hit?.closest(".melody-card");
+        if (target && target.dataset.id && target.dataset.id !== measure.id) {
+          swapMeasures(measure.id, target.dataset.id);
+        }
+      };
+      document.addEventListener("pointermove", move);
+      document.addEventListener("pointerup", finish);
+      document.addEventListener("pointercancel", finish);
     });
 
     melodyStaffEl.append(card);
@@ -3301,10 +3308,23 @@ function spawnRhythmNote(spec) {
     : rhythmTheme === "build"
       ? "崩れ"
       : "変な音";
-  button.textContent = label;
   button.setAttribute("aria-label", label);
-  if (rhythmTheme === "build") button.classList.add("is-word");
-  const note = { el: button, good: spec.good, y: -76, done: false, soundIndex };
+  if (rhythmTheme === "build") {
+    button.classList.add("is-rock");
+    const image = document.createElement("img");
+    image.src = spec.good
+      ? "./images/hitopy-rock-hit.png"
+      : "./images/hitopy-rock-lose.png";
+    image.alt = "";
+    image.draggable = false;
+    const caption = document.createElement("span");
+    caption.className = "rhythm-note-label";
+    caption.textContent = label;
+    button.append(image, caption);
+  } else {
+    button.textContent = label;
+  }
+  const note = { el: button, good: spec.good, y: -110, done: false, soundIndex };
   button.addEventListener("click", (event) => {
     event.stopPropagation();
     if (!note.good) {
@@ -3454,10 +3474,19 @@ function isHitopyStoryCleared() {
   }
 }
 
+function setHitopyBuildingLook(building) {
+  const character = hitopyStoryView?.querySelector(".hitopy-story-character");
+  if (!character) return;
+  character.src = building
+    ? "./images/hitopykentiku.png"
+    : "./images/white.png";
+}
+
 function stopHitopyGame() {
   hitopyPlaying = false;
   if (rhythmTheme === "build") stopRhythmGame();
   hitopyStoryView?.classList.remove("is-playing");
+  setHitopyBuildingLook(false);
   if (hitopyGame) hitopyGame.hidden = true;
   if (hitopyFinish) hitopyFinish.hidden = true;
 }
@@ -3478,7 +3507,7 @@ function sayHitopy(message, hint = "") {
   setStoryDialogue(hitopyDialogueText, message);
   if (!hitopyDialogueNext) return;
   hitopyDialogueNext.hidden = !hint;
-  hitopyDialogueNext.textContent = hint;
+  setDialogueCue(hitopyDialogueNext, hint);
   hitopyDialogueNext.classList.remove("is-more");
   updateHitopyPrev();
 }
@@ -3515,8 +3544,8 @@ function renderHitopyStory() {
   const showStart = isLast && !hitopyPlaying && hitopyFinish?.hidden !== false;
   setStoryDialogue(hitopyDialogueText, hitopyStoryLines[hitopyStoryIndex]);
   hitopyGameStart.hidden = !showStart;
-  hitopyDialogueNext.hidden = showStart || hitopyPlaying;
-  hitopyDialogueNext.textContent = "click";
+  hitopyDialogueNext.hidden = hitopyPlaying;
+  setDialogueCue(hitopyDialogueNext, "click");
   hitopyDialogueNext.classList.toggle(
     "is-more",
     !isLast && !showStart && !hitopyPlaying,
@@ -3595,6 +3624,7 @@ function startHitopyGame() {
   if (hitopyFinish) hitopyFinish.hidden = true;
   if (hitopyGame) hitopyGame.hidden = false;
   if (hitopyGameStart) hitopyGameStart.hidden = true;
+  setHitopyBuildingLook(true);
   sayHitopy("光る輪に重なったらクリック。トン、カン、ドン。崩れは押さないで。");
   bindRhythmStage(rhythmBuildStage);
   startRhythmGame();
@@ -3607,6 +3637,7 @@ function finishHitopyBuild() {
   hitopyPlaying = false;
   hitopyStoryView?.classList.remove("is-playing");
   hitopyStoryView?.classList.add("is-built");
+  setHitopyBuildingLook(false);
   if (hitopyGame) hitopyGame.hidden = true;
   if (beginStoryThanks("hitopy", sayHitopyThanks, () => finishHitopyThanks(already))) return;
   if (hitopyDialogue) hitopyDialogue.hidden = true;
@@ -3708,7 +3739,7 @@ const NASUPY_INGREDIENTS = [
 const nasupyStoryLines = [
   "診療室へようこそ。ぼくはNASUPY。植物のお医者さんだよ。",
   "具合の悪い葉っぱたちが、新しい薬を待っているんだ。",
-  "このボウルで、材料をふたつ調合する。上に並んだものを、ボウルへドラッグしてね。",
+  "このボウルで、材料をふたつ調合する。まわりに並んだものを、ボウルへドラッグしてね。",
   "ひとつ入れると、ボウルの中身が変わる。もうひとつ入れて、薬になる組み合わせを探そう。",
   "準備はいいかな。ゲームスタートを押して、新しい薬作りを手伝って。",
 ];
@@ -3723,6 +3754,9 @@ const nasupyGame = document.getElementById("nasupy-game");
 const nasupyItems = document.getElementById("nasupy-items");
 const nasupyBowlSlot = document.getElementById("nasupy-bowl-slot");
 const nasupyBowlImage = document.getElementById("nasupy-bowl-image");
+const nasupyHintOpen = document.getElementById("nasupy-hint-open");
+const nasupyHintDialog = document.getElementById("nasupy-hint-dialog");
+const nasupyHintClose = document.getElementById("nasupy-hint-close");
 const nasupyFinish = document.getElementById("nasupy-finish");
 const nasupyFinishMessage = document.getElementById("nasupy-finish-message");
 const nasupyFinishHome = document.getElementById("nasupy-finish-home");
@@ -3789,11 +3823,16 @@ function resetNasupyBoard() {
   });
 }
 
+function closeNasupyHint() {
+  if (nasupyHintDialog?.open) nasupyHintDialog.close();
+}
+
 function stopNasupyGame() {
   nasupyPlaying = false;
   nasupyLocked = false;
   clearNasupyTimers();
   clearNasupyDrag();
+  closeNasupyHint();
   nasupyStoryView?.classList.remove("is-playing");
   if (nasupyGame) nasupyGame.hidden = true;
   if (nasupyFinish) nasupyFinish.hidden = true;
@@ -3815,7 +3854,7 @@ function sayNasupy(message, hint = "") {
   setStoryDialogue(nasupyDialogueText, message);
   if (!nasupyDialogueNext) return;
   nasupyDialogueNext.hidden = !hint;
-  nasupyDialogueNext.textContent = hint;
+  setDialogueCue(nasupyDialogueNext, hint);
   nasupyDialogueNext.classList.remove("is-more");
   updateNasupyPrev();
 }
@@ -3851,8 +3890,8 @@ function renderNasupyStory() {
   const showStart = isLast && !nasupyPlaying && nasupyFinish?.hidden !== false;
   setStoryDialogue(nasupyDialogueText, nasupyStoryLines[nasupyStoryIndex]);
   nasupyGameStart.hidden = !showStart;
-  nasupyDialogueNext.hidden = showStart || nasupyPlaying;
-  nasupyDialogueNext.textContent = "click";
+  nasupyDialogueNext.hidden = nasupyPlaying;
+  setDialogueCue(nasupyDialogueNext, "click");
   nasupyDialogueNext.classList.toggle(
     "is-more",
     !isLast && !showStart && !nasupyPlaying,
@@ -3923,6 +3962,7 @@ function rewindNasupyStory() {
 
 function finishNasupyGame() {
   if (!nasupyPlaying) return;
+  closeNasupyHint();
   const already = isNasupyStoryCleared();
   if (!already) awardStoryFriendship("nasupyCleared", nasupyFinishMessage);
   nasupyPlaying = false;
@@ -4172,7 +4212,7 @@ nasupyStoryView?.addEventListener("drop", (event) => {
 nasupyStoryView?.addEventListener("click", (event) => {
   if (
     event.target.closest(
-      "#nasupy-story-back, #nasupy-story-prev, #nasupy-game-start, #nasupy-game, #nasupy-finish, #nasupy-clear-panel",
+      "#nasupy-story-back, #nasupy-story-prev, #nasupy-game-start, #nasupy-game, #nasupy-hint-dialog, #nasupy-finish, #nasupy-clear-panel",
     )
   ) {
     return;
@@ -4195,6 +4235,24 @@ nasupyGameStart?.addEventListener("click", (event) => {
   startNasupyGame();
 });
 
+nasupyHintOpen?.addEventListener("click", (event) => {
+  event.stopPropagation();
+  nasupyHintDialog?.showModal();
+});
+
+nasupyHintClose?.addEventListener("click", (event) => {
+  event.stopPropagation();
+  closeNasupyHint();
+});
+
+nasupyHintDialog?.addEventListener("click", (event) => {
+  if (event.target === nasupyHintDialog) closeNasupyHint();
+});
+
+nasupyHintDialog?.addEventListener("cancel", (event) => {
+  event.stopPropagation();
+});
+
 nasupyReplay?.addEventListener("click", (event) => {
   event.stopPropagation();
   startNasupyStory();
@@ -4213,7 +4271,7 @@ document.addEventListener("keydown", (event) => {
   if (event.target.closest?.(".responsive-menu, .modal")) return;
   if (
     event.target.closest?.(
-      "#nasupy-story-back, #nasupy-story-prev, #nasupy-game-start, #nasupy-game, #nasupy-finish-home, #nasupy-replay",
+      "#nasupy-story-back, #nasupy-story-prev, #nasupy-game-start, #nasupy-game, #nasupy-hint-dialog, #nasupy-finish-home, #nasupy-replay",
     )
   ) {
     return;
@@ -4242,11 +4300,6 @@ const pausePhotoButton = document.getElementById("pause-photo");
 const resetPhotoButton = document.getElementById("reset-photo");
 const downloadPhotoLink = document.getElementById("download-photo");
 const togglePhotoCornersButton = document.getElementById("toggle-photo-corners");
-const photoRewardDialog = document.getElementById("photo-reward-dialog");
-const photoRewardImage = photoRewardDialog.querySelector(".reward-image");
-const photoRewardTitle = document.getElementById("reward-title");
-const photoRewardDescription = document.getElementById("reward-description");
-const closePhotoRewardButton = document.getElementById("close-photo-reward");
 const frameChoices = document.querySelectorAll(".frame-choice");
 const frameImages = document.querySelectorAll("[data-frame-image]");
 const PHOTO_COUNTDOWN_MS = 3000;
@@ -4257,7 +4310,6 @@ let photoCountdownDeadline = 0;
 let photoCountdownRemaining = PHOTO_COUNTDOWN_MS;
 let selectedFrame = "frame-1";
 let roundedPhotoCorners = false;
-let photoResultVersion = 0;
 const photoSharing = setupPhotoSharing();
 
 function updateCameraFrameOrientation() {
@@ -4295,13 +4347,12 @@ togglePhotoCornersButton.addEventListener("click", () => {
 });
 
 function resetPhotoResult() {
-  photoResultVersion += 1;
   photoSharing.reset();
   cameraResult.hidden = true;
   cameraResult.removeAttribute("src");
   downloadPhotoLink.hidden = true;
   downloadPhotoLink.removeAttribute("href");
-  photoRewardDialog.close();
+  if (itemRewardSource === "camera") hideStoryItemReward();
   setCameraMessage("", false);
 }
 
@@ -4325,16 +4376,6 @@ function setCameraMessage(message, visible = true) {
   cameraMessage.textContent = message;
   cameraMessage.hidden = !visible;
 }
-
-closePhotoRewardButton.addEventListener("click", () => photoRewardDialog.close());
-photoRewardDialog.addEventListener("click", (event) => {
-  if (event.target === photoRewardDialog) photoRewardDialog.close();
-});
-photoRewardDialog.addEventListener("close", () => {
-  if (!downloadPhotoLink.hidden && !photoRewardDialog.open) {
-    downloadPhotoLink.focus({ preventScroll: true });
-  }
-});
 
 async function startCamera() {
   if (!window.isSecureContext || window.location.protocol === "file:") {
@@ -4572,27 +4613,7 @@ async function capturePhoto() {
   recordZukanDiscovery("photoTaken");
   setCameraMessage("", false);
   photoSharing.show(cameraResult.src);
-  const version = photoResultVersion;
-  const { item, saved } = space.awardPhotoItem();
-  photoRewardImage.src = item.image;
-  photoRewardImage.hidden = false;
-  photoRewardTitle.textContent = item.name + "が当たった！";
-  photoRewardDescription.textContent = "アイテムボックスに保存中…";
-  photoRewardDialog.showModal();
-
-  let addedToBox = false;
-  try {
-    addedToBox = await saved;
-  } catch (error) {
-    console.error("撮影アイテムの保存エラー:", error);
-  }
-  if (version !== photoResultVersion || !photoRewardDialog.open) return;
-  if (!addedToBox) {
-    photoRewardDescription.textContent = "アイテムを保存できませんでした。";
-    return;
-  }
-  photoRewardTitle.textContent = item.name + "をゲット！";
-  photoRewardDescription.textContent = "交流スペースのアイテムボックスに入りました。";
+  presentActivityReward("camera");
 }
 
 // ユーザー情報を右上バー・私の家・プロフィールに反映
@@ -4779,7 +4800,21 @@ const storyItemRewardPercent = document.getElementById("story-item-reward-percen
 const storyItemRewardStatus = document.getElementById("story-item-reward-status");
 const storyItemRewardClose = document.getElementById("story-item-reward-close");
 let storyRewardCloseAction = null;
+let itemRewardSource = null;
+let activityRewardToken = 0;
 const storyRewardPending = new Set();
+const ACTIVITY_ITEM_HOSTS = {
+  camera: {
+    character: "./images/stappy.png",
+    bubbleImage: "./images/stappy-hukidasi.png",
+    bubbleAlt: "ガチオモイデ！",
+  },
+  diagnosis: {
+    character: "./images/zarppy.png",
+    bubbleImage: "./images/zarpy-hukidasi.png",
+    bubbleAlt: "グットウェーブ！",
+  },
+};
 
 function isStoryItemRewardOpen() {
   return Boolean(storyItemReward && !storyItemReward.hidden);
@@ -4791,7 +4826,10 @@ function storyRewardClaimed(storyKey) {
 
 function hideStoryItemReward() {
   storyRewardCloseAction = null;
-  homeScreen?.classList.remove("is-story-reward");
+  itemRewardSource = null;
+  homeScreen?.classList.remove("is-story-reward", "is-activity-reward");
+  storyItemReward?.classList.remove("is-item-only");
+  storyItemRewardClose?.setAttribute("aria-label", "閉じてストーリーを終える");
   if (storyItemReward) storyItemReward.hidden = true;
 }
 
@@ -4799,6 +4837,93 @@ function closeStoryItemReward() {
   const endStory = storyRewardCloseAction;
   hideStoryItemReward();
   endStory?.();
+}
+
+function showItemReward({
+  bubbleImage,
+  bubbleAlt,
+  character,
+  image,
+  name,
+  showFriendship,
+  onClose,
+  source,
+}) {
+  if (!storyItemReward) return false;
+  if (storyItemRewardBubble) {
+    storyItemRewardBubble.src = bubbleImage;
+    storyItemRewardBubble.alt = bubbleAlt || "";
+  }
+  if (storyItemRewardCharacter) {
+    storyItemRewardCharacter.src = character;
+    storyItemRewardCharacter.alt = "";
+  }
+  if (storyItemRewardItem) {
+    storyItemRewardItem.src = image;
+    storyItemRewardItem.alt = "";
+  }
+  if (storyItemRewardName) storyItemRewardName.textContent = `${name}をゲット！`;
+  if (showFriendship && storyItemRewardPercent) {
+    storyItemRewardPercent.textContent = `${STORY_FRIENDSHIP_REWARD}%`;
+  }
+  if (storyItemRewardStatus) storyItemRewardStatus.textContent = "";
+  storyItemReward.classList.toggle("is-item-only", !showFriendship);
+  storyItemRewardClose?.setAttribute(
+    "aria-label",
+    showFriendship ? "閉じてストーリーを終える" : "閉じる",
+  );
+  storyRewardCloseAction = onClose;
+  itemRewardSource = source;
+  homeScreen?.classList.add("is-story-reward");
+  homeScreen?.classList.toggle("is-activity-reward", !showFriendship);
+  storyItemReward.hidden = false;
+  storyItemRewardClose?.focus();
+  return true;
+}
+
+function presentActivityReward(source) {
+  const host = ACTIVITY_ITEM_HOSTS[source];
+  if (!host || !storyItemReward || isStoryItemRewardOpen()) return false;
+  const token = ++activityRewardToken;
+  const { item, saved } = space.awardRandomItem();
+  const opened = showItemReward({
+    bubbleImage: host.bubbleImage,
+    bubbleAlt: host.bubbleAlt,
+    character: host.character,
+    image: item.image,
+    name: item.name,
+    showFriendship: false,
+    onClose: source === "camera"
+      ? () => {
+          if (!downloadPhotoLink.hidden) {
+            downloadPhotoLink.focus({ preventScroll: true });
+          }
+        }
+      : null,
+    source,
+  });
+  if (!opened) return false;
+  if (storyItemRewardStatus) {
+    storyItemRewardStatus.textContent = "交流スペースのアイテムボックスに保存中…";
+  }
+  const finish = (savedToBox) => {
+    if (
+      token !== activityRewardToken ||
+      itemRewardSource !== source ||
+      !isStoryItemRewardOpen() ||
+      !storyItemRewardStatus
+    ) {
+      return;
+    }
+    storyItemRewardStatus.textContent = savedToBox
+      ? "交流スペースのアイテムボックスに入ったよ。"
+      : "アイテムを保存できませんでした。接続を確認して、もう一度遊んでね。";
+  };
+  saved.then(finish, (error) => {
+    console.error("アイテムの保存エラー:", error);
+    finish(false);
+  });
+  return true;
 }
 
 function presentStoryReward(storyKey, endStory) {
@@ -4812,31 +4937,29 @@ function presentStoryReward(storyKey, endStory) {
     return false;
   }
   storyRewardPending.add(storyKey);
-  if (storyItemRewardBubble) {
-    storyItemRewardBubble.src = reward.bubbleImage;
-    storyItemRewardBubble.alt = reward.bubbleAlt || "";
+  const opened = showItemReward({
+    bubbleImage: reward.bubbleImage,
+    bubbleAlt: reward.bubbleAlt,
+    character: reward.character,
+    image: reward.image,
+    name: reward.name,
+    showFriendship: true,
+    onClose: endStory,
+    source: "story",
+  });
+  if (!opened) {
+    storyRewardPending.delete(storyKey);
+    return false;
   }
-  if (storyItemRewardCharacter) {
-    storyItemRewardCharacter.src = reward.character;
-    storyItemRewardCharacter.alt = "";
-  }
-  if (storyItemRewardItem) {
-    storyItemRewardItem.src = reward.image;
-    storyItemRewardItem.alt = "";
-  }
-  if (storyItemRewardName) storyItemRewardName.textContent = `${reward.name}をゲット！`;
-  if (storyItemRewardPercent) {
-    storyItemRewardPercent.textContent = `${STORY_FRIENDSHIP_REWARD}%`;
-  }
-  if (storyItemRewardStatus) storyItemRewardStatus.textContent = "";
-  storyRewardCloseAction = endStory;
-  homeScreen?.classList.add("is-story-reward");
-  storyItemReward.hidden = false;
-  storyItemRewardClose?.focus();
   space.awardStoryItem(storyKey).then(
     (saved) => {
       storyRewardPending.delete(storyKey);
-      if (!saved && storyItemRewardStatus && isStoryItemRewardOpen()) {
+      if (
+        !saved &&
+        storyItemRewardStatus &&
+        itemRewardSource === "story" &&
+        isStoryItemRewardOpen()
+      ) {
         storyItemRewardStatus.textContent =
           "アイテムを保存できませんでした。接続を確認して、もう一度遊んでね。";
       }
@@ -4844,7 +4967,11 @@ function presentStoryReward(storyKey, endStory) {
     (error) => {
       storyRewardPending.delete(storyKey);
       console.error("ストーリー報酬の保存エラー:", error);
-      if (storyItemRewardStatus && isStoryItemRewardOpen()) {
+      if (
+        storyItemRewardStatus &&
+        itemRewardSource === "story" &&
+        isStoryItemRewardOpen()
+      ) {
         storyItemRewardStatus.textContent =
           "アイテムを保存できませんでした。接続を確認して、もう一度遊んでね。";
       }
