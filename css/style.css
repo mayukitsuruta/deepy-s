@@ -1737,7 +1737,7 @@ textarea:focus-visible {
   }
 
   .chippy-dialogue-text {
-    font-size: 16px;
+    font-size: 20px;
   }
 }
 
@@ -2797,12 +2797,28 @@ textarea:focus-visible {
   left: 16px;
   z-index: 4;
   border: 0;
-  border-radius: 999px;
-  padding: 8px 14px;
-  background: rgba(255, 248, 238, 0.92);
-  color: #4b3028;
-  font-size: 13px;
+  padding: 0;
+  background: transparent;
+  line-height: 0;
   cursor: pointer;
+  transform-origin: left center;
+  transition: transform 0.18s ease;
+}
+
+@media (hover: hover) {
+  .chippy-story-back:hover {
+    transform: scale(1.08);
+  }
+}
+
+.chippy-story-back:focus-visible {
+  transform: scale(1.08);
+}
+
+.chippy-story-back img {
+  display: block;
+  width: 166px;
+  height: auto;
 }
 
 .chippy-story-character {
@@ -3115,9 +3131,11 @@ textarea:focus-visible {
 .chippy-dialogue-text {
   margin: 0;
   min-height: 4.8em;
-  font-size: 18px;
+  color: #6b3e22;
+  font-size: 24px;
   font-weight: 700;
-  line-height: 1.7;
+  line-height: 1.65;
+  white-space: pre-line;
 }
 
 .chippy-dialogue-next {

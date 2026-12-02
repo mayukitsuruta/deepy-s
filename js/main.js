@@ -1318,7 +1318,7 @@ navItems.forEach((btn) => {
 });
 
 const chippyStoryLines = [
-  "やあ！　上層まで来てくれたんだね。ぼくはCHIPPY。",
+  "やあ！　ぼくはCHIPPY。",
   "仕事は土吸収員。じゃまな土をこのホースですーって吸い込んで、家や道を作ってるんだ。",
   "今日の依頼は、道の土にまぎれたクリスタルを見つけること。誰かが落とした、キラキラなんだ。",
   "土のかたまりが三つあるけど、見た目はどれも同じ。花や果実が埋まってることもあるよ。",
@@ -1775,10 +1775,17 @@ function updateChippyPrev() {
   chippyStoryPrev.disabled = chippyStoryIndex <= 0;
 }
 
+function setStoryDialogue(element, message) {
+  if (!element) return;
+  element.textContent = String(message)
+    .replace(/。\s*/g, "。\n")
+    .replace(/\n+$/, "");
+}
+
 function renderChippyStory() {
   const isLast = chippyStoryIndex >= chippyStoryLines.length - 1;
   const showStart = isLast && !chippyGameStarted;
-  chippyDialogueText.textContent = chippyStoryLines[chippyStoryIndex];
+  setStoryDialogue(chippyDialogueText, chippyStoryLines[chippyStoryIndex]);
   chippyGameStart.hidden = !showStart;
   chippyDialogueNext.hidden = showStart;
   chippyDialogueNext.textContent = "click";
@@ -1794,7 +1801,7 @@ function showChippyFinish(message) {
 }
 
 function sayChippy(message, hint) {
-  chippyDialogueText.textContent = message;
+  setStoryDialogue(chippyDialogueText, message);
   chippyDialogueNext.hidden = false;
   chippyDialogueNext.textContent = hint;
   chippyDialogueNext.classList.remove("is-more");
@@ -1976,7 +1983,7 @@ document.addEventListener("keydown", (event) => {
 });
 
 const simpyStoryLines = [
-  "中層まで来てくれたんだね。わたしはSIMPY。",
+  "わたしはSIMPY。",
   "職業は音の採集家。地底に響く音を、このシンバルでそっと拾ってるの。",
   "鈴の音、古い楽器、だれかの歌声。にぎやかな音だけじゃなく、とても静かな音も集めてる。",
   "夜になると、集めた音をひとりで歌い返すの。今日は、あなたにも聴いてほしくて。",
@@ -2181,7 +2188,7 @@ function resetStoryMelodyPanel() {
 function renderSimpyStory() {
   const isLast = simpyStoryIndex >= simpyStoryLines.length - 1;
   const showStart = isLast && !simpyMelodyPlaying;
-  simpyDialogueText.textContent = simpyStoryLines[simpyStoryIndex];
+  setStoryDialogue(simpyDialogueText, simpyStoryLines[simpyStoryIndex]);
   simpyGameStart.hidden = !showStart;
   simpyGameStart.textContent = "ゲームスタート";
   simpyDialogueNext.hidden = showStart;
@@ -3415,7 +3422,7 @@ function updateHitopyPrev() {
 
 function sayHitopy(message, hint = "") {
   if (!hitopyDialogueText) return;
-  hitopyDialogueText.textContent = message;
+  setStoryDialogue(hitopyDialogueText, message);
   if (!hitopyDialogueNext) return;
   hitopyDialogueNext.hidden = !hint;
   hitopyDialogueNext.textContent = hint;
@@ -3426,7 +3433,7 @@ function sayHitopy(message, hint = "") {
 function renderHitopyStory() {
   const isLast = hitopyStoryIndex >= hitopyStoryLines.length - 1;
   const showStart = isLast && !hitopyPlaying && hitopyFinish?.hidden !== false;
-  hitopyDialogueText.textContent = hitopyStoryLines[hitopyStoryIndex];
+  setStoryDialogue(hitopyDialogueText, hitopyStoryLines[hitopyStoryIndex]);
   hitopyGameStart.hidden = !showStart;
   hitopyDialogueNext.hidden = showStart || hitopyPlaying;
   hitopyDialogueNext.textContent = "click";
@@ -3601,7 +3608,7 @@ const NASUPY_INGREDIENTS = [
 ];
 
 const nasupyStoryLines = [
-  "深層の診療室へようこそ。ぼくはNASUPY。植物のお医者さんだよ。",
+  "診療室へようこそ。ぼくはNASUPY。植物のお医者さんだよ。",
   "具合の悪い葉っぱたちが、新しい薬を待っているんだ。",
   "このボウルで、材料をふたつ調合する。上に並んだものを、ボウルへドラッグしてね。",
   "ひとつ入れると、ボウルの中身が変わる。もうひとつ入れて、薬になる組み合わせを探そう。",
@@ -3745,7 +3752,7 @@ function updateNasupyPrev() {
 
 function sayNasupy(message, hint = "") {
   if (!nasupyDialogueText) return;
-  nasupyDialogueText.textContent = message;
+  setStoryDialogue(nasupyDialogueText, message);
   if (!nasupyDialogueNext) return;
   nasupyDialogueNext.hidden = !hint;
   nasupyDialogueNext.textContent = hint;
@@ -3756,7 +3763,7 @@ function sayNasupy(message, hint = "") {
 function renderNasupyStory() {
   const isLast = nasupyStoryIndex >= nasupyStoryLines.length - 1;
   const showStart = isLast && !nasupyPlaying && nasupyFinish?.hidden !== false;
-  nasupyDialogueText.textContent = nasupyStoryLines[nasupyStoryIndex];
+  setStoryDialogue(nasupyDialogueText, nasupyStoryLines[nasupyStoryIndex]);
   nasupyGameStart.hidden = !showStart;
   nasupyDialogueNext.hidden = showStart || nasupyPlaying;
   nasupyDialogueNext.textContent = "click";
