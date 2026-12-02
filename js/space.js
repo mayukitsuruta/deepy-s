@@ -1,0 +1,2656 @@
+import { db } from "./firebase.js";
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  runTransaction,
+  serverTimestamp,
+  setDoc,
+  where,
+} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
+import { CHARACTERS } from "./sindan/characters.js";
+
+// 掲示板と NPC で使う感情アイコン
+// TODO: 正式な感情アイコンができたら、ここで差し替える。投稿に保存する ID は維持する。
+export const SPACE_EMOTIONS = [
+  { id: "happy", label: "嬉しい", icon: "😊" },
+  { id: "excited", label: "楽しい", icon: "😄" },
+  { id: "sad", label: "悲しい", icon: "😢" },
+  { id: "lonely", label: "寂しい", icon: "🥺" },
+  { id: "troubled", label: "困っている", icon: "😟" },
+  { id: "curious", label: "疑問", icon: "🤔" },
+];
+
+export function getSpaceEmotion(id) {
+  return SPACE_EMOTIONS.find((emotion) => emotion.id === id);
+}
+
+export function renderSpaceEmotion(emotion) {
+  const icon = document.createElement("span");
+  icon.className = "space-emotion-icon";
+  icon.setAttribute("role", "img");
+  icon.setAttribute("aria-label", emotion.label);
+  icon.title = emotion.label;
+  icon.textContent = emotion.icon;
+  return icon;
+}
+
+// 掲示板で表示する地底人の試作用の投稿。
+const NPC_BOARD_POSTS = [
+  {
+    id: "deepy-clouds",
+    characterId: "deepy",
+    text: "地上の雲は綿じゃないって教えてもらった。じゃあ、あの白くてふわふわしたものは何だろう？",
+  },
+  {
+    id: "hitopy-wheels",
+    characterId: "hitopy",
+    text: "地上で丸い車輪を見た。重い木も、あれなら運べそうだ。",
+    reading: "ちじょうでまるいしゃりんをみた。おもいきも、あれならはこべそうだ。",
+  },
+].map(withNpcAuthor);
+
+function withNpcAuthor({ characterId, ...post }) {
+  const character = CHARACTERS.find(({ id }) => id === characterId);
+  return { ...post, nickname: character.name, image: character.image };
+}
+
+// 返信の抽選は投稿時に一度だけ行い、選んだ返信の ID を投稿と一緒に保存する。
+const NPC_BOARD_REPLY_CHANCE = 0.3;
+const NPC_BOARD_REPLIES = [
+  { id: "happy-deepy", emotion: "happy", characterId: "deepy", text: "いいことがあったんだね。こっちまでうれしくなったよ！" },
+  { id: "excited-simpy", emotion: "excited", characterId: "simpy", text: "その楽しさ、音にしたらどんな音かな？", reading: "そのたのしさ、おとにしたらどんなおとかな？" },
+  { id: "sad-deepy", emotion: "sad", characterId: "deepy", text: "ここで少し休んでいってね。話したくなったら聞くよ。" },
+  { id: "lonely-simpy", emotion: "lonely", characterId: "simpy", text: "よかったら、いっしょに音を探しに行こう。", reading: "よかったら、いっしょにおとをさがしにいこう。" },
+  { id: "troubled-hitopy", emotion: "troubled", characterId: "hitopy", text: "手が足りないなら、手伝うよ。", reading: "てがたりないなら、てつだうよ。" },
+  { id: "curious-deepy", emotion: "curious", characterId: "deepy", text: "おもしろそう。ぼくもいっしょに考えてみたいな。" },
+].map(withNpcAuthor);
+
+function chooseNpcBoardReply(emotion) {
+  const replies = NPC_BOARD_REPLIES.filter((reply) => reply.emotion === emotion);
+  if (!replies.length || Math.random() >= NPC_BOARD_REPLY_CHANCE) return null;
+  return replies[Math.floor(Math.random() * replies.length)].id;
+}
+
+// NPC の配置と会話データ
+// 背景イラストの空き地。各座標は地層の幅・高さに対する割合。
+// 上層の先頭3点は、家がない状態の初期表示で出会いやすい中央寄りの候補。
+const NPC_SPAWN_POINTS = [
+  [[0.36, 0.62], [0.5, 0.77], [0.64, 0.62], [0.37, 0.73], [0.63, 0.73], [0.23, 0.49], [0.76, 0.49], [0.47, 0.37]],
+  [[0.29, 0.51], [0.44, 0.44], [0.58, 0.58], [0.74, 0.52], [0.4, 0.72], [0.67, 0.73]],
+  [[0.27, 0.59], [0.43, 0.48], [0.57, 0.63], [0.68, 0.46], [0.77, 0.67], [0.43, 0.76]],
+];
+
+const NPC_ANSWER_EMOTIONS = {
+  correct: "happy",
+  incorrect: "troubled",
+  unsure: "curious",
+};
+
+// TODO: 増減値を決めたら調整する。
+const NPC_FRIENDSHIP_DELTAS = {
+  correct: 10,
+  incorrect: -3,
+  unsure: 0,
+};
+
+// TODO: キャラクター担当の正式な質問・選択肢・返事に差し替える。
+const NPC_QUESTIONS = {
+  chippy: {
+    text: "花を育てる土を探してるんだ。地上だと、どんなお店で買える？",
+    answers: [
+      { text: "園芸店", result: "correct", reply: "園芸店か！ 花に合う土が見つかりそうだ。" },
+      { text: "映画館", result: "incorrect", reply: "映画館は映画を見る場所みたいだ。土は別のところで探してみるよ。" },
+      { text: "わからない", result: "unsure", reply: "そっか。ぼくも地上の土をもう少し調べてみるよ。" },
+    ],
+  },
+  simpy: {
+    text: "地上に、雨が降る前に大きな音が鳴ることがあるんだって。何の音かな？",
+    answers: [
+      { text: "波", result: "incorrect", reply: "波の音も聞いてみたいな。調べているのは空から聞こえる音なんだ。" },
+      { text: "雷", result: "correct", reply: "雷っていうんだね！ 遠くから聞いてみたいな。" },
+      { text: "わからない", result: "unsure", reply: "ぼくもまだ聞いたことがないんだ。どんな音か気になるな。" },
+    ],
+  },
+  nasupy: {
+    text: "鉢植えの土がカラカラになってるの。まず何をあげたらいいかな？",
+    answers: [
+      { text: "水", result: "correct", reply: "ありがとう。土のようすを見ながら水をあげてみるね。" },
+      { text: "塩", result: "incorrect", reply: "塩は植物に合わないみたい。別のものを試してみるね。" },
+      { text: "わからない", result: "unsure", reply: "見た目だけじゃ難しいよね。もう少し調べてみるね。" },
+    ],
+  },
+  hitopy: {
+    text: "地上で使う工具を買いたいんだ。どこへ行けばいい？",
+    reading: "ちじょうでつかうこうぐをかいたいんだ。どこへいけばいい？",
+    answers: [
+      {
+        text: "映画館",
+        result: "incorrect",
+        reply: "そこは映画を見る場所だったか。工具を売っているお店を探そう。",
+        replyReading: "そこはえいがをみるばしょだったか。こうぐをうっているおみせをさがそう。",
+      },
+      {
+        text: "ホームセンター",
+        result: "correct",
+        reply: "ホームセンターか。次に地上へ行ったら寄ってみるよ。",
+        replyReading: "ほーむせんたーか。つぎにちじょうへいったらよってみるよ。",
+      },
+      {
+        text: "わからない",
+        result: "unsure",
+        reply: "そっか。道を歩きながら、自分でも探してみるよ。",
+        replyReading: "そっか。みちをあるきながら、じぶんでもさがしてみるよ。",
+      },
+    ],
+  },
+  deepy: {
+    text: "地上の駅で、改札を通るときに使うものって何だっけ？",
+    answers: [
+      { text: "しおり", result: "incorrect", reply: "しおりは本に使うものだったね。もう少し思い出してみるよ。" },
+      { text: "切符や交通系ICカード", result: "correct", reply: "そうだった！ 次にみんなを案内するときに思い出せそうだよ。" },
+      { text: "わからない", result: "unsure", reply: "駅にはいろんな仕組みがあって難しいよね。今度一緒に調べよう。" },
+    ],
+  },
+  zarpy: {
+    text: "地上でボードに乗って波をすべる遊びは、何ていうの？",
+    answers: [
+      { text: "サーフィン", result: "correct", reply: "サーフィン！ 砂のザーフィンと名前が似てるね。" },
+      { text: "ボウリング", result: "incorrect", reply: "ボウリングはボールを転がす遊びみたいだ。波の遊びも知りたいな。" },
+      { text: "わからない", result: "unsure", reply: "じゃあ、いつか海を見に行けたら一緒に聞いてみよう！" },
+    ],
+  },
+  stappy: {
+    text: "服を作る前に、布の長さを測りたいの。どんな道具が便利？",
+    answers: [
+      { text: "虫めがね", result: "incorrect", reply: "それだと柄はよく見えそう。長さを測れる道具も欲しいな。" },
+      { text: "メジャー", result: "correct", reply: "メジャーなら布に沿わせられるね。教えてくれてありがとう！" },
+      { text: "わからない", result: "unsure", reply: "そっか。次に地上の手芸店に行ったら聞いてみるね。" },
+    ],
+  },
+};
+
+// 地底文字。対照表の原画（1162 × 892）の切り出し位置を左、上、幅、高さで指定する。
+const UNDERGROUND_MARKS = {
+  a: [112, 185, 92, 87],
+  i: [281, 190, 53, 89],
+  u: [407, 214, 95, 49],
+  e: [576, 190, 62, 95],
+  o: [690, 193, 100, 103],
+  k: [214, 364, 82, 54],
+  s: [464, 374, 102, 64],
+  t: [721, 372, 96, 70],
+  n: [1014, 380, 56, 77],
+  h: [187, 491, 110, 66],
+  m: [459, 498, 55, 73],
+  y: [748, 506, 47, 69],
+  r: [976, 507, 76, 80],
+  w: [177, 648, 72, 50],
+  wo: [379, 647, 64, 50],
+  nasal: [563, 656, 76, 47],
+  voiced: [736, 650, 50, 39],
+  semiVoiced: [910, 664, 49, 46],
+  long: [410, 799, 52, 28],
+  small: [216, 765, 39, 86],
+};
+const UNDERGROUND_VOWELS = ["a", "i", "u", "e", "o"];
+const UNDERGROUND_KANA_ROWS = [
+  ["", "あいうえお"], ["k", "かきくけこ"], ["s", "さしすせそ"],
+  ["t", "たちつてと"], ["n", "なにぬねの"], ["h", "はひふへほ"],
+  ["m", "まみむめも"], ["y", "や ゆ よ"], ["r", "らりるれろ"], ["w", "わ"],
+];
+const UNDERGROUND_SMALL_KANA = {
+  ぁ: "あ", ぃ: "い", ぅ: "う", ぇ: "え", ぉ: "お",
+  っ: "つ", ゃ: "や", ゅ: "ゆ", ょ: "よ", ゎ: "わ",
+};
+
+function undergroundMark(id) {
+  const [x, y, width, height] = UNDERGROUND_MARKS[id];
+  const mark = document.createElement("span");
+  mark.className = "space-underground-mark";
+  mark.style.setProperty("--underground-mark-scale", Math.min(1, height / 80));
+  mark.style.aspectRatio = `${width} / ${height}`;
+  mark.style.backgroundSize = `${1162 / width * 100}% ${892 / height * 100}%`;
+  mark.style.backgroundPosition = `${x / (1162 - width) * 100}% ${y / (892 - height) * 100}%`;
+  return mark;
+}
+
+function composeUndergroundLine(reading) {
+  const line = document.createElement("span");
+  line.className = "space-underground-text";
+  line.setAttribute("role", "img");
+  line.setAttribute("aria-label", "地底文字のメッセージ");
+  const kana = reading.normalize("NFKC")
+    .replace(/[ァ-ヶ]/g, (letter) => String.fromCharCode(letter.charCodeAt(0) - 0x60));
+
+  for (const letter of kana) {
+    if (/^[、。！？!?\s]$/u.test(letter)) {
+      line.append(letter);
+      continue;
+    }
+    const glyph = document.createElement("span");
+    glyph.className = "space-underground-glyph";
+    const standalone = { ん: "nasal", を: "wo", "ー": "long" }[letter];
+    if (standalone) {
+      glyph.append(undergroundMark(standalone));
+      line.append(glyph);
+      continue;
+    }
+    const [base, mark] = letter.normalize("NFD");
+    const regular = UNDERGROUND_SMALL_KANA[base] || base;
+    const row = UNDERGROUND_KANA_ROWS.find(([, letters]) => letters.includes(regular));
+    if (!row) return null;
+    const [consonant, letters] = row;
+    if (UNDERGROUND_SMALL_KANA[base]) glyph.classList.add("is-small");
+    if (consonant) glyph.append(undergroundMark(consonant));
+    glyph.append(undergroundMark(UNDERGROUND_VOWELS[letters.indexOf(regular)]));
+    if (mark === "\u3099" || mark === "\u309a") {
+      const accent = undergroundMark(mark === "\u3099" ? "voiced" : "semiVoiced");
+      accent.classList.add("space-underground-accent");
+      glyph.append(accent);
+    }
+    line.append(glyph);
+  }
+  return line;
+}
+
+function initPhrasebook(view, getSession) {
+  const book = view.querySelector("#space-phrasebook");
+  const notes = book.querySelector("#space-phrasebook-notes");
+  const status = book.querySelector("#space-phrasebook-status");
+
+  view.querySelector("#space-phrasebook-open").addEventListener("click", () => {
+    const { uid } = getSession();
+    status.textContent = "";
+    notes.replaceChildren(...Object.keys(UNDERGROUND_MARKS).map((id, index) => {
+      const label = document.createElement("label");
+      const mark = undergroundMark(id);
+      mark.setAttribute("aria-hidden", "true");
+      const input = document.createElement("input");
+      input.type = "text";
+      input.autocomplete = "off";
+      input.spellcheck = false;
+      input.setAttribute("aria-label", `記号${index + 1}の読み方メモ`);
+      const key = `deepys-phrasebook:${uid || "guest"}:${id}`;
+      try {
+        input.value = localStorage.getItem(key) || "";
+      } catch {
+        status.textContent = "このブラウザではメモを保存できません。";
+      }
+      input.addEventListener("input", () => {
+        try {
+          if (input.value) localStorage.setItem(key, input.value);
+          else localStorage.removeItem(key);
+        } catch {
+          status.textContent = "このブラウザではメモを保存できません。";
+        }
+      });
+      label.append(mark, input);
+      return label;
+    }));
+    book.showModal();
+  });
+  return book;
+}
+
+function createUndergroundTranslation(line, button) {
+  let japanese = "";
+  let underground = null;
+  let translated = false;
+  button.innerHTML = `
+    <svg class="translation-icon" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+      stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 6h12M9 3v3m3 0c-.7 4.5-4 8-9 10m3-7c1 2.2 2.5 4 4.5 5.3M12 21l4.5-10L21 21m-7.6-3h6.2"/>
+    </svg>
+  `;
+
+  function render() {
+    line.replaceChildren(translated || !underground ? japanese : underground);
+    line.scrollTop = 0;
+    button.hidden = !underground;
+    const label = translated ? "地底文字に戻す" : "翻訳";
+    button.setAttribute("aria-label", label);
+    button.title = label;
+  }
+
+  button.addEventListener("click", () => {
+    translated = !translated;
+    render();
+  });
+
+  return (text, reading, { reset = false } = {}) => {
+    if (reset) translated = false;
+    japanese = text;
+    underground = reading ? composeUndergroundLine(reading) : null;
+    render();
+  };
+}
+
+// 掲示板の表示
+// 相対時間のフォーマット
+function formatRelativeTime(timestamp) {
+  if (!timestamp || !timestamp.toDate) return "たった今";
+  const diffSec = Math.floor(
+    (Date.now() - timestamp.toDate().getTime()) / 1000,
+  );
+  if (diffSec < 60) return "たった今";
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}分前`;
+  const diffHour = Math.floor(diffMin / 60);
+  if (diffHour < 24) return `${diffHour}時間前`;
+  const diffDay = Math.floor(diffHour / 24);
+  return `${diffDay}日前`;
+}
+
+function createBoardItem(post, characterImage) {
+  const item = document.createElement("div");
+  item.className = "board-item";
+  const avatar = document.createElement("div");
+  avatar.className = "board-avatar";
+  if (characterImage) {
+    const image = document.createElement("img");
+    image.src = characterImage;
+    image.alt = "";
+    avatar.append(image);
+  } else {
+    avatar.dataset.uid = post.uid || "";
+    avatar.dataset.avatar = post.avatar || "pink";
+  }
+  const body = document.createElement("div");
+  body.className = "board-body";
+  const meta = document.createElement("div");
+  meta.className = "board-meta";
+  const author = document.createElement("span");
+  author.className = "board-author";
+  author.textContent = post.nickname || "名無しの地底人";
+  const text = document.createElement("p");
+  text.className = "board-text";
+  meta.append(author);
+  body.append(meta, text);
+  item.append(avatar, body);
+  return { item, body, meta, text };
+}
+
+function createNpcBoardItem(post) {
+  const { item, meta, text } = createBoardItem(post, post.image);
+  item.classList.add("board-item-npc");
+  const label = document.createElement("span");
+  label.className = "board-npc-label";
+  label.textContent = "地底人";
+  meta.append(label);
+  if (!post.reading) {
+    text.textContent = post.text;
+    return item;
+  }
+
+  text.id = `board-npc-post-${post.id}`;
+  text.setAttribute("aria-live", "polite");
+  const translate = document.createElement("button");
+  translate.className = "board-translate";
+  translate.type = "button";
+  translate.setAttribute("aria-controls", text.id);
+  const showText = createUndergroundTranslation(text, translate);
+  showText(post.text, post.reading);
+  meta.append(translate);
+  return item;
+}
+
+function createPlayerBoardItem(post, userId, deletePost, replyItem) {
+  const { item, body, meta, text } = createBoardItem(post);
+  const time = document.createElement("span");
+  time.className = "board-time";
+  time.textContent = formatRelativeTime(post.createdAt);
+  meta.append(time);
+
+  const emotion = getSpaceEmotion(post.emotion);
+  if (emotion) text.append(renderSpaceEmotion(emotion), " ");
+  text.append(post.text || "");
+  if (replyItem) body.append(replyItem);
+
+  if (userId && post.uid === userId) {
+    const deleteBtn = document.createElement("button");
+    deleteBtn.type = "button";
+    deleteBtn.className = "board-delete-btn";
+    deleteBtn.title = "この投稿を削除";
+    deleteBtn.setAttribute("aria-label", "この投稿を削除");
+    deleteBtn.innerHTML = `
+      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0v13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6h12Z" />
+      </svg>
+    `;
+    deleteBtn.addEventListener("click", async () => {
+      try {
+        await deletePost(post.id);
+      } catch (err) {
+        console.error("投稿削除エラー:", err);
+        alert("削除に失敗しました。");
+      }
+    });
+    meta.append(deleteBtn);
+  }
+  return item;
+}
+
+export function createSpaceBoard(list, deletePost) {
+  const latest = document.createElement("div");
+  const older = document.createElement("div");
+  latest.className = older.className = "board-player-posts";
+  const notice = document.createElement("p");
+  notice.className = "board-empty";
+  notice.textContent = "読み込み中...";
+  older.append(notice);
+  // 地底人の投稿はそのまま残し、ユーザーの投稿だけリアルタイムで差し替える。
+  list.replaceChildren(latest, ...NPC_BOARD_POSTS.map(createNpcBoardItem), older);
+  let replyItems = new Map();
+
+  return {
+    renderPlayers(posts, userId) {
+      const nextReplyItems = new Map();
+      const [first, ...rest] = posts.map((post) => {
+        const reply = NPC_BOARD_REPLIES.find(
+          ({ id, emotion }) => id === post.npcReplyId && emotion === post.emotion,
+        );
+        let replyItem;
+        if (reply) {
+          const cached = replyItems.get(post.id);
+          replyItem = cached?.id === reply.id
+            ? cached.item
+            : createNpcBoardItem({ ...reply, id: `reply-${post.id}` });
+          replyItem.classList.add("board-reply");
+          nextReplyItems.set(post.id, { id: reply.id, item: replyItem });
+        }
+        return createPlayerBoardItem(post, userId, deletePost, replyItem);
+      });
+      replyItems = nextReplyItems;
+      latest.replaceChildren(...(first ? [first] : []));
+      notice.textContent = "ユーザーの投稿はまだありません。最初のメッセージを書いてみよう！";
+      older.replaceChildren(...(first ? rest : [notice]));
+    },
+    showLoadError() {
+      replyItems.clear();
+      latest.replaceChildren();
+      notice.textContent = "ユーザーの投稿を読み込めませんでした。";
+      older.replaceChildren(notice);
+    },
+  };
+}
+
+// NPC の表示と会話
+const ANSWER_TITLES = {
+  correct: "正解！",
+  incorrect: "残念…",
+  unsure: "また話そう！",
+};
+
+function formatFriendshipDelta(delta) {
+  if (!delta) return "変化なし";
+  return delta > 0 ? `+${delta}` : `−${Math.abs(delta)}`;
+}
+
+function shuffled(items) {
+  const result = [...items];
+  for (let index = result.length - 1; index > 0; index--) {
+    const other = Math.floor(Math.random() * (index + 1));
+    [result[index], result[other]] = [result[other], result[index]];
+  }
+  return result;
+}
+
+function overlaps(rect, other) {
+  const gap = 12;
+  return rect.left < other.right + gap && rect.right > other.left - gap &&
+    rect.top < other.bottom + gap && rect.bottom > other.top - gap;
+}
+
+function mapGiftButton(recipient, openGift) {
+  const button = document.createElement("button");
+  button.className = "space-gift-button space-map-gift";
+  button.type = "button";
+  const label = `${recipient.name}にプレゼントを贈る`;
+  button.setAttribute("aria-label", label);
+  button.setAttribute("aria-haspopup", "dialog");
+  button.setAttribute("aria-controls", "space-item-box");
+  button.title = label;
+  button.addEventListener("click", () => openGift(recipient));
+  return button;
+}
+
+export function createSpaceNpcs(viewport, dialog, onFriendshipChange, openGift) {
+  const layers = [...viewport.querySelectorAll(".stratum-layer")];
+  const name = dialog.querySelector("#space-npc-name");
+  const portrait = dialog.querySelector("#space-npc-portrait");
+  const portraitEmotion = dialog.querySelector("#space-npc-emotion");
+  const line = dialog.querySelector("#space-npc-line");
+  const translationButton = dialog.querySelector("#space-npc-translate");
+  const giftButton = dialog.querySelector("#space-npc-gift");
+  const options = dialog.querySelector("#space-npc-options");
+  const continueForm = dialog.querySelector(".space-npc-continue-form");
+  const continueButton = continueForm.querySelector("button");
+  const resultCard = dialog.querySelector(".space-npc-result");
+  const resultTitle = dialog.querySelector("#space-npc-result-title");
+  const friendshipStatus = dialog.querySelector("#space-npc-friendship-status");
+  const showLine = createUndergroundTranslation(line, translationButton);
+  let npcs = [];
+  let pendingLayout = 0;
+  let conversationNumber = 0;
+  let recipient = null;
+  giftButton.addEventListener("click", () => {
+    if (recipient) openGift(recipient);
+  });
+
+  function placeNpcs() {
+    pendingLayout = 0;
+    if (!viewport.clientWidth || !npcs.length) return;
+    const occupied = [...viewport.querySelectorAll(".placed-house, .house-speech")]
+      .map((element) => element.getBoundingClientRect())
+      .filter((rect) => rect.width && rect.height);
+
+    npcs.forEach((npc) => {
+      npc.marker.hidden = false;
+      const spot = npc.spots.find(([x, y]) => {
+        npc.marker.style.left = `${x * 100}%`;
+        npc.marker.style.top = `${y * 100}%`;
+        const rect = npc.marker.getBoundingClientRect();
+        if (occupied.some((other) => overlaps(rect, other))) return false;
+        occupied.push(rect);
+        return true;
+      });
+      // 混み合っている地層では、空きができるまで表示しない。
+      npc.marker.hidden = !spot;
+    });
+  }
+
+  function updateLayout() {
+    if (npcs.length && !pendingLayout) pendingLayout = requestAnimationFrame(placeNpcs);
+  }
+
+  function setEmotion(npc, id) {
+    const emotion = getSpaceEmotion(id);
+    npc.emotion = emotion;
+    npc.trigger.setAttribute("aria-label", `${npc.character.name}と話す（${emotion.label}）`);
+    npc.bubble.replaceChildren(renderSpaceEmotion(emotion));
+  }
+
+  function talk(npc) {
+    if (dialog.open) return;
+    const conversation = ++conversationNumber;
+    const { character } = npc;
+    recipient = { id: character.id, name: character.name, kind: "npc" };
+    const prompt = NPC_QUESTIONS[character.id];
+    dialog.classList.toggle("has-underground-dialogue", Boolean(prompt.reading));
+    name.textContent = character.name;
+    name.className = `chippy-dialogue-name ${character.id}-dialogue-name`;
+    portrait.src = character.image;
+    portraitEmotion.replaceChildren(renderSpaceEmotion(npc.emotion));
+    showLine(prompt.text, prompt.reading, { reset: true });
+    options.replaceChildren();
+    options.inert = false;
+    continueForm.hidden = true;
+    prompt.answers.forEach((answer) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = answer.text;
+      button.addEventListener("click", async () => {
+        if (options.inert) return;
+        setEmotion(npc, NPC_ANSWER_EMOTIONS[answer.result]);
+        portraitEmotion.replaceChildren(renderSpaceEmotion(npc.emotion));
+        options.inert = true;
+        showLine(answer.reply, answer.replyReading);
+        resultCard.dataset.outcome = answer.result;
+        resultTitle.textContent = ANSWER_TITLES[answer.result];
+        friendshipStatus.textContent = formatFriendshipDelta(0);
+        continueForm.hidden = false;
+        continueButton.focus();
+        const delta = NPC_FRIENDSHIP_DELTAS[answer.result];
+        if (!delta) return;
+
+        try {
+          const { delta: preview, saved } = onFriendshipChange(delta);
+          friendshipStatus.textContent = formatFriendshipDelta(preview);
+          const change = await saved;
+          if (!dialog.open || conversation !== conversationNumber || !change) return;
+          if (change.delta !== preview) friendshipStatus.textContent = formatFriendshipDelta(change.delta);
+        } catch (error) {
+          console.error("交流スペースの友情ポイントの保存エラー:", error);
+          if (dialog.open && conversation === conversationNumber) {
+            friendshipStatus.textContent = "保存できませんでした";
+          }
+        }
+      }, { once: true });
+      options.append(button);
+    });
+    dialog.showModal();
+  }
+
+  return {
+    enter() {
+      if (npcs.length) return;
+      const available = CHARACTERS.filter(({ id }) => Object.hasOwn(NPC_QUESTIONS, id));
+      const preview = available.find(({ id }) => NPC_QUESTIONS[id].reading);
+      // 試作中は地底文字の会話を上層ですぐ確認できるようにする。
+      const characters = shuffled(available.filter((character) => character !== preview));
+      if (preview) characters.unshift(preview);
+      npcs = layers.slice(0, characters.length).map((layer, index) => {
+        const character = characters[index];
+        const trigger = document.createElement("button");
+        trigger.type = "button";
+        trigger.className = "space-npc";
+        const marker = document.createElement("div");
+        marker.className = "space-npc-marker";
+        marker.hidden = true;
+        trigger.setAttribute("aria-haspopup", "dialog");
+        const bubble = document.createElement("span");
+        bubble.className = "space-npc-bubble";
+        bubble.setAttribute("aria-hidden", "true");
+        const art = document.createElement("img");
+        art.src = character.image;
+        art.alt = "";
+        art.draggable = false;
+        trigger.append(bubble, art);
+        const candidates = NPC_SPAWN_POINTS[index];
+        const spots = index === 0
+          ? [...shuffled(candidates.slice(0, 3)), ...shuffled(candidates.slice(3))]
+          : shuffled(candidates);
+        const npc = { character, marker, trigger, bubble, spots };
+        setEmotion(npc, "curious");
+        trigger.addEventListener("click", () => talk(npc));
+        marker.append(trigger, mapGiftButton({ id: character.id, name: character.name, kind: "npc" }, openGift));
+        layer.append(marker);
+        return npc;
+      });
+      updateLayout();
+    },
+    leave() {
+      if (dialog.open) dialog.close();
+      cancelAnimationFrame(pendingLayout);
+      pendingLayout = 0;
+      npcs.forEach(({ marker }) => marker.remove());
+      npcs = [];
+      recipient = null;
+    },
+    updateLayout,
+  };
+}
+
+// 友情ポイントと図鑑の解放
+export const STORY_FRIENDSHIP_REWARD = 25;
+export const ZUKAN_UNLOCK_POINTS = 25;
+const FRIENDSHIP_SCORE_VERSION = 2;
+export const STORY_CLEAR_FIELDS = [
+  "chippyCleared", "simpyCleared", "hitopyCleared", "nasupyCleared",
+];
+
+export function clampFriendshipPoints(value) {
+  const points = Number(value ?? 0);
+  return Number.isFinite(points) ? Math.min(100, Math.max(0, points)) : 0;
+}
+
+export function friendshipPoints(data, legacy = {}) {
+  const points = clampFriendshipPoints(data.friendshipPoints);
+  if (data.friendshipScoreVersion === FRIENDSHIP_SCORE_VERSION) return points;
+
+  // 古いプロフィールには端末にだけ残っているクリア記録やポイントがある。
+  const clears = STORY_CLEAR_FIELDS.filter((field) => data[field] || legacy.clears?.[field]);
+  return Math.max(points, clampFriendshipPoints(legacy.points), clears.length * STORY_FRIENDSHIP_REWARD);
+}
+
+export function friendshipChange(data, legacy, delta, storyField) {
+  const previous = friendshipPoints(data, legacy);
+  const cleared = storyField && (data[storyField] || legacy.clears?.[storyField]);
+  const points = clampFriendshipPoints(previous + (cleared ? 0 : delta));
+  const fields = {
+    friendshipPoints: points,
+    friendshipScoreVersion: FRIENDSHIP_SCORE_VERSION,
+    zukanUnlocked: Boolean(data.zukanUnlocked || Math.max(previous, points) >= ZUKAN_UNLOCK_POINTS),
+  };
+  if (data.friendshipScoreVersion !== FRIENDSHIP_SCORE_VERSION) Object.assign(fields, legacy.clears);
+  if (storyField) fields[storyField] = true;
+  return { fields, delta: points - previous };
+}
+
+// 住人の家とひとこと
+const HOUSE_TYPES = [
+  {
+    id: "home-1",
+    name: "赤い葉っぱの家",
+    description: "大きな葉っぱと、まあるい窓。",
+    interior: {
+      lit: "./images/home-1-interior-lit.webp?v=2",
+      dark: "./images/home-1-interior-dark.webp",
+      description: "丸い窓と階段のある木の部屋",
+      lightLabel: "暖炉の火",
+    },
+  },
+  { id: "home-2", name: "どんぐりの家", description: "小さな灯りが迎えてくれる家。" },
+  {
+    id: "home-3",
+    name: "丸太の家",
+    description: "木のぬくもりに包まれて。",
+    interior: {
+      lit: "./images/home-3-interior-lit.webp",
+      dark: "./images/home-3-interior-dark.webp?v=2",
+      description: "壁に絵が描かれた、吊りランプのある丸太の部屋",
+      lightLabel: "吊りランプ",
+    },
+  },
+  { id: "home-4", name: "きのこの家", description: "きのこの屋根で、ひと休み。" },
+  {
+    id: "home-5",
+    name: "花のつぼみの家",
+    description: "やわらかな花びらのおうち。",
+    interior: {
+      lit: "./images/home-5-interior-lit.webp",
+      dark: "./images/home-5-interior-dark.webp",
+      description: "葉っぱの扉とランプのある花びらの部屋",
+      lightLabel: "ランプ",
+    },
+  },
+  { id: "home-6", name: "松ぼっくり屋根の家", description: "木の階段をのぼって、まあるい扉へ。" },
+];
+const clamp = (value) => Math.min(1, Math.max(0, value));
+export const HOUSE_MESSAGE_LIFETIME_MS = 24 * 60 * 60 * 1000;
+
+export function latestHouseMessages(posts, now = Date.now()) {
+  const messages = new Map();
+  for (const post of posts) {
+    if (!post || typeof post.uid !== "string" || !post.uid ||
+      typeof post.text !== "string" || !post.text.trim()) continue;
+    const timestamp = post.createdAt;
+    const createdAtMs = typeof timestamp?.toMillis === "function"
+      ? timestamp.toMillis()
+      : timestamp instanceof Date ? timestamp.getTime() : NaN;
+    if (!Number.isFinite(createdAtMs) || createdAtMs > now ||
+      createdAtMs + HOUSE_MESSAGE_LIFETIME_MS <= now) continue;
+    if ((messages.get(post.uid)?.createdAtMs ?? -Infinity) >= createdAtMs) continue;
+    messages.set(post.uid, {
+      text: post.text.trim(), createdAtMs,
+      emotion: getSpaceEmotion(post.emotion),
+      expiresAtMs: createdAtMs + HOUSE_MESSAGE_LIFETIME_MS,
+    });
+  }
+  return messages;
+}
+
+// One home per profile. Older grid placements keep their first valid house.
+export function normalizeSpaceHouses(value) {
+  if (!Array.isArray(value)) return [];
+  for (const house of value) {
+    if (!house || typeof house.id !== "string" || !house.id ||
+      !HOUSE_TYPES.some((type) => type.id === house.type)) continue;
+    let { layer, x, y } = house;
+    if (!Number.isInteger(layer) || layer < 1 || layer > 3 ||
+      !Number.isFinite(x) || !Number.isFinite(y)) {
+      if (!Number.isInteger(house.slot) || house.slot < 0 || house.slot >= 18) continue;
+      layer = Math.floor(house.slot / 6) + 1;
+      x = ((house.slot % 3) + 0.5) / 3;
+      y = (house.slot % 6) < 3 ? 0.3 : 0.75;
+    }
+    return [{ id: house.id, type: house.type, layer, x: clamp(x), y: clamp(y), flipped: house.flipped === true }];
+  }
+  return [];
+}
+
+export function houseLocation(house) {
+  if (!house) return "まだ家がありません";
+  const [position] = normalizeSpaceHouses([house]);
+  if (!position) return "まだ家がありません";
+  return `第${position.layer}層・${position.x < 0.34 ? "左" : position.x > 0.66 ? "右" : "中央"}${position.y < 0.5 ? "上" : "下"}エリア`;
+}
+
+export function getHouseInterior(house) {
+  return HOUSE_TYPES.find((type) => type.id === house?.type)?.interior;
+}
+
+export function createSpaceHousing({ onChange, canSave, ownerName = () => "私", ownerId = () => null, onPlacementStart = () => { }, onOwnHouseSelect, onResidentSelect, onGift, onLayoutChange = () => { } }) {
+  const byId = (id) => document.getElementById(id);
+  const viewport = byId("space-map-viewport");
+  const wrapper = byId("space-map-wrapper");
+  const picker = byId("house-picker");
+  const status = byId("house-map-status");
+  const previewEnter = byId("house-preview-enter");
+  const grounds = [];
+  const movePreview = document.createElement("div");
+  movePreview.className = "placed-house house-move-preview";
+  movePreview.setAttribute("aria-hidden", "true");
+  let houses = [];
+  let residents = [];
+  let recentPosts = [];
+  let houseMessages = new Map();
+  let messageExpiryTimer = null;
+  let mode = null;
+  let pendingType = null;
+  let revision = 0;
+  let saveQueue = Promise.resolve();
+  let hasSaveError = false;
+  const message = (text) => { status.textContent = text; };
+
+  function positionElement(element, house) {
+    element.style.left = `clamp(95px, ${house.x * 100}%, calc(100% - 95px))`;
+    element.style.top = `clamp(100px, ${house.y * 100}%, calc(100% - 100px))`;
+  }
+
+  function groundPosition(ground, clientX, clientY) {
+    const rect = ground.getBoundingClientRect();
+    return { x: clamp((clientX - rect.left) / rect.width), y: clamp((clientY - rect.top) / rect.height) };
+  }
+
+  function followMovePointer(event) {
+    if (mode !== "move" || !houses[0] || event.pointerType === "touch") return;
+    movePreview.style.left = `${event.clientX}px`;
+    movePreview.style.top = `${event.clientY}px`;
+    if (!movePreview.isConnected) wrapper.before(movePreview);
+  }
+
+  document.addEventListener("pointermove", followMovePointer, { capture: true, passive: true });
+
+  function addSpeechBubble(element) {
+    const trigger = element.querySelector(".resident-house-trigger") || element;
+    element.querySelector(".house-speech")?.remove();
+    trigger.removeAttribute("aria-describedby");
+    const post = houseMessages.get(element.dataset.ownerId);
+    if (!post) return;
+    const bubble = document.createElement("span");
+    bubble.className = "house-speech";
+    bubble.id = `house-speech-${element.dataset.ownerId}`;
+    bubble.setAttribute("role", "note");
+    bubble.setAttribute("aria-label", "24時間以内の最新のひとこと");
+    const text = document.createElement("span");
+    text.className = "house-speech-text";
+    if (post.emotion) text.append(renderSpaceEmotion(post.emotion), " ");
+    text.append(post.text);
+    const time = document.createElement("time");
+    time.className = "house-speech-time";
+    time.dateTime = new Date(post.createdAtMs).toISOString();
+    time.textContent = new Intl.DateTimeFormat("ja-JP", {
+      month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit",
+    }).format(post.createdAtMs);
+    bubble.append(text, time);
+    element.appendChild(bubble);
+    trigger.setAttribute("aria-describedby", bubble.id);
+  }
+
+  function refreshHouseMessages() {
+    clearTimeout(messageExpiryTimer);
+    messageExpiryTimer = null;
+    const now = Date.now();
+    houseMessages = latestHouseMessages(recentPosts, now);
+    grounds.forEach((ground) => ground.querySelectorAll(".placed-house").forEach(addSpeechBubble));
+    arrangeSpeechBubbles();
+    const nextExpiry = Math.min(...Array.from(houseMessages.values(), (post) => post.expiresAtMs));
+    if (Number.isFinite(nextExpiry)) {
+      messageExpiryTimer = setTimeout(refreshHouseMessages, Math.max(1, nextExpiry - now));
+    }
+  }
+
+  function arrangeSpeechBubbles() {
+    grounds.forEach((ground) => {
+      const bubbles = Array.from(ground.querySelectorAll(".house-speech"));
+      bubbles.forEach((bubble) => bubble.style.setProperty("--speech-lift", "0px"));
+      const occupied = [];
+      bubbles.forEach((bubble) => {
+        const rect = bubble.getBoundingClientRect();
+        if (!rect.width) return;
+        let top = rect.top;
+        let bottom = rect.bottom;
+        let lift = 0;
+        let overlap;
+        while ((overlap = occupied.find((other) =>
+          rect.left < other.right + 8 && rect.right > other.left - 8 &&
+          top < other.bottom + 10 && bottom > other.top - 10))) {
+          const distance = Math.max(1, bottom - overlap.top + 10);
+          lift += distance;
+          top -= distance;
+          bottom -= distance;
+        }
+        bubble.style.setProperty("--speech-lift", `${lift}px`);
+        occupied.push({ left: rect.left, right: rect.right, top, bottom });
+      });
+    });
+    onLayoutChange();
+  }
+
+  new ResizeObserver(arrangeSpeechBubbles).observe(viewport);
+
+  // Background tabs can suspend timers; re-check the 24-hour cutoff when returning.
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refreshHouseMessages();
+  });
+  window.addEventListener("pageshow", refreshHouseMessages);
+
+  function houseElement(house, name, own, uid) {
+    const type = HOUSE_TYPES.find((item) => item.id === house.type);
+    const element = document.createElement(own ? "button" : "div");
+    element.className = own ? "placed-house own-house" : "placed-house resident-house";
+    element.dataset.ownerId = uid || "";
+    const trigger = own ? element : document.createElement("button");
+    trigger.type = "button";
+    if (own) {
+      const hasInterior = Boolean(type.interior);
+      trigger.disabled = mode === "move";
+      trigger.setAttribute("aria-label", `私の家、${type.name}、${houseLocation(house)}${hasInterior ? "、家に入る" : ""}`);
+      if (hasInterior) trigger.setAttribute("aria-haspopup", "dialog");
+      trigger.addEventListener("click", (event) => {
+        event.stopPropagation();
+        if (mode || event.target.closest(".house-speech")) return;
+        if (hasInterior) onOwnHouseSelect(house);
+        else message("この家の中はまだ準備中です。ダブルクリックか「移動」で場所を変えられます。");
+      });
+      if (!hasInterior) {
+        trigger.addEventListener("dblclick", (event) => {
+          if (!event.target.closest(".house-speech")) startMove(event);
+        });
+      }
+    } else {
+      trigger.className = "resident-house-trigger";
+      trigger.disabled = Boolean(mode);
+      trigger.setAttribute("aria-label", `${name}の家、プロフィールを見る`);
+      trigger.setAttribute("aria-haspopup", "dialog");
+      trigger.addEventListener("click", () => onResidentSelect(uid, house));
+      element.appendChild(trigger);
+      if (onGift) element.append(mapGiftButton({ id: uid, name, kind: "player" }, onGift));
+    }
+    appendHouseArt(trigger, house, name);
+    addSpeechBubble(element);
+    positionElement(element, house);
+    return element;
+  }
+
+  function appendHouseArt(container, house, name) {
+    const label = document.createElement("span");
+    label.className = "house-nameplate";
+    label.textContent = `${name}の家`;
+    const image = document.createElement("img");
+    image.src = `./images/${house.type}.png`;
+    image.alt = "";
+    image.draggable = false;
+    image.style.transform = house.flipped ? "scaleX(-1)" : "";
+    container.append(label, image);
+  }
+
+  document.querySelectorAll(".stratum-layer").forEach((layer, index) => {
+    const ground = document.createElement("div");
+    ground.className = "house-ground";
+    ground.dataset.houseLayerArea = String(index + 1);
+    ground.addEventListener("click", (event) => {
+      if (!mode || event.target.closest(".placed-house")) return;
+      const { x, y } = groundPosition(ground, event.clientX, event.clientY);
+      placeHouse(index + 1, x, y);
+    });
+    ground.addEventListener("keydown", (event) => {
+      if (!mode || event.target !== ground || !["Enter", " "].includes(event.key)) return;
+      event.preventDefault();
+      const view = viewport.getBoundingClientRect();
+      const { x, y } = groundPosition(ground, view.left + view.width / 2, view.top + view.height / 2);
+      placeHouse(index + 1, x, y);
+    });
+    layer.appendChild(ground);
+    grounds.push(ground);
+  });
+
+  function render() {
+    const house = houses[0];
+    if (mode === "move" && house) {
+      movePreview.replaceChildren();
+      appendHouseArt(movePreview, house, ownerName());
+    } else {
+      movePreview.remove();
+    }
+    wrapper.classList.toggle("is-placing-house", Boolean(mode));
+    grounds.forEach((ground, index) => {
+      ground.replaceChildren();
+      ground.tabIndex = mode ? 0 : -1;
+      ground.setAttribute("role", mode ? "button" : "group");
+      ground.setAttribute("aria-label", `第${index + 1}層${mode ? "に家を置く。クリックで位置を選ぶか、Enterで中央に置けます" : "の住人の家"}`);
+      residents.filter((resident) => resident.house.layer === index + 1).forEach((resident) => {
+        ground.appendChild(houseElement(resident.house, resident.name, false, resident.uid));
+      });
+      if (house?.layer === index + 1) ground.appendChild(houseElement(house, ownerName(), true, ownerId()));
+    });
+    arrangeSpeechBubbles();
+    ["house-move", "house-flip", "house-remove"].forEach((id) => {
+      byId(id).disabled = !house || Boolean(mode);
+    });
+    byId("house-add").disabled = Boolean(mode);
+    byId("house-add-label").textContent = house ? "家を着せ替える" : "家を選ぶ";
+    byId("house-cancel").hidden = !mode;
+    byId("house-retry").hidden = !hasSaveError;
+    const preview = byId("house-preview-image");
+    previewEnter.hidden = !house;
+    previewEnter.disabled = Boolean(mode) || !getHouseInterior(house);
+    byId("house-preview-empty").hidden = Boolean(house);
+    if (house) {
+      preview.src = `./images/${house.type}.png`;
+      preview.alt = HOUSE_TYPES.find((type) => type.id === house.type).name;
+      preview.style.transform = house.flipped ? "scaleX(-1)" : "";
+    } else {
+      preview.removeAttribute("src");
+      preview.alt = "";
+    }
+    byId("house-location-text").textContent = houseLocation(house);
+    byId("change-interior-btn").textContent = house ? "家のデザインを変更" : "家を選ぶ";
+    byId("house-save-note").hidden = canSave();
+  }
+
+  function save(text) {
+    const version = ++revision;
+    const result = onChange(houses.map((house) => ({ ...house })), saveQueue);
+    saveQueue = Promise.resolve(result).catch(() => { });
+    message(canSave() ? `${text} 保存中…` : `${text}（ゲスト：今回のプレイのみ）`);
+    Promise.resolve(result).then(() => {
+      if (version !== revision) return;
+      hasSaveError = false;
+      render();
+      message(canSave() ? `${text} 保存しました。` : `${text}（ゲスト：今回のプレイのみ）`);
+    }).catch(() => {
+      if (version !== revision) return;
+      hasSaveError = true;
+      render();
+      message("家を保存できませんでした。通信を確認して「保存を再試行」を押してね。");
+    });
+  }
+
+  function finishChange(text) {
+    mode = null;
+    pendingType = null;
+    render();
+    save(text);
+  }
+
+  function placeHouse(layer, x, y) {
+    if (mode === "move" && houses[0]) {
+      Object.assign(houses[0], { layer, x, y });
+      finishChange("家を移動しました。");
+    } else if (mode === "add" && pendingType && !houses.length) {
+      houses = [{ id: crypto.randomUUID(), type: pendingType, layer, x, y, flipped: false }];
+      finishChange("あなたの家を置きました。");
+    }
+  }
+
+  function openPicker() {
+    mode = null;
+    pendingType = null;
+    byId("house-picker-title").textContent = houses.length ? "家のデザインを変えよう" : "どの家にしよう？";
+    render();
+    picker.showModal();
+  }
+
+  HOUSE_TYPES.forEach((type) => {
+    const option = document.createElement("button");
+    option.type = "button";
+    option.className = "house-type-option";
+    option.dataset.houseType = type.id;
+    const image = document.createElement("img");
+    image.src = `./images/${type.id}.png`;
+    image.alt = "";
+    const name = document.createElement("strong");
+    name.textContent = type.name;
+    const description = document.createElement("span");
+    description.textContent = type.description;
+    option.append(image, name, description);
+    option.addEventListener("click", () => {
+      picker.close();
+      if (houses[0]) {
+        houses[0].type = type.id;
+        finishChange("家のデザインを変更しました。");
+      } else {
+        pendingType = type.id;
+        mode = "add";
+        render();
+        onPlacementStart();
+        message("マップの好きな場所をクリックして、家を置いてね。1〜3層から選べます。");
+        grounds.find((ground) => {
+          const rect = ground.getBoundingClientRect();
+          return rect.bottom > viewport.getBoundingClientRect().top && rect.top < viewport.getBoundingClientRect().bottom;
+        })?.focus({ preventScroll: true });
+      }
+    });
+    byId("house-picker-options").appendChild(option);
+  });
+
+  function cancel() {
+    mode = null;
+    pendingType = null;
+    render();
+    message("配置をキャンセルしました。");
+  }
+
+  function startMove(event) {
+    if (mode || !houses[0]) return;
+    mode = "move";
+    render();
+    onPlacementStart();
+    if (event.detail > 0) followMovePointer(event);
+    message("マウスを動かして、家を置きたい場所をクリックしてね。タッチならタップで移動できます。");
+    viewport.focus({ preventScroll: true });
+  }
+
+  ["house-add", "change-interior-btn"].forEach((id) => byId(id).addEventListener("click", openPicker));
+  previewEnter.addEventListener("click", () => onOwnHouseSelect(houses[0]));
+  byId("house-picker-close").addEventListener("click", () => picker.close());
+  picker.addEventListener("click", (event) => { if (event.target === picker) picker.close(); });
+  byId("house-move").addEventListener("click", (event) => {
+    startMove(event);
+    viewport.querySelector(".own-house")?.scrollIntoView({ block: "center", inline: "center", behavior: "auto" });
+  });
+  byId("house-flip").addEventListener("click", () => {
+    if (!houses[0]) return;
+    houses[0].flipped = !houses[0].flipped;
+    finishChange("家の向きを変えました。");
+  });
+  byId("house-remove").addEventListener("click", () => {
+    houses = [];
+    finishChange("家をしまいました。いつでも置き直せます。");
+  });
+  byId("house-cancel").addEventListener("click", cancel);
+  byId("house-retry").addEventListener("click", () => save("家を更新しました。"));
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape" && mode) cancel(); });
+  document.querySelectorAll("[data-house-layer]").forEach((button) => {
+    button.addEventListener("click", () => viewport.scrollTo({
+      top: grounds[Number(button.dataset.houseLayer) - 1].parentElement.offsetTop, behavior: "auto",
+    }));
+  });
+  render();
+
+  return {
+    render(value) { houses = normalizeSpaceHouses(value); render(); },
+    renderResidents(users, uid) {
+      residents = users.filter((user) => user.id !== uid).flatMap((user) => {
+        const [house] = normalizeSpaceHouses(user.spaceHouses);
+        return house ? [{ house, uid: user.id, name: String(user.nickname || "地底の住人") }] : [];
+      });
+      render();
+    },
+    renderMessages(posts) {
+      recentPosts = posts;
+      refreshHouseMessages();
+    },
+    reset() {
+      revision += 1;
+      houses = [];
+      residents = [];
+      recentPosts = [];
+      houseMessages = new Map();
+      clearTimeout(messageExpiryTimer);
+      messageExpiryTimer = null;
+      mode = null;
+      pendingType = null;
+      hasSaveError = false;
+      saveQueue = Promise.resolve();
+      picker.close();
+      render();
+      viewport.scrollTo({ left: 0, top: 0 });
+      message("「家を選ぶ」で、お気に入りの家をひとつ選んでね。");
+    },
+    cancel() { if (mode) cancel(); if (picker.open) picker.close(); },
+  };
+}
+
+const AVATAR_PRESETS = {
+  pink: { label: "ピンク", color: "#f2a6b8" },
+  green: { label: "グリーン", color: "#9ed18b" },
+  cream: { label: "クリーム", color: "#ecd9b5" },
+  purple: { label: "パープル", color: "#b89fd9" },
+  orange: { label: "オレンジ", color: "#f4ad7b" },
+  chippy: { label: "CHIPPY", color: "#9ed18b", src: "./images/green.png" },
+  simpy: { label: "SIMPY", color: "#f2a6b8", src: "./images/pink.png" },
+  nasupy: { label: "NASUPY", color: "#b89fd9", src: "./images/purple.png" },
+};
+const AVATAR_FILE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_AVATAR_FILE_SIZE = 10 * 1024 * 1024;
+const MAX_AVATAR_DATA_LENGTH = 64000;
+const AVATAR_IMAGE_DATA =
+  /^data:image\/(?:webp|png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/;
+
+function isAvatarImage(data) {
+  return (
+    typeof data === "string" &&
+    data.length <= MAX_AVATAR_DATA_LENGTH &&
+    AVATAR_IMAGE_DATA.test(data)
+  );
+}
+
+export function avatarPresetKey(avatarKey) {
+  return typeof avatarKey === "string" &&
+    Object.hasOwn(AVATAR_PRESETS, avatarKey)
+    ? avatarKey
+    : "pink";
+}
+
+function getAvatarSvg(color, size) {
+  return `
+    <svg viewBox="0 0 36 36" width="${size}" height="${size}" aria-hidden="true">
+      <circle cx="18" cy="18" r="18" fill="${color}" />
+    </svg>
+  `;
+}
+
+export function renderAvatar(container, { avatar, avatarImage }, size) {
+  const preset = AVATAR_PRESETS[avatarPresetKey(avatar)];
+  const uploaded = isAvatarImage(avatarImage);
+  const source = uploaded ? avatarImage : preset.src;
+  if (!source) {
+    container.innerHTML = getAvatarSvg(preset.color, size);
+    return;
+  }
+
+  if (container.firstElementChild?.getAttribute("src") === source) return;
+  const image = new Image(size, size);
+  image.className = "avatar-image";
+  if (!uploaded) image.classList.add("avatar-image-preset");
+  image.alt = "";
+  image.addEventListener(
+    "error",
+    () => {
+      if (container.firstElementChild === image) {
+        container.innerHTML = getAvatarSvg(preset.color, size);
+      }
+    },
+    { once: true },
+  );
+  image.src = source;
+  container.replaceChildren(image);
+}
+
+// 日本時間の日付が変わると、次に交流スペースを訪れた際にもう一度抽選する。
+const NPC_MAIL_CHANCE = 0.30;
+const NPC_GIFT_REACTIONS = {
+  deepy: '「ありがとう！　地上でもこんなふうに贈り物をするの？」と、DEEPYは身を乗り出した。',
+  chippy: "CHIPPYは手についた土をきれいに払ってから、両手でそっと受け取った。",
+  simpy: "包みがかさっと鳴ると、SIMPYは耳をすませた。もう一度そっと揺らして、うれしそうにうなずいた。",
+  nasupy: "NASUPYは大切そうに受け取ると、隣の小さな芽にもそっと見せた。",
+  hitopy: "HITOPYは包みを開けると、家の見取り図を広げて、飾る場所に小さな丸をつけた。",
+  zarpy: "ZARPYはザーフボードを脇に置いて両手で受け取ると、砂の上でぴょんと跳ねた。",
+  stappy: "STAPPYは贈り物を腕のブレスレットに並べ、色の組み合わせに目を輝かせた。",
+};
+
+const SPACE_ITEM_RESPAWN_MS = 2 * 60 * 1000;
+// 地層内での横・縦の割合。家やNPCと重なるときは次の候補を探す。
+const SPACE_ITEM_SPOTS = [
+  [0.34, 0.50], [0.45, 0.64], [0.56, 0.48], [0.67, 0.62],
+  [0.38, 0.70], [0.51, 0.56], [0.62, 0.70], [0.71, 0.42],
+  [0.28, 0.59], [0.52, 0.73], [0.60, 0.59], [0.46, 0.42],
+];
+// 増減するときは Firestore の spaceGifts のアイテム ID も更新する。
+const SPACE_COLLECTIBLES = [
+  { id: "crystal", name: "きらめく結晶", image: "./images/chippy-crystal.png", layer: 1 },
+  { id: "soil", name: "ふかふかの土", image: "./images/chippy-soil.png", layer: 1 },
+  { id: "leaf", name: "まきひげの葉", image: "./調合ゲーム素材/nasupy-item03.png", layer: 1 },
+  { id: "stump", name: "小さな切り株", image: "./調合ゲーム素材/nasupy-item04.png", layer: 1 },
+  { id: "flower", name: "地底の花", image: "./images/chippy-flower.png", layer: 2 },
+  { id: "mushroom", name: "むらさききのこ", image: "./調合ゲーム素材/nasupy-item01.png", layer: 2 },
+  { id: "bucket", name: "くすりのバケツ", image: "./調合ゲーム素材/nasupy-item02.png", layer: 2 },
+  { id: "bottle", name: "とろけるビン", image: "./調合ゲーム素材/nasupy-item05.png", layer: 2 },
+  { id: "fruit", name: "地底の果実", image: "./images/chippy-fruit.png", layer: 3 },
+  { id: "lamp", name: "小さなランプ", image: "./調合ゲーム素材/nasupy-item06.png", layer: 3 },
+  { id: "amber-ore", name: "琥珀色の鉱石", image: "./images/space-amber-ore.webp", layer: 3 },
+  { id: "star", name: "星のかけら", image: "./images/star-icon.png", layer: 3 },
+];
+const SPACE_ITEMS_BY_ID = new Map(SPACE_COLLECTIBLES.map((item) => [item.id, item]));
+
+function itemIds(value) {
+  return Array.isArray(value) ? value.filter((id) => typeof id === "string") : [];
+}
+
+function spaceInventory(data) {
+  return itemIds(Array.isArray(data.spaceInventory) ? data.spaceInventory : data.spaceItems);
+}
+
+function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceProgressChange) {
+  const dialog = view.querySelector("#space-item-box");
+  const open = view.querySelector("#space-item-box-open");
+  const title = view.querySelector("#space-item-box-title");
+  const list = view.querySelector("#space-item-box-list");
+  const empty = view.querySelector("#space-item-box-empty");
+  const status = view.querySelector("#space-item-status");
+  const giftRecipient = view.querySelector("#space-gift-recipient");
+  const giftStatus = view.querySelector("#space-gift-status");
+  const mailbox = view.querySelector("#space-mailbox");
+  const mailOpen = view.querySelector("#space-mailbox-open");
+  const mailList = view.querySelector("#space-mail-list");
+  const mailStatus = view.querySelector("#space-mail-status");
+  const unread = view.querySelector("#space-mail-unread");
+  const layers = [...viewport.querySelectorAll(".stratum-layer")];
+  const pending = new Map();
+  let inventoryWrites = Promise.resolve();
+  let giftTarget = null;
+  let sending = null;
+  let claiming = null;
+  let mail = [];
+  let mailMessage = "";
+  let unsubscribeMail = null;
+  let layoutFrame = 0;
+  let respawnTimer = 0;
+
+  function changeInventory(session, change) {
+    const job = inventoryWrites.then(async () => {
+      if (!isCurrentSession(session)) return null;
+      const fields = session.canSave
+        ? await runTransaction(db, async (transaction) => {
+          const profile = doc(db, "users", session.uid);
+          const snapshot = await transaction.get(profile);
+          if (!isCurrentSession(session)) return null;
+          const update = await change(snapshot.data() || {}, transaction);
+          if (update) transaction.set(profile, update, { merge: true });
+          return update;
+        })
+        : await change(getSession().data);
+      if (!fields || !isCurrentSession(session)) return null;
+      onSpaceProgressChange(fields);
+      return fields;
+    });
+    inventoryWrites = job.catch(() => { });
+    return job;
+  }
+
+  function itemImage(item) {
+    const image = document.createElement("img");
+    image.src = item.image;
+    image.alt = "";
+    image.draggable = false;
+    return image;
+  }
+
+  const mapItems = SPACE_COLLECTIBLES.map((item, index) => {
+    const button = document.createElement("button");
+    button.className = "space-map-item";
+    button.type = "button";
+    button.hidden = true;
+    button.setAttribute("aria-label", `${item.name}をひろう`);
+    button.title = `${item.name}をひろう`;
+    button.append(itemImage(item));
+    button.addEventListener("click", () => pickup(item, button));
+    layers[item.layer - 1].append(button);
+    const offset = index % 4;
+    const spots = [...SPACE_ITEM_SPOTS.slice(offset), ...SPACE_ITEM_SPOTS.slice(0, offset)];
+    return { item, button, spots };
+  });
+
+  function renderBox() {
+    const counts = new Map();
+    for (const id of spaceInventory(getSession().data)) {
+      if (SPACE_ITEMS_BY_ID.has(id)) counts.set(id, (counts.get(id) || 0) + 1);
+    }
+    const blocked = giftTarget?.kind === "player" && !getSession().canSave;
+    dialog.querySelector(".space-post-art").src = giftTarget ? "images/space-parcel.webp" : "images/space-chest.webp";
+    title.textContent = giftTarget ? "プレゼントを贈る" : "アイテムボックス";
+    giftRecipient.hidden = !giftTarget;
+    giftRecipient.textContent = giftTarget ? `${giftTarget.name}に贈るアイテムを選んでね。` : "";
+    empty.hidden = counts.size > 0;
+    empty.textContent = giftTarget ? "贈れるアイテムがありません。" : "アイテムボックスは空です。";
+    const rows = document.createDocumentFragment();
+    for (const [id, count] of counts) {
+      const item = SPACE_ITEMS_BY_ID.get(id);
+      const row = document.createElement("li");
+      const label = document.createElement("span");
+      label.textContent = count > 1 ? `${item.name} ×${count}` : item.name;
+      row.append(itemImage(item), label);
+      if (giftTarget) {
+        const button = document.createElement("button");
+        button.className = "space-item-action";
+        button.type = "button";
+        button.textContent = "贈る";
+        button.setAttribute("aria-label", `${item.name}を贈る`);
+        button.disabled = Boolean(sending) || blocked;
+        button.addEventListener("click", () => sendGift(item));
+        row.append(button);
+      }
+      rows.append(row);
+    }
+    list.replaceChildren(rows);
+  }
+
+  function updateLayout() {
+    if (layoutFrame) return;
+    layoutFrame = requestAnimationFrame(() => {
+      layoutFrame = 0;
+      clearTimeout(respawnTimer);
+      if (view.hidden || !viewport.clientWidth) return;
+      const respawns = getSession().data.spaceItemRespawns || {};
+      const now = Date.now();
+      let nextRespawn = Infinity;
+      const occupied = [...viewport.querySelectorAll(".placed-house, .house-speech, .space-npc-marker:not([hidden])")]
+        .map((node) => node.getBoundingClientRect())
+        .filter((rect) => rect.width && rect.height);
+      for (const { item, button, spots } of mapItems) {
+        const deadline = respawns[item.id];
+        const coolingDown = Number.isFinite(deadline) && deadline > now;
+        if (coolingDown) nextRespawn = Math.min(nextRespawn, deadline);
+        button.hidden = coolingDown || pending.has(item.id);
+        if (button.hidden) continue;
+        button.hidden = !spots.some(([x, y]) => {
+          button.style.left = `${x * 100}%`;
+          button.style.top = `${y * 100}%`;
+          const rect = button.getBoundingClientRect();
+          if (occupied.some((other) => overlaps(rect, other))) return false;
+          occupied.push(rect);
+          return true;
+        });
+      }
+      if (nextRespawn !== Infinity) {
+        respawnTimer = setTimeout(updateLayout, Math.min(nextRespawn - now, SPACE_ITEM_RESPAWN_MS));
+      }
+    });
+  }
+
+  function render() {
+    updateLayout();
+    if (dialog.open) renderBox();
+  }
+
+  async function pickup(item, button) {
+    const session = getSession();
+    if (!session.uid || !isCurrentSession(session) || button.hidden || pending.has(item.id)) return;
+    pending.set(item.id, session);
+    if (document.activeElement === button) open.focus({ preventScroll: true });
+    button.hidden = true;
+    try {
+      const result = await changeInventory(session, (data) => {
+        const respawns = data.spaceItemRespawns || {};
+        const now = Date.now();
+        const deadline = respawns[item.id];
+        if (Number.isFinite(deadline) && deadline > now) return { spaceItemRespawns: respawns };
+        return {
+          spaceItemRespawns: { ...respawns, [item.id]: now + SPACE_ITEM_RESPAWN_MS },
+          spaceInventory: [...spaceInventory(data), item.id],
+        };
+      });
+      if (result) {
+        status.textContent = result.spaceInventory
+          ? `${item.name}をひろいました！`
+          : "このアイテムはもうすぐまた見つかるよ。";
+      }
+    } catch (error) {
+      console.error("アイテムの保存エラー:", error);
+      if (isCurrentSession(session)) status.textContent = "保存できませんでした。もう一度ひろってね。";
+    } finally {
+      if (pending.get(item.id) === session) {
+        pending.delete(item.id);
+        render();
+      }
+    }
+  }
+
+  async function sendGift(item) {
+    const session = getSession();
+    const recipient = giftTarget;
+    if (sending || !recipient || !isCurrentSession(session) || recipient.id === session.uid) return;
+    if (recipient.kind === "player" && !session.canSave) return;
+    sending = session;
+    giftStatus.textContent = "プレゼントを贈っています…";
+    renderBox();
+    try {
+      const letter = recipient.kind === "player" ? doc(collection(db, "spaceGifts")) : null;
+      const result = await changeInventory(session, (data, transaction) => {
+        const inventory = spaceInventory(data);
+        // Keep the oldest copy in place so the stack stays in acquisition order.
+        const index = inventory.lastIndexOf(item.id);
+        if (index < 0) return null;
+        inventory.splice(index, 1);
+        if (letter) {
+          transaction.set(letter, {
+            senderId: session.uid,
+            senderName: data.nickname || "地底の住人",
+            recipientId: recipient.id,
+            itemId: item.id,
+            createdAt: serverTimestamp(),
+            claimedAt: null,
+          });
+        }
+        return letter
+          ? { spaceInventory: inventory, spaceGiftOperation: letter.id }
+          : { spaceInventory: inventory };
+      });
+      if (!isCurrentSession(session) || giftTarget !== recipient) return;
+      giftStatus.textContent = result
+        ? `${recipient.name}に${item.name}を贈りました！`
+        : "そのアイテムはもう持っていません。";
+      if (result) {
+        if (recipient.kind === "npc") {
+          giftStatus.textContent += " " + NPC_GIFT_REACTIONS[recipient.id];
+        }
+        giftTarget = null;
+      }
+    } catch (error) {
+      console.error("プレゼントの送信エラー:", error);
+      if (isCurrentSession(session) && giftTarget === recipient) {
+        giftStatus.textContent = "プレゼントを贈れませんでした。もう一度試してね。";
+      }
+    } finally {
+      if (sending === session) {
+        sending = null;
+        if (dialog.open) renderBox();
+      }
+    }
+  }
+
+  function renderMail() {
+    const unclaimed = mail.some((letter) => !letter.claimedAt);
+    unread.hidden = !unclaimed;
+    if (!mailbox.open) return;
+    mailStatus.textContent = mailMessage || (mail.length ? "" : "届いたプレゼントはまだありません。");
+    mailList.hidden = mail.length === 0;
+    mailList.replaceChildren(...mail.map((letter) => {
+      const item = SPACE_ITEMS_BY_ID.get(letter.itemId);
+      const row = document.createElement("li");
+      const label = document.createElement("span");
+      const sender = document.createElement("small");
+      sender.textContent = `${letter.senderKind === "npc" ? "地底人・" : ""}${letter.senderName || "地底の住人"}から`;
+      label.append(sender, item.name);
+      row.append(itemImage(item), label);
+      if (letter.claimedAt) {
+        const claimed = document.createElement("span");
+        claimed.className = "space-mail-claimed";
+        claimed.textContent = "受取済み";
+        row.append(claimed);
+      } else {
+        const button = document.createElement("button");
+        button.className = "space-item-action";
+        button.type = "button";
+        button.textContent = "受け取る";
+        button.disabled = Boolean(claiming);
+        button.addEventListener("click", () => claimGift(letter, item));
+        row.append(button);
+      }
+      return row;
+    }));
+  }
+
+  async function checkNpcDelivery(session) {
+    const day = Math.floor((Date.now() + 9 * 3600000) / 86400000);
+    if (session.data.spaceNpcMailDay >= day) return;
+    const delivers = Math.random() < NPC_MAIL_CHANCE;
+    const npc = CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)];
+    const item = SPACE_COLLECTIBLES[Math.floor(Math.random() * SPACE_COLLECTIBLES.length)];
+    try {
+      await changeInventory(session, (profile, transaction) => {
+        if (profile.spaceNpcMailDay >= day) return null;
+        if (delivers) {
+          const letter = doc(db, "spaceGifts", `npc:${session.uid}:${day}`);
+          transaction.set(letter, {
+            senderKind: "npc", senderId: npc.id, senderName: npc.name,
+            recipientId: session.uid, itemId: item.id,
+            createdAt: serverTimestamp(), claimedAt: null,
+          });
+        }
+        return { spaceNpcMailDay: day };
+      });
+    } catch (error) {
+      console.error("地底人のプレゼント配達エラー:", error);
+    }
+  }
+
+  function startMail() {
+    if (unsubscribeMail) return;
+    const session = getSession();
+    if (!session.canSave || !isCurrentSession(session)) {
+      mailMessage = "メールボックスを使うには登録してログインしてね。";
+      renderMail();
+      return;
+    }
+    void checkNpcDelivery(session);
+    mailMessage = "読み込み中…";
+    unsubscribeMail = onSnapshot(
+      query(collection(db, "spaceGifts"), where("recipientId", "==", session.uid)),
+      (snapshot) => {
+        if (!isCurrentSession(session)) return;
+        mail = [];
+        snapshot.forEach((entry) => {
+          const letter = entry.data();
+          if (SPACE_ITEMS_BY_ID.has(letter.itemId)) {
+            mail.push({ ...letter, id: entry.id });
+          }
+        });
+        mail.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+        if (mailMessage === "読み込み中…") mailMessage = "";
+        renderMail();
+      },
+      (error) => {
+        if (!isCurrentSession(session)) return;
+        console.error("メールボックスの読み込みエラー:", error);
+        mailMessage = "メールボックスを読み込めませんでした。";
+        renderMail();
+      },
+    );
+    renderMail();
+  }
+
+  async function claimGift(letter, item) {
+    const session = getSession();
+    if (claiming || !session.canSave || !isCurrentSession(session) || letter.claimedAt) return;
+    claiming = session;
+    mailMessage = "受け取り中…";
+    renderMail();
+    try {
+      const result = await changeInventory(session, async (data, transaction) => {
+        const reference = doc(db, "spaceGifts", letter.id);
+        const current = (await transaction.get(reference)).data();
+        if (!isCurrentSession(session) || !current || current.recipientId !== session.uid ||
+          current.claimedAt || current.itemId !== item.id) return null;
+        transaction.update(reference, { claimedAt: serverTimestamp() });
+        return { spaceInventory: [...spaceInventory(data), item.id], spaceGiftOperation: letter.id };
+      });
+      if (!isCurrentSession(session)) return;
+      if (result) mail = mail.map((entry) => entry.id === letter.id ? { ...entry, claimedAt: true } : entry);
+      mailMessage = result ? `${item.name}を受け取りました！` : "このプレゼントは受け取り済みです。";
+      render();
+    } catch (error) {
+      console.error("プレゼントの受け取りエラー:", error);
+      if (isCurrentSession(session)) mailMessage = "受け取れませんでした。もう一度試してね。";
+    } finally {
+      if (claiming === session) {
+        claiming = null;
+        renderMail();
+      }
+    }
+  }
+
+  function openBox(recipient = null) {
+    if (dialog.open) return;
+    giftTarget = recipient;
+    giftStatus.textContent = recipient?.kind === "player" && !getSession().canSave
+      ? "ほかのプレイヤーに贈るには登録してログインしてね。"
+      : "";
+    renderBox();
+    dialog.showModal();
+  }
+
+  open.addEventListener("click", () => openBox());
+  mailOpen.addEventListener("click", () => {
+    if (mailbox.open) return;
+    mailbox.showModal();
+    startMail();
+    renderMail();
+  });
+
+  function close() {
+    cancelAnimationFrame(layoutFrame);
+    layoutFrame = 0;
+    clearTimeout(respawnTimer);
+    dialog.close();
+    mailbox.close();
+    status.textContent = "";
+    unsubscribeMail?.();
+    unsubscribeMail = null;
+    mail = [];
+    mailMessage = "";
+    unread.hidden = true;
+  }
+
+  return {
+    render, updateLayout, close, startMail,
+    openGift: openBox,
+    awardPhotoItem() {
+      const item = SPACE_COLLECTIBLES[Math.floor(Math.random() * SPACE_COLLECTIBLES.length)];
+      const saved = changeInventory(getSession(), (data) => ({
+        spaceInventory: [...spaceInventory(data), item.id],
+      })).then((fields) => {
+        if (fields && dialog.open) renderBox();
+        return Boolean(fields);
+      });
+      return { item, saved };
+    },
+    reset() {
+      close();
+      pending.clear();
+      inventoryWrites = Promise.resolve();
+      sending = null;
+      claiming = null;
+      giftTarget = null;
+      mapItems.forEach(({ button }) => { button.hidden = true; });
+    },
+  };
+}
+
+// 交流スペースの画面とリアルタイム購読
+export function createSpaceView({
+  view,
+  getSession,
+  isUserOnline,
+  onSpaceProgressChange,
+  onProfileChange,
+  onFriendshipChange,
+}) {
+  const homeScreen = view.closest("#home-screen");
+  let latestUsersDocs = [];
+  let residentProfileOwnerId = null;
+  let mapNeedsInitialFocus = true;
+  let unsubscribeBoard = null;
+  let unsubscribeHouseMessages = null;
+
+  function isCurrentSession({ uid, version }) {
+    const current = getSession();
+    return uid === current.uid && version === current.version && current.user?.uid === uid;
+  }
+
+  // ② プロフィール
+  const profileAvatarDisplay = document.getElementById("profile-avatar-display");
+  const profileNickname = document.getElementById("profile-nickname");
+  const profileBio = document.getElementById("profile-bio");
+  const profileTags = document.getElementById("profile-tags");
+  const toggleProfileEditBtn = document.getElementById("toggle-profile-edit");
+  const profileEditForm = document.getElementById("profile-edit-form");
+  const profileEditFields = document.getElementById("profile-edit-fields");
+  const profileAvatarInput = document.getElementById("profile-avatar-input");
+  const profileAvatarPreview = document.getElementById("profile-avatar-preview");
+  const profileAvatarPresets = document.getElementById("profile-avatar-presets");
+  const profileAvatarModeButtons = profileEditForm.querySelectorAll(
+    ".profile-avatar-actions button",
+  );
+  const profileNicknameInput = document.getElementById("profile-nickname-input");
+  const profileBioInput = document.getElementById("profile-bio-input");
+  const profileTagsInput = document.getElementById("profile-tags-input");
+  const profileSaveBtn = document.getElementById("profile-save");
+  const cancelProfileEditBtn = document.getElementById("cancel-profile-edit");
+  const profileEditStatus = document.getElementById("profile-edit-status");
+  const residentProfileDialog = document.getElementById(
+    "resident-profile-dialog",
+  );
+  const residentProfileAvatar = document.getElementById(
+    "resident-profile-avatar",
+  );
+  const residentProfileName = document.getElementById("resident-profile-name");
+  const residentProfileHouse = document.getElementById("resident-profile-house");
+  const residentProfileStatus = document.getElementById(
+    "resident-profile-status",
+  );
+  const residentProfileBody = document.getElementById("resident-profile-body");
+  const residentProfileIntro = document.getElementById("resident-profile-intro");
+  const residentProfileBio = document.getElementById("resident-profile-bio");
+  const residentProfileTags = document.getElementById("resident-profile-tags");
+  const residentProfileVisit = document.getElementById("resident-profile-visit");
+  const houseInterior = document.getElementById("house-interior");
+  const houseInteriorArt = document.getElementById("house-interior-art");
+  const houseInteriorTitle = document.getElementById("house-interior-title");
+  const houseInteriorLight = document.getElementById("house-interior-light");
+
+  // ③ 掲示板
+  const boardPostForm = document.getElementById("board-post-form");
+  const boardMessageInput = document.getElementById("board-message-input");
+  const boardEmotionField = document.getElementById("board-emotion");
+  const boardEmotionOptions = boardEmotionField.querySelector(".board-emotion-options");
+  const boardEmotionError = document.getElementById("board-emotion-error");
+  const boardList = document.getElementById("board-list");
+  const toggleBoardMoreBtn = document.getElementById("toggle-board-more");
+
+  function renderProfile(currentUserData) {
+    // ① 私の家カード
+    spaceHousing.render(currentUserData.spaceHouses);
+    spaceItems.render();
+
+    // ② プロフィールカード
+    if (profileAvatarDisplay) {
+      renderAvatar(profileAvatarDisplay, currentUserData, 52);
+    }
+    if (profileNickname) {
+      profileNickname.textContent = currentUserData.nickname || "ゲスト";
+    }
+    if (profileBio) {
+      profileBio.textContent =
+        currentUserData.bio ||
+        "地底でのんびり暮らしてます。よろしくお願いします！";
+    }
+
+    if (profileTags) {
+      const tags = Array.isArray(currentUserData.tags)
+        ? currentUserData.tags
+        : ["デザイン", "カフェ巡り", "音楽"];
+      renderProfileTags(profileTags, tags);
+    }
+    renderBoardAvatars();
+  }
+
+  function renderProfileTags(container, tags) {
+    container.replaceChildren();
+    tags.forEach((tagText) => {
+      const cleanTag = String(tagText).replace(/^#/, "").trim();
+      if (!cleanTag) return;
+      const span = document.createElement("span");
+      span.className = "tag";
+      span.textContent = `#${cleanTag}`;
+      container.appendChild(span);
+    });
+  }
+
+  function openResidentProfile(uid, house) {
+    const resident = latestUsersDocs.find((user) => user.id === uid);
+    if (!resident || residentProfileDialog.open) return;
+    residentProfileOwnerId = uid;
+    renderAvatar(residentProfileAvatar, resident, 36);
+    residentProfileName.textContent = resident.nickname || "地底の住人";
+    renderResidentHouse(house);
+    renderResidentStatus(isUserOnline(resident, Date.now()));
+    const bio = typeof resident.bio === "string" ? resident.bio.trim() : "";
+    residentProfileBio.textContent = bio;
+    residentProfileIntro.hidden = !bio;
+    renderProfileTags(
+      residentProfileTags,
+      Array.isArray(resident.tags)
+        ? resident.tags.filter((tag) => typeof tag === "string")
+        : [],
+    );
+    residentProfileBody.hidden = !bio && !residentProfileTags.childElementCount;
+    residentProfileDialog.showModal();
+  }
+
+  function renderResidentHouse(house) {
+    residentProfileHouse.hidden = !house;
+    if (house) {
+      residentProfileDialog.dataset.layer = house.layer;
+      residentProfileHouse.src = `./images/${house.type}.png`;
+      residentProfileHouse.classList.toggle("is-flipped", house.flipped);
+    } else {
+      delete residentProfileDialog.dataset.layer;
+    }
+    const visitWasFocused = residentProfileVisit.contains(document.activeElement);
+    residentProfileVisit.hidden = !getHouseInterior(house);
+    if (residentProfileVisit.hidden && visitWasFocused) {
+      residentProfileDialog.querySelector(".resident-profile-close").focus();
+    }
+  }
+
+  residentProfileVisit.addEventListener("click", () => {
+    const resident = latestUsersDocs.find((user) => user.id === residentProfileOwnerId);
+    const [house] = normalizeSpaceHouses(resident?.spaceHouses);
+    openHouseInterior(house, `${residentProfileName.textContent}の家`);
+  });
+
+  function setHouseLightLit(lit) {
+    houseInterior.classList.toggle("is-dark", !lit);
+    houseInteriorLight.setAttribute("aria-pressed", String(lit));
+    const label = houseInteriorLight.getAttribute("aria-label");
+    houseInteriorLight.title = `${label}を${lit ? "消す" : "つける"}`;
+  }
+
+  function openHouseInterior(house, title) {
+    const interior = getHouseInterior(house);
+    if (!interior || houseInterior.open) return;
+    if (houseInterior.dataset.interiorType !== house.type) {
+      const litImage = new Image();
+      litImage.alt = interior.description;
+      litImage.src = interior.lit;
+      const darkImage = new Image();
+      darkImage.alt = "";
+      darkImage.className = "house-interior-dark";
+      darkImage.src = interior.dark;
+      houseInteriorArt.replaceChildren(litImage, darkImage);
+      houseInterior.dataset.interiorType = house.type;
+    }
+    houseInteriorTitle.textContent = title;
+    houseInteriorLight.setAttribute("aria-label", interior.lightLabel);
+    setHouseLightLit(true);
+    houseInterior.showModal();
+  }
+
+  houseInteriorLight.addEventListener("click", () => {
+    setHouseLightLit(houseInteriorLight.getAttribute("aria-pressed") !== "true");
+  });
+
+  houseInterior.addEventListener("close", () => {
+    if (houseInterior.open || view.hidden || homeScreen.hidden) return;
+    if (residentProfileDialog.open) {
+      if (!residentProfileDialog.contains(document.activeElement)) {
+        residentProfileDialog.querySelector(".resident-profile-close").focus();
+      }
+    } else if (
+      document.activeElement === document.body ||
+      houseInterior.contains(document.activeElement)
+    ) {
+      // Presence updates can replace the house button while its interior is open.
+      const trigger = spaceMapViewport.querySelector(".own-house");
+      (trigger || spaceMapViewport).focus({ preventScroll: true });
+    }
+  });
+
+  residentProfileDialog.addEventListener("click", (event) => {
+    if (event.target !== residentProfileDialog) return;
+    const { left, top, right, bottom } =
+      residentProfileDialog.getBoundingClientRect();
+    if (
+      event.clientX < left ||
+      event.clientX >= right ||
+      event.clientY < top ||
+      event.clientY >= bottom
+    ) {
+      residentProfileDialog.close();
+    }
+  });
+
+  residentProfileDialog.addEventListener("close", () => {
+    if (residentProfileDialog.open) return;
+    const uid = residentProfileOwnerId;
+    residentProfileOwnerId = null;
+    // The users listener can replace the house button while the dialog is open.
+    if (!uid || view.hidden || homeScreen.hidden) return;
+    const focused = document.activeElement;
+    if (focused !== document.body && !residentProfileDialog.contains(focused))
+      return;
+    const trigger = spaceMapViewport.querySelector(
+      `.resident-house[data-owner-id="${CSS.escape(uid)}"] .resident-house-trigger`,
+    );
+    (trigger || spaceMapViewport).focus({ preventScroll: true });
+  });
+
+  function renderResidentStatus(online) {
+    const label = online ? "オンライン" : "オフライン";
+    if (residentProfileStatus.textContent === label) return;
+    residentProfileStatus.classList.toggle("is-online", online);
+    residentProfileStatus.textContent = label;
+  }
+
+  // ② プロフィール：編集＆Firebase保存
+  let avatarSelection = 0;
+  let pendingAvatarFields = null;
+
+  function showProfileAvatarPanel(panelId) {
+    if (
+      panelId === profileAvatarPresets.id &&
+      !profileAvatarPresets.childElementCount
+    ) {
+      buildProfileAvatarPresets();
+    }
+    profileAvatarModeButtons.forEach((button) => {
+      const panel = document.getElementById(button.getAttribute("aria-controls"));
+      const expanded = panel.id === panelId;
+      panel.hidden = !expanded;
+      button.setAttribute("aria-expanded", String(expanded));
+    });
+  }
+
+  function renderProfileAvatarPreview() {
+    const profile = { ...getSession().data, ...pendingAvatarFields };
+    renderAvatar(profileAvatarPreview, profile, 52);
+    const selected = isAvatarImage(profile.avatarImage)
+      ? null
+      : avatarPresetKey(profile.avatar);
+    profileAvatarPresets.querySelectorAll("button").forEach((button) => {
+      button.setAttribute("aria-pressed", String(button.value === selected));
+    });
+  }
+
+  profileAvatarModeButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      const expanded = button.getAttribute("aria-expanded") === "true";
+      showProfileAvatarPanel(
+        expanded ? null : button.getAttribute("aria-controls"),
+      );
+    });
+  });
+
+  function buildProfileAvatarPresets() {
+    for (const [avatar, preset] of Object.entries(AVATAR_PRESETS)) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.value = avatar;
+      button.className = "profile-avatar-option";
+      button.title = preset.label;
+      button.setAttribute("aria-label", preset.label);
+      renderAvatar(button, { avatar }, 32);
+      button.addEventListener("click", () => {
+        avatarSelection += 1;
+        pendingAvatarFields = { avatar, avatarImage: null };
+        profileAvatarInput.value = "";
+        profileSaveBtn.disabled = false;
+        profileEditStatus.textContent = "";
+        renderProfileAvatarPreview();
+      });
+      profileAvatarPresets.append(button);
+    }
+    renderProfileAvatarPreview();
+  }
+
+  async function prepareAvatarImage(file) {
+    const source = URL.createObjectURL(file);
+    try {
+      const image = new Image();
+      image.src = source;
+      await image.decode();
+
+      const canvas = document.createElement("canvas");
+      const size = 192;
+      const crop = Math.min(image.naturalWidth, image.naturalHeight);
+      canvas.width = size;
+      canvas.height = size;
+      canvas
+        .getContext("2d")
+        .drawImage(
+          image,
+          (image.naturalWidth - crop) / 2,
+          (image.naturalHeight - crop) / 2,
+          crop,
+          crop,
+          0,
+          0,
+          size,
+          size,
+        );
+      const data = canvas.toDataURL("image/webp", 0.82);
+      if (isAvatarImage(data)) return data;
+
+      const jpeg = canvas.toDataURL("image/jpeg", 0.85);
+      if (isAvatarImage(jpeg)) return jpeg;
+      throw new Error("アイコン画像を作成できませんでした。");
+    } finally {
+      URL.revokeObjectURL(source);
+    }
+  }
+
+  function openProfileEditForm() {
+    const { data: currentUserData } = getSession();
+    renderProfileAvatarPreview();
+    profileNicknameInput.value = currentUserData.nickname || "";
+    profileBioInput.value = currentUserData.bio || "";
+    const tagsList = Array.isArray(currentUserData.tags)
+      ? currentUserData.tags
+      : [];
+    profileTagsInput.value = tagsList.join(", ");
+    profileEditForm.hidden = false;
+    toggleProfileEditBtn.setAttribute("aria-expanded", "true");
+  }
+
+  function closeProfileEditForm() {
+    avatarSelection += 1;
+    pendingAvatarFields = null;
+    profileEditForm.hidden = true;
+    profileEditForm.reset();
+    showProfileAvatarPanel(null);
+    profileAvatarPreview.replaceChildren();
+    profileEditStatus.textContent = "";
+    profileEditFields.disabled = false;
+    profileSaveBtn.disabled = false;
+    toggleProfileEditBtn.disabled = false;
+    toggleProfileEditBtn.setAttribute("aria-expanded", "false");
+  }
+
+  toggleProfileEditBtn.addEventListener("click", () => {
+    if (profileEditForm.hidden) {
+      openProfileEditForm();
+    } else {
+      closeProfileEditForm();
+    }
+  });
+
+  cancelProfileEditBtn.addEventListener("click", () => {
+    closeProfileEditForm();
+    toggleProfileEditBtn.focus();
+  });
+
+  profileAvatarInput.addEventListener("change", async () => {
+    const selection = ++avatarSelection;
+    const file = profileAvatarInput.files[0];
+    profileEditStatus.textContent = "";
+    profileSaveBtn.disabled = false;
+    if (!file) return;
+
+    if (file.type && !AVATAR_FILE_TYPES.includes(file.type)) {
+      profileAvatarInput.value = "";
+      profileEditStatus.textContent = "JPEG・PNG・WebP の画像を選んでね。";
+      return;
+    }
+    if (file.size > MAX_AVATAR_FILE_SIZE) {
+      profileAvatarInput.value = "";
+      profileEditStatus.textContent = "10 MB 以下の画像を選んでね。";
+      return;
+    }
+
+    profileSaveBtn.disabled = true;
+    profileEditStatus.textContent = "画像を読み込んでいます…";
+    try {
+      const avatarImage = await prepareAvatarImage(file);
+      if (selection !== avatarSelection) return;
+      pendingAvatarFields = { avatarImage };
+      renderProfileAvatarPreview();
+      profileEditStatus.textContent = "";
+    } catch {
+      if (selection !== avatarSelection) return;
+      profileAvatarInput.value = "";
+      profileEditStatus.textContent =
+        "画像を読み込めませんでした。別の画像を選んでね。";
+    } finally {
+      if (selection === avatarSelection) profileSaveBtn.disabled = false;
+    }
+  });
+
+  profileEditForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (
+      profileEditForm.hidden ||
+      profileEditFields.disabled ||
+      profileSaveBtn.disabled
+    )
+      return;
+    const newNickname = profileNicknameInput.value.trim();
+    const newBio = profileBioInput.value.trim();
+    const newTags = profileTagsInput.value
+      .split(/[,、\s]+/)
+      .map((t) => t.replace(/^#/, "").trim())
+      .filter(Boolean)
+      .slice(0, 3);
+
+    if (!newNickname) return;
+
+    const updatedFields = {
+      ...pendingAvatarFields,
+      nickname: newNickname,
+      bio: newBio || "地底でのんびり暮らしてます。よろしくお願いします！",
+      tags: newTags.length > 0 ? newTags : ["地底生活"],
+    };
+
+    const session = getSession();
+    if (!session.canSave) {
+      onProfileChange(updatedFields);
+      closeProfileEditForm();
+      toggleProfileEditBtn.focus();
+      return;
+    }
+
+    if (!isCurrentSession(session)) return;
+    profileEditFields.disabled = true;
+    toggleProfileEditBtn.disabled = true;
+    profileEditStatus.textContent = "プロフィールを保存しています…";
+
+    try {
+      await setDoc(doc(db, "users", session.uid), updatedFields, { merge: true });
+    } catch (error) {
+      console.error("プロフィール保存エラー:", error);
+      if (isCurrentSession(session)) {
+        profileEditFields.disabled = false;
+        toggleProfileEditBtn.disabled = false;
+        profileEditStatus.textContent =
+          "プロフィールを保存できませんでした。もう一度試してね。";
+      }
+      return;
+    }
+
+    if (!isCurrentSession(session)) return;
+    onProfileChange(updatedFields);
+    closeProfileEditForm();
+    toggleProfileEditBtn.focus();
+  });
+
+  // 掲示板のリアルタイム購読開始
+  function startHouseMessagesListener() {
+    if (unsubscribeHouseMessages) return;
+    // Keep this separate from the board's 20-post preview so every resident is covered.
+    const recentPostsQuery = query(
+      collection(db, "posts"),
+      where("createdAt", ">=", new Date(Date.now() - HOUSE_MESSAGE_LIFETIME_MS)),
+      orderBy("createdAt", "desc"),
+    );
+    unsubscribeHouseMessages = onSnapshot(
+      recentPostsQuery,
+      (snapshot) => {
+        const posts = [];
+        snapshot.forEach((docSnap) => {
+          posts.push(docSnap.data({ serverTimestamps: "estimate" }));
+        });
+        spaceHousing.renderMessages(posts);
+      },
+      (error) => {
+        console.warn("家のひとことの取得に失敗:", error);
+        spaceHousing.renderMessages([]);
+      },
+    );
+  }
+
+  function startBoardListener() {
+    startHouseMessagesListener();
+    if (unsubscribeBoard) return;
+
+    const board = createSpaceBoard(boardList, (id) => deleteDoc(doc(db, "posts", id)));
+
+    const postsQuery = query(
+      collection(db, "posts"),
+      orderBy("createdAt", "desc"),
+      limit(20),
+    );
+
+    unsubscribeBoard = onSnapshot(
+      postsQuery,
+      (snapshot) => {
+        const posts = [];
+        snapshot.forEach((docSnap) => posts.push({ ...docSnap.data(), id: docSnap.id }));
+        board.renderPlayers(posts, getSession().uid);
+        renderBoardAvatars();
+      },
+      (error) => {
+        console.error("掲示板の取得エラー:", error);
+        board.showLoadError();
+      },
+    );
+  }
+
+  function renderBoardAvatars() {
+    const { uid: ownerId, data } = getSession();
+    const residents = new Map(latestUsersDocs.map((user) => [user.id, user]));
+    boardList.querySelectorAll(".board-avatar[data-uid]").forEach((container) => {
+      const uid = container.dataset.uid;
+      const profile =
+        uid === ownerId ? data : residents.get(uid);
+      renderAvatar(
+        container,
+        {
+          avatar: profile?.avatar ?? container.dataset.avatar,
+          avatarImage: profile?.avatarImage,
+        },
+        30,
+      );
+    });
+  }
+
+  // ③ 掲示板：新規投稿＆もっと見る切り替え
+  SPACE_EMOTIONS.forEach((emotion) => {
+    const label = document.createElement("label");
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = "emotion";
+    radio.value = emotion.id;
+    radio.setAttribute("aria-label", emotion.label);
+    const icon = renderSpaceEmotion(emotion);
+    icon.setAttribute("aria-hidden", "true");
+    label.append(radio, icon);
+    boardEmotionOptions.append(label);
+  });
+
+  boardEmotionField.addEventListener("change", () => {
+    boardEmotionError.textContent = "";
+  });
+
+  boardPostForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const text = boardMessageInput.value.trim();
+    const submitBtn = boardPostForm.querySelector('button[type="submit"]');
+    if (!text || submitBtn.disabled) return;
+    const emotion = getSpaceEmotion(new FormData(boardPostForm).get("emotion"));
+    if (!emotion) {
+      boardEmotionError.textContent = "今の気持ちをひとつ選んでね。";
+      boardEmotionField.querySelector("input").focus();
+      return;
+    }
+
+    const { uid, version, data } = getSession();
+    submitBtn.disabled = true;
+    boardMessageInput.disabled = true;
+    boardEmotionField.disabled = true;
+
+    try {
+      const npcReplyId = chooseNpcBoardReply(emotion.id);
+      await addDoc(collection(db, "posts"), {
+        uid: uid || "guest",
+        nickname: data.nickname || "ゲスト",
+        avatar: avatarPresetKey(data.avatar),
+        text: text,
+        emotion: emotion.id,
+        ...(npcReplyId ? { npcReplyId } : {}),
+        createdAt: serverTimestamp(),
+      });
+      if (version === getSession().version) boardPostForm.reset();
+    } catch (error) {
+      console.error("掲示板投稿エラー:", error);
+      if (version === getSession().version) alert("投稿に失敗しました。もう一度試してね。");
+    } finally {
+      submitBtn.disabled = false;
+      boardMessageInput.disabled = false;
+      boardEmotionField.disabled = false;
+    }
+  });
+
+  toggleBoardMoreBtn.addEventListener("click", () => {
+    const isExpanded = boardList.classList.toggle("expanded");
+    toggleBoardMoreBtn.setAttribute("aria-expanded", String(isExpanded));
+    toggleBoardMoreBtn.querySelector(".board-more-label").textContent =
+      isExpanded ? "閉じる" : "もっと見る";
+  });
+
+  // =========================================
+  // ④ 交流スペース：固定サイズのワールドを、カメラで上下左右に探索する。
+  // =========================================
+  const spaceMapViewport = document.getElementById("space-map-viewport");
+  const currentLayerIndicator = document.getElementById(
+    "current-layer-indicator",
+  );
+  const spaceMinimapToggle = document.getElementById("space-minimap-toggle");
+  const spaceMinimapPanel = document.getElementById("space-minimap-panel");
+  const spaceMinimapSurface = document.getElementById("space-minimap-surface");
+  const spaceMinimapWindow = document.getElementById("space-minimap-window");
+
+  function setMinimapExpanded(expanded) {
+    if (!expanded && spaceMinimapPanel.contains(document.activeElement)) {
+      spaceMinimapToggle.focus({ preventScroll: true });
+    }
+    spaceMinimapToggle.setAttribute("aria-expanded", String(expanded));
+    spaceMinimapPanel.inert = !expanded;
+  }
+
+  spaceMinimapToggle.addEventListener("click", () => {
+    setMinimapExpanded(spaceMinimapPanel.inert);
+  });
+  spaceMinimapToggle.parentElement.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || spaceMinimapPanel.inert) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setMinimapExpanded(false);
+  });
+
+  function focusMapOnHome() {
+    const house = spaceMapViewport.querySelector(".own-house");
+    if (!house) {
+      spaceMapViewport.scrollTo({
+        left: (spaceMapViewport.scrollWidth - spaceMapViewport.clientWidth) / 2,
+        top: 0,
+      });
+      return;
+    }
+    const viewportRect = spaceMapViewport.getBoundingClientRect();
+    const houseRect = house.getBoundingClientRect();
+    spaceMapViewport.scrollTo({
+      left:
+        spaceMapViewport.scrollLeft +
+        houseRect.left -
+        viewportRect.left +
+        houseRect.width / 2 -
+        spaceMapViewport.clientWidth * 0.42,
+      top:
+        spaceMapViewport.scrollTop +
+        houseRect.top -
+        viewportRect.top +
+        houseRect.height / 2 -
+        spaceMapViewport.clientHeight * 0.55,
+      behavior: "auto",
+    });
+  }
+
+  function updateMapScrollbar() {
+    if (!spaceMapViewport || !currentLayerIndicator) return;
+
+    const viewportHeight = spaceMapViewport.clientHeight;
+    const scrollHeight = spaceMapViewport.scrollHeight;
+    const scrollTop = spaceMapViewport.scrollTop;
+    const maxScroll = Math.max(1, scrollHeight - viewportHeight);
+
+    // 現在表示中の地層と深度を計算してバッジに表示
+    const centerPos = scrollTop + viewportHeight * 0.45;
+    const depthMeters = Math.min(
+      300,
+      Math.max(0, Math.round((scrollTop / maxScroll) * 300)),
+    );
+    let layerText = "第1層（上層）";
+    if (centerPos >= (scrollHeight * 2) / 3) {
+      layerText = "第3層（深層）";
+    } else if (centerPos >= scrollHeight / 3) {
+      layerText = "第2層（中層）";
+    }
+    currentLayerIndicator.textContent = `${layerText}｜地下 -${depthMeters}m`;
+    if (spaceMapViewport.scrollWidth && scrollHeight) {
+      spaceMinimapWindow.style.width = `${(spaceMapViewport.clientWidth / spaceMapViewport.scrollWidth) * 100}%`;
+      spaceMinimapWindow.style.height = `${(viewportHeight / scrollHeight) * 100}%`;
+      spaceMinimapWindow.style.left = `${(spaceMapViewport.scrollLeft / spaceMapViewport.scrollWidth) * 100}%`;
+      spaceMinimapWindow.style.top = `${(scrollTop / scrollHeight) * 100}%`;
+    }
+  }
+
+  document
+    .getElementById("space-go-home")
+    .addEventListener("click", focusMapOnHome);
+  spaceMinimapSurface.addEventListener("click", (event) => {
+    const rect = spaceMinimapSurface.getBoundingClientRect();
+    spaceMapViewport.scrollTo({
+      left:
+        ((event.clientX - rect.left) / rect.width) *
+        spaceMapViewport.scrollWidth -
+        spaceMapViewport.clientWidth / 2,
+      top:
+        ((event.clientY - rect.top) / rect.height) *
+        spaceMapViewport.scrollHeight -
+        spaceMapViewport.clientHeight / 2,
+      behavior: "auto",
+    });
+  });
+  spaceMinimapSurface.addEventListener("keydown", (event) => {
+    const directions = {
+      ArrowLeft: [-200, 0],
+      ArrowRight: [200, 0],
+      ArrowUp: [0, -200],
+      ArrowDown: [0, 200],
+    };
+    const direction = directions[event.key];
+    if (direction) {
+      event.preventDefault();
+      spaceMapViewport.scrollBy({ left: direction[0], top: direction[1] });
+    } else if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      focusMapOnHome();
+    }
+  });
+
+  if (spaceMapViewport) {
+    // スクロール時に深度表示を同期
+    spaceMapViewport.addEventListener("scroll", updateMapScrollbar, {
+      passive: true,
+    });
+    window.addEventListener("resize", updateMapScrollbar);
+    new ResizeObserver(updateMapScrollbar).observe(spaceMapViewport);
+
+    // Capture only after a drag threshold, so a click can place a house or open a profile.
+    let drag = null;
+    let suppressMapClick = false;
+
+    spaceMapViewport.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      suppressMapClick = false;
+      if (
+        event.target.closest(
+          "button:not(.resident-house-trigger), a, input, select, textarea, .house-speech",
+        )
+      )
+        return;
+      // Native touch scrolling supports both axes and cancels taps after a swipe.
+      if (event.pointerType === "touch") return;
+      drag = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        left: spaceMapViewport.scrollLeft,
+        top: spaceMapViewport.scrollTop,
+        moved: false,
+      };
+    });
+
+    spaceMapViewport.addEventListener("pointermove", (event) => {
+      if (!drag || event.pointerId !== drag.id) return;
+      const dx = event.clientX - drag.x;
+      const dy = event.clientY - drag.y;
+      if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+      if (!drag.moved) {
+        drag.moved = true;
+        spaceMapViewport.classList.add("is-dragging");
+        spaceMapViewport.setPointerCapture(event.pointerId);
+      }
+      event.preventDefault();
+      spaceMapViewport.scrollLeft = drag.left - dx;
+      spaceMapViewport.scrollTop = drag.top - dy;
+    });
+
+    const stopMapDragging = (event) => {
+      if (
+        !drag ||
+        (event?.pointerId !== undefined && event.pointerId !== drag.id)
+      )
+        return;
+      suppressMapClick = drag.moved;
+      const pointerId = drag.id;
+      drag = null;
+      spaceMapViewport.classList.remove("is-dragging");
+      if (spaceMapViewport.hasPointerCapture(pointerId))
+        spaceMapViewport.releasePointerCapture(pointerId);
+    };
+
+    window.addEventListener("pointerup", stopMapDragging);
+    window.addEventListener("pointercancel", stopMapDragging);
+    window.addEventListener("blur", () => stopMapDragging());
+    spaceMapViewport.addEventListener("lostpointercapture", stopMapDragging);
+    spaceMapViewport.addEventListener(
+      "click",
+      (event) => {
+        if (!suppressMapClick || event.detail === 0) return;
+        suppressMapClick = false;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      },
+      true,
+    );
+  }
+
+  const phrasebook = initPhrasebook(view, getSession);
+  const spaceNpcs = createSpaceNpcs(
+    spaceMapViewport,
+    document.getElementById("space-npc-dialog"),
+    onFriendshipChange,
+    (recipient) => spaceItems.openGift(recipient),
+  );
+  const spaceItems = createSpaceItems(
+    view, spaceMapViewport, getSession, isCurrentSession, onSpaceProgressChange,
+  );
+  document.getElementById("resident-profile-gift").addEventListener("click", () => {
+    const resident = latestUsersDocs.find((user) => user.id === residentProfileOwnerId);
+    if (resident) {
+      spaceItems.openGift({ id: resident.id, name: resident.nickname || "地底の住人", kind: "player" });
+    }
+  });
+
+  const spaceHousing = createSpaceHousing({
+    canSave: () => getSession().canSave,
+    ownerName: () => getSession().data.nickname || "私",
+    ownerId: () => getSession().uid,
+    onPlacementStart: () => setSpacePanelCollapsed(true),
+    onOwnHouseSelect: (house) => openHouseInterior(house, "私の家"),
+    onResidentSelect: openResidentProfile,
+    onGift: spaceItems.openGift,
+    onLayoutChange() {
+      spaceNpcs.updateLayout();
+      spaceItems.updateLayout();
+    },
+    onChange(houses, previousWrite) {
+      const session = getSession();
+      const fields = {
+        spaceHouses: houses,
+        houseLocation: houseLocation(houses[0]),
+      };
+      onSpaceProgressChange(fields);
+      if (!session.canSave) return Promise.resolve();
+      // Serialize complete layouts so a slow earlier write cannot replace a later edit.
+      return previousWrite.then(async () => {
+        if (!isCurrentSession(session)) return;
+        await setDoc(doc(db, "users", session.uid), fields, { merge: true });
+      });
+    },
+  });
+
+  const toggleSpacePanel = document.getElementById("toggle-space-panel");
+  const spaceRightPanel = document.getElementById("space-right-panel");
+  const SPACE_PANEL_PREF_KEY = "deepys-space-panel-collapsed";
+
+  function setSpacePanelCollapsed(collapsed) {
+    if (collapsed && spaceRightPanel.contains(document.activeElement))
+      toggleSpacePanel.focus();
+    view.classList.toggle("is-panel-collapsed", collapsed);
+    spaceRightPanel.hidden = collapsed;
+    toggleSpacePanel.setAttribute("aria-expanded", String(!collapsed));
+    const label = collapsed ? "右パネルを開く" : "右パネルを閉じる";
+    toggleSpacePanel.setAttribute("aria-label", label);
+    toggleSpacePanel.title = label;
+    toggleSpacePanel.querySelector(".space-panel-toggle-label").textContent =
+      collapsed ? "開く" : "閉じる";
+    requestAnimationFrame(updateMapScrollbar);
+  }
+
+  let savedPanelCollapsed = window.matchMedia("(max-width: 950px)").matches;
+  try {
+    const preference = localStorage.getItem(SPACE_PANEL_PREF_KEY);
+    if (preference !== null) savedPanelCollapsed = preference === "1";
+  } catch {
+    /* Use the default layout. */
+  }
+  setSpacePanelCollapsed(savedPanelCollapsed);
+  toggleSpacePanel.addEventListener("click", () => {
+    const collapsed = !spaceRightPanel.hidden;
+    setSpacePanelCollapsed(collapsed);
+    try {
+      localStorage.setItem(SPACE_PANEL_PREF_KEY, collapsed ? "1" : "0");
+    } catch {
+      /* The panel still works without storage. */
+    }
+  });
+
+  function renderResidents(users) {
+    latestUsersDocs = users;
+    if (residentProfileDialog.open) {
+      const resident = users.find((user) => user.id === residentProfileOwnerId);
+      if (resident) renderAvatar(residentProfileAvatar, resident, 36);
+      const [house] = normalizeSpaceHouses(resident?.spaceHouses);
+      renderResidentHouse(house);
+    }
+    renderBoardAvatars();
+    spaceHousing.renderResidents(users, getSession().uid);
+  }
+
+  return {
+    renderProfile,
+    renderResidents,
+    awardPhotoItem: spaceItems.awardPhotoItem,
+    closeProfileEdit: closeProfileEditForm,
+    startBoard: startBoardListener,
+    prepareEntry(users) {
+      mapNeedsInitialFocus = true;
+      renderResidents(users);
+    },
+    updateResidentPresence(now) {
+      if (!residentProfileDialog.open) return;
+      const resident = latestUsersDocs.find((user) => user.id === residentProfileOwnerId);
+      renderResidentStatus(isUserOnline(resident, now));
+    },
+    enter() {
+      spaceNpcs.enter();
+      spaceItems.startMail();
+      spaceItems.render();
+      requestAnimationFrame(() => {
+        if (view.hidden || homeScreen.hidden) return;
+        if (mapNeedsInitialFocus) {
+          focusMapOnHome();
+          mapNeedsInitialFocus = false;
+        }
+        updateMapScrollbar();
+      });
+    },
+    leave() {
+      spaceNpcs.leave();
+      phrasebook.close();
+      spaceItems.close();
+      houseInterior.close();
+      residentProfileDialog.close();
+      spaceHousing.cancel();
+      setMinimapExpanded(false);
+    },
+    reset() {
+      unsubscribeBoard?.();
+      unsubscribeBoard = null;
+      unsubscribeHouseMessages?.();
+      unsubscribeHouseMessages = null;
+      closeProfileEditForm();
+      houseInterior.close();
+      residentProfileDialog.close();
+      spaceNpcs.leave();
+      phrasebook.close();
+      spaceItems.reset();
+      boardPostForm.reset();
+      boardEmotionError.textContent = "";
+      spaceHousing.reset();
+      latestUsersDocs = [];
+    },
+  };
+}

@@ -54,10 +54,7 @@
     />
     <link rel="stylesheet" href="./css/fonts.css" />
     <link rel="stylesheet" href="./css/style.css" />
-    <link
-      rel="stylesheet"
-      href="./css/sindan.css?v=20261124-keifont-diagnosis"
-    />
+    <link rel="stylesheet" href="./css/sindan.css" />
     <link rel="stylesheet" href="./css/responsive-menu.css" />
     <script src="./js/responsive-menu.js" defer></script>
   </head>
@@ -503,6 +500,7 @@
                 >友情ポイント
                 <strong><span id="friendship-value">0</span>%</strong></span
               >
+              <span id="friendship-save-status" class="friendship-save-status" role="status"></span>
             </div>
           </div>
         </header>
@@ -1057,6 +1055,25 @@
             </svg>
             <span class="space-panel-toggle-label">閉じる</span>
           </button>
+          <div class="space-item-tools">
+            <button id="space-phrasebook-open" class="space-item-box-toggle" type="button"
+              aria-haspopup="dialog" aria-controls="space-phrasebook">
+              <img src="images/space-phrasebook.webp" alt="" width="52" height="52">
+              <span>翻訳書</span>
+            </button>
+            <button id="space-mailbox-open" class="space-item-box-toggle space-mailbox-toggle" type="button"
+              aria-haspopup="dialog" aria-controls="space-mailbox">
+              <img src="images/space-postbox.webp" alt="" width="52" height="52">
+              <span>メールボックス</span>
+              <span id="space-mail-unread" class="space-mail-unread" hidden>未受取</span>
+            </button>
+            <button id="space-item-box-open" class="space-item-box-toggle" type="button"
+              aria-haspopup="dialog" aria-controls="space-item-box">
+              <img src="images/space-chest.webp" alt="" width="66" height="52">
+              <span>アイテムボックス</span>
+            </button>
+            <p id="space-item-status" class="space-item-status" role="status"></p>
+          </div>
           <!-- 中央エリア：地層マップエリア -->
           <div class="space-map-wrapper" id="space-map-wrapper">
             <!-- 上部固定ガイドバッジ -->
@@ -1227,6 +1244,48 @@
             </div>
           </div>
 
+          <dialog id="space-phrasebook" class="house-picker space-phrasebook" aria-labelledby="space-phrasebook-title">
+            <header>
+              <h2 id="space-phrasebook-title">地底文字の翻訳書</h2>
+              <form method="dialog"><button class="space-close-icon" aria-label="閉じる" autofocus></button></form>
+            </header>
+            <p id="space-phrasebook-hint">記号の下に、予想した読み方を書き込んでみよう。</p>
+            <div id="space-phrasebook-notes" class="space-phrasebook-notes"></div>
+            <p id="space-phrasebook-status" role="status"></p>
+          </dialog>
+
+          <dialog id="space-item-box" class="house-picker space-chest"
+            aria-labelledby="space-item-box-title">
+            <div class="space-chest-lid">
+              <img class="space-post-art" src="images/space-chest.webp" alt="">
+              <h2 id="space-item-box-title">アイテムボックス</h2>
+              <form method="dialog">
+                <button class="space-close-icon" type="submit" aria-label="閉じる" autofocus></button>
+              </form>
+            </div>
+            <div class="space-chest-tray">
+              <p id="space-gift-recipient" hidden></p>
+              <p id="space-item-box-empty">まだアイテムをひろっていません。</p>
+              <ol id="space-item-box-list" class="space-chest-slots" role="list"></ol>
+              <p id="space-gift-status" class="space-item-box-message" role="status"></p>
+            </div>
+          </dialog>
+
+          <dialog id="space-mailbox" class="house-picker space-item-box"
+            aria-labelledby="space-mailbox-title">
+            <div class="house-picker-heading space-post-heading">
+              <img class="space-post-art" src="images/space-postbox.webp" alt="">
+              <h2 id="space-mailbox-title">メールボックス</h2>
+              <form method="dialog">
+                <button class="space-close-icon" type="submit" aria-label="閉じる" autofocus></button>
+              </form>
+            </div>
+            <div class="space-post-sheet">
+              <p id="space-mail-status" class="space-item-box-message" role="status"></p>
+              <ul id="space-mail-list" class="space-item-box-list" hidden></ul>
+            </div>
+          </dialog>
+
           <dialog
             id="house-picker"
             class="house-picker"
@@ -1258,6 +1317,44 @@
               ひとりにひとつのおうち。選んだら、マップの好きな場所に置いてね。
             </p>
             <div id="house-picker-options" class="house-picker-options"></div>
+          </dialog>
+
+          <dialog
+            id="space-npc-dialog"
+            class="space-npc-dialog"
+            aria-labelledby="space-npc-name"
+            aria-describedby="space-npc-line"
+          >
+            <div class="space-npc-portrait">
+              <img id="space-npc-portrait" alt="" />
+              <span id="space-npc-emotion" class="space-npc-bubble"></span>
+            </div>
+            <div class="chippy-dialogue space-npc-dialogue">
+              <h2 id="space-npc-name" class="chippy-dialogue-name"></h2>
+              <div class="space-npc-controls">
+                <button id="space-npc-gift" class="space-gift-button" type="button"
+                  aria-label="プレゼントを贈る" title="プレゼントを贈る"
+                  aria-haspopup="dialog" aria-controls="space-item-box"></button>
+                <button id="space-npc-translate" class="space-npc-translate" type="button"
+                  aria-controls="space-npc-line" aria-label="翻訳" hidden></button>
+                <form method="dialog">
+                  <button class="space-close-icon" type="submit" aria-label="閉じる" title="閉じる" autofocus></button>
+                </form>
+              </div>
+              <p id="space-npc-line" class="chippy-dialogue-text" role="status"></p>
+              <div class="space-npc-actions">
+                <div id="space-npc-options" class="space-npc-options" role="group" aria-label="答えを選ぶ"></div>
+                <form method="dialog" class="space-npc-continue-form" hidden>
+                  <div class="space-npc-result" role="status" aria-atomic="true">
+                    <strong id="space-npc-result-title" class="space-npc-result-title"></strong>
+                    <p class="space-npc-result-points">
+                      友情ポイント <strong id="space-npc-friendship-status"></strong>
+                    </p>
+                  </div>
+                  <button class="space-npc-continue" type="submit">地底の探索をつづける</button>
+                </form>
+              </div>
+            </div>
           </dialog>
 
           <dialog
@@ -1318,17 +1415,14 @@
               </div>
               <div id="resident-profile-tags" class="profile-tags"></div>
             </div>
-            <footer
-              id="resident-profile-visit"
-              class="resident-profile-visit"
-              hidden
-            >
-              <button
-                class="interior-badge-btn"
-                type="button"
-                aria-haspopup="dialog"
-              >
+            <footer class="resident-profile-links">
+              <button id="resident-profile-visit" type="button" aria-haspopup="dialog" aria-controls="house-interior" hidden>
+                <img src="images/space-cottage.webp" alt="" width="44" height="44">
                 おうちを見に行く
+              </button>
+              <button id="resident-profile-gift" type="button" aria-haspopup="dialog" aria-controls="space-item-box">
+                <img src="images/space-parcel.webp" alt="" width="44" height="44">
+                プレゼントを贈る
               </button>
             </footer>
           </dialog>
@@ -1642,6 +1736,11 @@
 
               <!-- 投稿フォーム -->
               <form id="board-post-form" class="board-post-form">
+                <fieldset id="board-emotion" class="board-emotion" aria-describedby="board-emotion-error">
+                  <legend>今の気持ち（必須）</legend>
+                  <div class="board-emotion-options"></div>
+                  <p id="board-emotion-error" class="board-emotion-error" role="status"></p>
+                </fieldset>
                 <input
                   type="text"
                   id="board-message-input"
@@ -1858,25 +1957,7 @@
                 hidden
                 >ダウンロード</a
               >
-              <a
-                id="photo-share-link"
-                class="photo-share-link"
-                target="_blank"
-                rel="noopener noreferrer"
-                hidden
-              >
-                <img
-                  id="photo-share-qr"
-                  class="photo-share-qr"
-                  alt="写真を開くQRコード"
-                />
-              </a>
-              <p
-                id="camera-message"
-                class="camera-message"
-                role="status"
-                hidden
-              ></p>
+              <p id="camera-message" class="camera-message" role="status" hidden></p>
             </div>
           </div>
           <div class="camera-guide">
@@ -1900,16 +1981,14 @@
             <div class="reward-dialog">
               <img
                 class="reward-image"
-                src="./images/chippy-crystal.png"
+                hidden
                 width="500"
                 height="500"
                 alt=""
               />
-              <div class="reward-caption">
-                <h2 id="reward-title">地底の星シールをゲット！</h2>
-                <p id="reward-description">
-                  今日の一枚を撮った記念に、<br />星のしるしをプレゼント。
-                </p>
+              <div class="reward-caption" aria-live="polite" aria-atomic="true">
+                <h2 id="reward-title"></h2>
+                <p id="reward-description"></p>
               </div>
               <button
                 id="close-photo-reward"
@@ -1924,6 +2003,28 @@
           </dialog>
         </section>
       </main>
+      <div id="photo-share-panel" class="photo-share-panel" hidden>
+        <button
+          id="close-photo-share"
+          class="photo-share-close"
+          type="button"
+          aria-label="写真共有を閉じる"
+        >×</button>
+        <a
+          id="photo-share-link"
+          class="photo-share-link"
+          target="_blank"
+          rel="noopener noreferrer"
+          hidden
+        >
+          <img
+            id="photo-share-qr"
+            class="photo-share-qr"
+            alt="写真を開くQRコード"
+          />
+        </a>
+        <p id="photo-share-status" class="photo-share-status" role="status"></p>
+      </div>
     </section>
 
     <!-- アカウント登録ポップアップ -->
@@ -2040,9 +2141,6 @@
     </section>
 
     <script type="module" src="./js/main.js"></script>
-    <script
-      type="module"
-      src="./js/sindan/sindan.js?v=20261124-sindan-view"
-    ></script>
+    <script type="module" src="./js/sindan/sindan.js"></script>
   </body>
 </html>
