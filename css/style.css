@@ -2784,6 +2784,7 @@ textarea:focus-visible {
 }
 
 .story-mode .home-main {
+  position: relative;
   min-height: 0;
   height: 100vh;
   height: 100dvh;
@@ -3340,6 +3341,239 @@ textarea:focus-visible {
 #simpy-finish-home:hover,
 #hitopy-finish-home:hover {
   background: #ffb067;
+}
+
+.home-screen.is-story-reward .chippy-story-character,
+.home-screen.is-story-reward .chippy-dialogue,
+.home-screen.is-story-reward .chippy-finish,
+.home-screen.is-story-reward .chippy-clear-panel,
+.home-screen.is-story-reward .chippy-game,
+.home-screen.is-story-reward #melody-play,
+.home-screen.is-story-reward #hitopy-game,
+.home-screen.is-story-reward #nasupy-game {
+  visibility: hidden;
+}
+
+.story-item-reward {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 16px 20px;
+  background: transparent;
+  pointer-events: none;
+}
+
+.story-item-reward[hidden] {
+  display: none !important;
+}
+
+.story-item-reward-stage {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: min(100%, 980px);
+  height: min(100%, 760px);
+  pointer-events: none;
+}
+
+.story-item-reward-figure {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  align-self: flex-end;
+  width: max-content;
+  max-width: min(280px, 30vw);
+  margin: 0 -4% 0 0;
+  pointer-events: none;
+}
+
+.story-item-reward-bubble {
+  position: absolute;
+  z-index: 3;
+  left: 44%;
+  bottom: 86%;
+  width: 78%;
+  height: auto;
+  margin: 0;
+  transform: translateX(-50%);
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 10px rgba(20, 8, 8, 0.28));
+}
+
+.story-item-reward-character {
+  display: block;
+  position: relative;
+  z-index: 1;
+  width: auto;
+  height: auto;
+  max-width: min(280px, 30vw);
+  max-height: min(46vh, 420px);
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 14px 16px rgba(20, 10, 6, 0.35));
+}
+
+.story-item-reward-card {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  height: min(88%, 720px);
+  aspect-ratio: 668 / 991;
+  max-width: 58%;
+  filter: drop-shadow(4px 10px 16px rgba(20, 10, 6, 0.35));
+  pointer-events: auto;
+}
+
+.story-item-reward-bg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+
+.story-item-reward-item {
+  position: absolute;
+  left: 50%;
+  top: 25%;
+  width: 48%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 10px 12px rgba(90, 55, 20, 0.2));
+}
+
+.story-item-reward-copy {
+  position: absolute;
+  left: 11%;
+  right: 11%;
+  top: 54%;
+  color: #5a3418;
+  text-align: center;
+}
+
+.story-item-reward-copy p {
+  margin: 0;
+}
+
+#story-item-reward-name {
+  font-size: clamp(16px, 2.5vh, 26px);
+  line-height: 1.35;
+  letter-spacing: 0.04em;
+}
+
+.story-item-reward-points {
+  display: grid;
+  justify-items: center;
+  gap: 0.15em;
+  margin-top: 0.45em !important;
+  font-size: clamp(15px, 2.2vh, 22px);
+  line-height: 1.3;
+}
+
+.story-item-reward-points img {
+  width: 1.15em;
+  height: 1.15em;
+  margin-left: 0.2em;
+  vertical-align: -0.18em;
+}
+
+.story-item-reward-points strong {
+  font-size: 1.45em;
+  letter-spacing: 0.02em;
+}
+
+.story-item-reward-status {
+  margin-top: 0.4em !important;
+  color: #8a3a22;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.story-item-reward-status:empty {
+  display: none;
+}
+
+.story-item-reward-close {
+  position: absolute;
+  left: 50%;
+  bottom: 10.5%;
+  width: 18%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+
+.story-item-reward-close img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.story-item-reward-close:hover {
+  filter: brightness(1.08);
+}
+
+.story-item-reward-close:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+
+@media (max-width: 760px) {
+  .story-item-reward {
+    padding: 8px 6px 12px;
+  }
+
+  .story-item-reward-stage {
+    width: 100%;
+    height: 100%;
+  }
+
+  .story-item-reward-figure {
+    width: max-content;
+    max-width: 34%;
+    height: auto;
+    max-height: none;
+    margin-right: -2%;
+  }
+
+  .story-item-reward-bubble {
+    left: 42%;
+    bottom: 84%;
+    width: 108%;
+    transform: translateX(-50%);
+  }
+
+  .story-item-reward-character {
+    width: auto;
+    height: auto;
+    max-width: min(34vw, 150px);
+    max-height: 34vh;
+  }
+
+  .story-item-reward-card {
+    flex: 0 1 54%;
+    width: 54%;
+    height: auto;
+    max-width: 54%;
+    max-height: 86%;
+  }
+
+  #story-item-reward-name {
+    font-size: 13px;
+  }
+
+  .story-item-reward-points {
+    font-size: 12px;
+  }
 }
 
 .chippy-clear-panel {

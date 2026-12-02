@@ -71,7 +71,8 @@ service cloud.firestore {
       function validItem(itemId) {
         return itemId in ["crystal", "soil", "leaf", "stump",
           "flower", "mushroom", "bucket", "bottle",
-          "fruit", "lamp", "amber-ore", "star"];
+          "fruit", "lamp", "amber-ore", "star",
+          "water-melody", "plant-medicine"];
       }
 
       function changedInventory(itemId, delta) {

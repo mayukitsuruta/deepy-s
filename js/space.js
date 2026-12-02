@@ -679,7 +679,7 @@ export function createSpaceNpcs(viewport, dialog, onFriendshipChange, openGift) 
 }
 
 // 友情ポイントと図鑑の解放
-export const STORY_FRIENDSHIP_REWARD = 25;
+export const STORY_FRIENDSHIP_REWARD = 20;
 export const ZUKAN_UNLOCK_POINTS = 25;
 const FRIENDSHIP_SCORE_VERSION = 2;
 export const STORY_CLEAR_FIELDS = [
@@ -1291,7 +1291,63 @@ const SPACE_COLLECTIBLES = [
   { id: "amber-ore", name: "琥珀色の鉱石", image: "./images/space-amber-ore.webp", layer: 3 },
   { id: "star", name: "星のかけら", image: "./images/star-icon.png", layer: 3 },
 ];
-const SPACE_ITEMS_BY_ID = new Map(SPACE_COLLECTIBLES.map((item) => [item.id, item]));
+// ストーリークリアでもらうアイテム。地層には出さず、アイテムボックスにだけ入る。
+const STORY_REWARD_ITEMS = [
+  { id: "water-melody", name: "水のメロディ", image: "./images/melody/sheet-music-water02.png" },
+  { id: "plant-medicine", name: "植物の薬", image: "./調合ゲーム素材/nasupy-success.png" },
+];
+const SPACE_ITEMS_BY_ID = new Map(
+  [...SPACE_COLLECTIBLES, ...STORY_REWARD_ITEMS].map((item) => [item.id, item]),
+);
+
+export const STORY_CLEAR_REWARDS = {
+  chippy: {
+    itemId: "crystal",
+    name: "きらめく結晶",
+    image: "./images/chippy-crystal.png",
+    character: "./images/green.png",
+    bubble: "#4c7a34",
+    bubbleImage: "./images/chippy-hukidasi.png",
+    bubbleAlt: "クリア！",
+  },
+  simpy: {
+    itemId: "water-melody",
+    name: "水のメロディ",
+    image: "./images/melody/sheet-music-water02.png",
+    character: "./images/pink.png",
+    bubble: "#d45d7a",
+    bubbleImage: "./images/shimpy-hukidasi.png",
+    bubbleAlt: "ギチギチ〜♪",
+  },
+  nasupy: {
+    itemId: "plant-medicine",
+    name: "植物の薬",
+    image: "./調合ゲーム素材/nasupy-success.png",
+    character: "./images/purple.png",
+    bubble: "#7a3478",
+    bubbleImage: "./images/nasupy-hukidasi.png",
+    bubbleAlt: "アリガトウ！",
+  },
+  hitopy: {
+    itemId: "soil",
+    name: "ふかふかの土",
+    image: "./images/chippy-soil.png",
+    character: "./images/white.png",
+    bubble: "#6a7eab",
+    bubbleImage: "./images/hitopy-hukidasi.png",
+    bubbleAlt: "トンカントン！",
+  },
+};
+
+function storyRewardClaims(data) {
+  const value = data?.storyRewardsClaimed;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const claims = {};
+  for (const key of Object.keys(STORY_CLEAR_REWARDS)) {
+    if (value[key] === true) claims[key] = true;
+  }
+  return claims;
+}
 
 function itemIds(value) {
   return Array.isArray(value) ? value.filter((id) => typeof id === "string") : [];
@@ -1694,6 +1750,22 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
         return Boolean(fields);
       });
       return { item, saved };
+    },
+    awardStoryItem(storyKey) {
+      const reward = STORY_CLEAR_REWARDS[storyKey];
+      const item = reward && SPACE_ITEMS_BY_ID.get(reward.itemId);
+      if (!item) return Promise.resolve(false);
+      return changeInventory(getSession(), (data) => {
+        const claimed = storyRewardClaims(data);
+        if (claimed[storyKey]) return { storyRewardsClaimed: claimed };
+        return {
+          spaceInventory: [...spaceInventory(data), item.id],
+          storyRewardsClaimed: { ...claimed, [storyKey]: true },
+        };
+      }).then((fields) => {
+        if (fields && dialog.open) renderBox();
+        return Boolean(fields);
+      });
     },
     reset() {
       close();
@@ -2603,6 +2675,7 @@ export function createSpaceView({
     renderProfile,
     renderResidents,
     awardPhotoItem: spaceItems.awardPhotoItem,
+    awardStoryItem: spaceItems.awardStoryItem,
     closeProfileEdit: closeProfileEditForm,
     startBoard: startBoardListener,
     prepareEntry(users) {
