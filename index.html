@@ -747,7 +747,7 @@
               <div class="diagnosis-top-center">
                 <h1 class="diagnosis-top-title" tabindex="-1" data-focus>
                   <img
-                    src="./地底人診断素材/sindan-title.png"
+                    src="./地底人診断素材/sindan-title.svg"
                     alt="Hello Deepy's 地底人診断"
                   />
                 </h1>
@@ -757,7 +757,7 @@
                   type="button"
                 >
                   <img
-                    src="./地底人診断素材/sindan-button.png"
+                    src="./地底人診断素材/sindan-button.svg"
                     alt="診断する"
                   />
                 </button>
@@ -796,7 +796,7 @@
             type="button"
             aria-label="ホームに戻る"
           >
-            <img src="./images/homeback.png" alt="" />
+            <img src="./images/homeback.svg" alt="" />
           </button>
           <img
             loading="lazy"
@@ -858,7 +858,7 @@
             type="button"
             aria-label="ホームに戻る"
           >
-            <img src="./images/homeback.png" alt="" />
+            <img src="./images/homeback.svg" alt="" />
           </button>
           <img
             loading="lazy"
@@ -937,7 +937,7 @@
             type="button"
             aria-label="ホームに戻る"
           >
-            <img src="./images/homeback.png" alt="" />
+            <img src="./images/homeback.svg" alt="" />
           </button>
           <img
             loading="lazy"
@@ -1057,7 +1057,7 @@
             type="button"
             aria-label="ホームに戻る"
           >
-            <img src="./images/homeback.png" alt="" />
+            <img src="./images/homeback.svg" alt="" />
           </button>
           <img
             loading="lazy"
@@ -1301,7 +1301,7 @@
                 <button type="button" data-house-layer="2">2層</button>
                 <button type="button" data-house-layer="3">3層</button>
               </nav>
-              <button id="space-go-home" class="space-go-home" type="button">
+              <button id="space-go-home" class="space-map-hud-button" type="button">
                 <svg
                   aria-hidden="true"
                   width="14"
@@ -1317,43 +1317,67 @@
                 </svg>
                 私の家へ
               </button>
+              <button
+                id="space-map-zoom-reset"
+                class="space-map-hud-button"
+                type="button"
+                aria-controls="space-map-viewport"
+                hidden
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="10.5" cy="10.5" r="6.5" />
+                  <path d="m15.5 15.5 4.5 4.5M8 10.5h5m-2.5-2.5v5" />
+                </svg>
+                <span id="space-map-zoom-value">100%</span> リセット
+              </button>
             </div>
 
             <div
               class="space-map-viewport"
               id="space-map-viewport"
               tabindex="0"
-              aria-label="地層マップ。マウスで上下左右にドラッグ、タッチでスワイプして探索できます"
+              aria-label="地層マップ。ドラッグやスワイプで移動し、トラックパッドのピンチで拡大・縮小できます"
             >
-              <div class="space-map-canvas" id="space-map-canvas">
-                <!-- 地勢・深度メモリ（左側） -->
-                <div class="stratum-depth-scale" aria-hidden="true">
-                  <span class="depth-tick" style="top: 40px">0m</span>
-                  <span class="depth-tick" style="top: 16.7%">-50m</span>
-                  <span class="depth-tick" style="top: 33.3%">-100m</span>
-                  <span class="depth-tick" style="top: 50%">-150m</span>
-                  <span class="depth-tick" style="top: 66.7%">-200m</span>
-                  <span class="depth-tick" style="top: 83.3%">-250m</span>
-                  <span class="depth-tick" style="top: 97%">-300m</span>
+              <div class="space-map-size">
+                <div class="space-map-canvas" id="space-map-canvas">
+                  <!-- 地勢・深度メモリ（左側） -->
+                  <div class="stratum-depth-scale" aria-hidden="true">
+                    <span class="depth-tick" style="top: 40px">0m</span>
+                    <span class="depth-tick" style="top: 16.7%">-50m</span>
+                    <span class="depth-tick" style="top: 33.3%">-100m</span>
+                    <span class="depth-tick" style="top: 50%">-150m</span>
+                    <span class="depth-tick" style="top: 66.7%">-200m</span>
+                    <span class="depth-tick" style="top: 83.3%">-250m</span>
+                    <span class="depth-tick" style="top: 97%">-300m</span>
+                  </div>
+
+                  <!-- 第1層：上層（明るい砂土・陽だまり層） -->
+                  <section
+                    class="stratum-layer layer-1"
+                    aria-label="第1層（上層）"
+                  ></section>
+
+                  <!-- 第2層：中層（赤土と鉱石の回廊） -->
+                  <section
+                    class="stratum-layer layer-2"
+                    aria-label="第2層（中層）"
+                  ></section>
+
+                  <!-- 第3層：深層（暗い黒土と深淵の層） -->
+                  <section
+                    class="stratum-layer layer-3"
+                    aria-label="第3層（深層）"
+                  ></section>
                 </div>
-
-                <!-- 第1層：上層（明るい砂土・陽だまり層） -->
-                <section
-                  class="stratum-layer layer-1"
-                  aria-label="第1層（上層）"
-                ></section>
-
-                <!-- 第2層：中層（赤土と鉱石の回廊） -->
-                <section
-                  class="stratum-layer layer-2"
-                  aria-label="第2層（中層）"
-                ></section>
-
-                <!-- 第3層：深層（暗い黒土と深淵の層） -->
-                <section
-                  class="stratum-layer layer-3"
-                  aria-label="第3層（深層）"
-                ></section>
               </div>
             </div>
             <div class="house-map-controls">
@@ -2318,7 +2342,9 @@
           type="button"
           aria-label="写真共有を閉じる"
         >
-          ×
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="M2.5 2.5l7 7m0-7l-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
         </button>
         <a
           id="photo-share-link"
@@ -2327,6 +2353,7 @@
           rel="noopener noreferrer"
           hidden
         >
+          <span class="photo-share-caption">スキャンして<wbr />保存</span>
           <img
             id="photo-share-qr"
             class="photo-share-qr"

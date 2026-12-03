@@ -2,6 +2,7 @@ import { db, auth } from "./firebase.js";
 import {
   avatarPresetKey,
   createSpaceView,
+  getActivityRewardItem,
   normalizeSpaceHouses,
   renderAvatar,
   clampFriendshipPoints,
@@ -1157,13 +1158,14 @@ function loadPendingActivityItems() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(PENDING_ACTIVITY_KEY) || "[]");
     if (!Array.isArray(saved)) return [];
-    return saved.filter((item) => (
-      item &&
-      item.id &&
-      item.name &&
-      item.image &&
-      (item.source === "camera" || item.source === "diagnosis")
-    ));
+    return saved.flatMap((item) => {
+      const source = item?.source;
+      if (source !== "camera" && source !== "diagnosis") return [];
+      const reward = getActivityRewardItem(item.id);
+      if (!reward) return [];
+      const { id, name, image } = reward;
+      return [{ source, id, name, image }];
+    });
   } catch {
     return [];
   }
@@ -1192,7 +1194,7 @@ function renderActivityClaim() {
 }
 
 // ホーム画面内のサブビュー切り替え（ホーム / 交流スペース）
-function switchUndergroundView(viewName) {
+function switchUndergroundView(viewName, { visitCharacterId } = {}) {
   undergroundView = viewName;
   if (viewName !== "story" || activeStoryId !== "chippy") cancelChippyReveal();
   if (viewName !== "story") {
@@ -1245,7 +1247,7 @@ function switchUndergroundView(viewName) {
   if (viewName === "zukan") renderZukan();
 
   if (viewName === "space") {
-    space.enter();
+    space.enter(visitCharacterId);
     if (topbarTitleArea) topbarTitleArea.textContent = "";
   } else if (viewName === "camera") {
     if (topbarTitleArea)
@@ -1587,6 +1589,10 @@ function recordZukanDiscovery(field) {
 diagnosisViewContent.addEventListener("deepys:diagnosis-completed", () => {
   recordZukanDiscovery("diagnosisCompleted");
   presentActivityReward("diagnosis");
+});
+
+diagnosisViewContent.addEventListener("deepys:diagnosis-visit", (event) => {
+  switchUndergroundView("space", { visitCharacterId: event.detail.characterId });
 });
 
 function isZukanEntryUnlocked(entry, legacyClears) {
@@ -4957,7 +4963,7 @@ function showItemReward({
 
 function queueActivityReward(source) {
   const host = ACTIVITY_ITEM_HOSTS[source];
-  const item = space.rollRandomItem?.();
+  const item = space.rollRandomItem?.(source);
   if (!host || !item) return false;
   pendingActivityItems.push({
     source,
@@ -5087,7 +5093,7 @@ renderActivityClaim();
 function presentActivityReward(source) {
   const host = ACTIVITY_ITEM_HOSTS[source];
   if (!host || (isStoryItemRewardOpen() && itemRewardSource === "story")) return false;
-  const rolled = space.awardRandomItem?.();
+  const rolled = space.awardRandomItem?.(source);
   if (!rolled?.item) return false;
   if (isStoryItemRewardOpen()) hideStoryItemReward();
   const { item, saved } = rolled;

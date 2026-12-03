@@ -83,7 +83,8 @@ function chooseNpcBoardReply(emotion) {
 const NPC_SPAWN_POINTS = [
   [[0.36, 0.62], [0.5, 0.77], [0.64, 0.62], [0.37, 0.73], [0.63, 0.73], [0.23, 0.49], [0.76, 0.49], [0.47, 0.37]],
   [[0.29, 0.51], [0.44, 0.44], [0.58, 0.58], [0.74, 0.52], [0.4, 0.72], [0.67, 0.73]],
-  [[0.27, 0.59], [0.43, 0.48], [0.57, 0.63], [0.68, 0.46], [0.77, 0.67], [0.43, 0.76]],
+  // 深層の下端は固定の操作ボタンと重なるため、出現候補から外す。
+  [[0.25, 0.31], [0.42, 0.32], [0.58, 0.31], [0.75, 0.32]],
 ];
 
 const NPC_ANSWER_EMOTIONS = {
@@ -502,8 +503,11 @@ function shuffled(items) {
   return result;
 }
 
-function overlaps(rect, other) {
-  const gap = 12;
+function getMapZoom(viewport) {
+  return Number(getComputedStyle(viewport).getPropertyValue("--space-map-zoom")) || 1;
+}
+
+function overlaps(rect, other, gap) {
   return rect.left < other.right + gap && rect.right > other.left - gap &&
     rect.top < other.bottom + gap && rect.bottom > other.top - gap;
 }
@@ -547,22 +551,29 @@ export function createSpaceNpcs(viewport, dialog, onFriendshipChange, openGift) 
   function placeNpcs() {
     pendingLayout = 0;
     if (!viewport.clientWidth || !npcs.length) return;
+    const gap = 12 * getMapZoom(viewport);
     const occupied = [...viewport.querySelectorAll(".placed-house, .house-speech")]
       .map((element) => element.getBoundingClientRect())
       .filter((rect) => rect.width && rect.height);
 
     npcs.forEach((npc) => {
+      // 住宅の表示が更新されても、案内した地底人の位置は保つ。
+      if (npc.isVisitTarget && !npc.marker.hidden) {
+        occupied.push(npc.marker.getBoundingClientRect());
+        return;
+      }
       npc.marker.hidden = false;
-      const spot = npc.spots.find(([x, y]) => {
+      const placed = npc.spots.some(([x, y], index) => {
         npc.marker.style.left = `${x * 100}%`;
         npc.marker.style.top = `${y * 100}%`;
         const rect = npc.marker.getBoundingClientRect();
-        if (occupied.some((other) => overlaps(rect, other))) return false;
+        // 診断から会いに来た相手は、空き地がなくても表示する。
+        const lastVisitSpot = npc.isVisitTarget && index === npc.spots.length - 1;
+        if (!lastVisitSpot && occupied.some((other) => overlaps(rect, other, gap))) return false;
         occupied.push(rect);
         return true;
       });
-      // 混み合っている地層では、空きができるまで表示しない。
-      npc.marker.hidden = !spot;
+      npc.marker.hidden = !placed;
     });
   }
 
@@ -629,20 +640,28 @@ export function createSpaceNpcs(viewport, dialog, onFriendshipChange, openGift) 
   }
 
   return {
-    enter() {
+    enter(visitCharacterId) {
       if (npcs.length) return;
       const available = CHARACTERS.filter(({ id }) => Object.hasOwn(NPC_QUESTIONS, id));
       const preview = available.find(({ id }) => NPC_QUESTIONS[id].reading);
       // 試作中は地底文字の会話を上層ですぐ確認できるようにする。
       const characters = shuffled(available.filter((character) => character !== preview));
       if (preview) characters.unshift(preview);
+      const targetIndex = characters.findIndex(({ id }) => id === visitCharacterId);
+      if (targetIndex >= layers.length) {
+        const firstRandomLayer = preview && layers.length > 1 ? 1 : 0;
+        const layerIndex = firstRandomLayer + Math.floor(Math.random() * (layers.length - firstRandomLayer));
+        [characters[layerIndex], characters[targetIndex]] = [characters[targetIndex], characters[layerIndex]];
+      }
       npcs = layers.slice(0, characters.length).map((layer, index) => {
         const character = characters[index];
+        const isVisitTarget = character.id === visitCharacterId;
         const trigger = document.createElement("button");
         trigger.type = "button";
         trigger.className = "space-npc";
         const marker = document.createElement("div");
         marker.className = "space-npc-marker";
+        marker.classList.toggle("is-visit-target", isVisitTarget);
         marker.hidden = true;
         trigger.setAttribute("aria-haspopup", "dialog");
         const bubble = document.createElement("span");
@@ -657,7 +676,7 @@ export function createSpaceNpcs(viewport, dialog, onFriendshipChange, openGift) 
         const spots = index === 0
           ? [...shuffled(candidates.slice(0, 3)), ...shuffled(candidates.slice(3))]
           : shuffled(candidates);
-        const npc = { character, marker, trigger, bubble, spots };
+        const npc = { character, marker, trigger, bubble, spots, isVisitTarget };
         setEmotion(npc, "curious");
         trigger.addEventListener("click", () => talk(npc));
         marker.append(trigger, mapGiftButton({ id: character.id, name: character.name, kind: "npc" }, openGift));
@@ -665,6 +684,7 @@ export function createSpaceNpcs(viewport, dialog, onFriendshipChange, openGift) 
         return npc;
       });
       updateLayout();
+      return npcs.find((npc) => npc.isVisitTarget);
     },
     leave() {
       if (dialog.open) dialog.close();
@@ -889,6 +909,9 @@ export function createSpaceHousing({ onChange, canSave, ownerName = () => "私",
   }
 
   function arrangeSpeechBubbles() {
+    const zoom = getMapZoom(viewport);
+    const horizontalGap = 8 * zoom;
+    const verticalGap = 10 * zoom;
     grounds.forEach((ground) => {
       const bubbles = Array.from(ground.querySelectorAll(".house-speech"));
       bubbles.forEach((bubble) => bubble.style.setProperty("--speech-lift", "0px"));
@@ -901,14 +924,14 @@ export function createSpaceHousing({ onChange, canSave, ownerName = () => "私",
         let lift = 0;
         let overlap;
         while ((overlap = occupied.find((other) =>
-          rect.left < other.right + 8 && rect.right > other.left - 8 &&
-          top < other.bottom + 10 && bottom > other.top - 10))) {
-          const distance = Math.max(1, bottom - overlap.top + 10);
+          rect.left < other.right + horizontalGap && rect.right > other.left - horizontalGap &&
+          top < other.bottom + verticalGap && bottom > other.top - verticalGap))) {
+          const distance = Math.max(zoom, bottom - overlap.top + verticalGap);
           lift += distance;
           top -= distance;
           bottom -= distance;
         }
-        bubble.style.setProperty("--speech-lift", `${lift}px`);
+        bubble.style.setProperty("--speech-lift", `${lift / zoom}px`);
         occupied.push({ left: rect.left, right: rect.right, top, bottom });
       });
     });
@@ -1151,9 +1174,13 @@ export function createSpaceHousing({ onChange, canSave, ownerName = () => "私",
   byId("house-retry").addEventListener("click", () => save("家を更新しました。"));
   document.addEventListener("keydown", (event) => { if (event.key === "Escape" && mode) cancel(); });
   document.querySelectorAll("[data-house-layer]").forEach((button) => {
-    button.addEventListener("click", () => viewport.scrollTo({
-      top: grounds[Number(button.dataset.houseLayer) - 1].parentElement.offsetTop, behavior: "auto",
-    }));
+    button.addEventListener("click", () => {
+      const layer = grounds[Number(button.dataset.houseLayer) - 1].parentElement;
+      viewport.scrollBy({
+        top: layer.getBoundingClientRect().top - viewport.getBoundingClientRect().top,
+        behavior: "auto",
+      });
+    });
   });
   render();
 
@@ -1277,8 +1304,9 @@ const SPACE_ITEM_SPOTS = [
   [0.28, 0.59], [0.52, 0.73], [0.60, 0.59], [0.46, 0.42],
 ];
 // 増減するときは Firestore の spaceGifts のアイテム ID も更新する。
+// layer があるアイテムだけ地層に出す。
 const SPACE_COLLECTIBLES = [
-  { id: "crystal", name: "きらめく結晶", image: "./images/chippy-crystal.png", layer: 1 },
+  { id: "crystal", name: "きらめく結晶", image: "./images/chippy-crystal.png" },
   { id: "soil", name: "ふかふかの土", image: "./images/chippy-soil.png", layer: 1 },
   { id: "leaf", name: "まきひげの葉", image: "./調合ゲーム素材/nasupy-item03.png", layer: 1 },
   { id: "stump", name: "小さな切り株", image: "./調合ゲーム素材/nasupy-item04.png", layer: 1 },
@@ -1289,16 +1317,31 @@ const SPACE_COLLECTIBLES = [
   { id: "fruit", name: "地底の果実", image: "./images/chippy-fruit.png", layer: 3 },
   { id: "lamp", name: "小さなランプ", image: "./調合ゲーム素材/nasupy-item06.png", layer: 3 },
   { id: "amber-ore", name: "琥珀色の鉱石", image: "./images/space-amber-ore.webp", layer: 3 },
-  { id: "star", name: "星のかけら", image: "./images/star-icon.png", layer: 3 },
 ];
 // ストーリークリアでもらうアイテム。地層には出さず、アイテムボックスにだけ入る。
 const STORY_REWARD_ITEMS = [
   { id: "water-melody", name: "水のメロディ", image: "./images/melody/sheet-music-water02.png" },
   { id: "plant-medicine", name: "植物の薬", image: "./調合ゲーム素材/nasupy-success.png" },
 ];
+const ACTIVITY_REWARD_IDS = new Map([
+  ["camera", ["flower", "lamp", "fruit"]],
+  ["diagnosis", ["leaf", "mushroom", "amber-ore"]],
+]);
 const SPACE_ITEMS_BY_ID = new Map(
   [...SPACE_COLLECTIBLES, ...STORY_REWARD_ITEMS].map((item) => [item.id, item]),
 );
+
+export function getActivityRewardItem(id) {
+  // 受け取り前の水晶と友情ポイントの星は、地底の果実に置き換える。
+  const rewardId = id === "crystal" || id === "star" ? "fruit" : id;
+  return SPACE_COLLECTIBLES.find((item) => item.id === rewardId);
+}
+
+function rollActivityRewardItem(source) {
+  const ids = ACTIVITY_REWARD_IDS.get(source);
+  if (!ids) return;
+  return SPACE_ITEMS_BY_ID.get(ids[Math.floor(Math.random() * ids.length)]);
+}
 
 export const STORY_CLEAR_REWARDS = {
   chippy: {
@@ -1354,7 +1397,8 @@ function itemIds(value) {
 }
 
 function spaceInventory(data) {
-  return itemIds(Array.isArray(data.spaceInventory) ? data.spaceInventory : data.spaceItems);
+  const inventory = Array.isArray(data.spaceInventory) ? data.spaceInventory : data.spaceItems;
+  return itemIds(inventory).filter((id) => id !== "star");
 }
 
 function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceProgressChange) {
@@ -1412,7 +1456,8 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
     return image;
   }
 
-  const mapItems = SPACE_COLLECTIBLES.map((item, index) => {
+  const mapItems = SPACE_COLLECTIBLES.flatMap((item, index) => {
+    if (!item.layer) return [];
     const button = document.createElement("button");
     button.className = "space-map-item";
     button.type = "button";
@@ -1424,7 +1469,7 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
     layers[item.layer - 1].append(button);
     const offset = index % 4;
     const spots = [...SPACE_ITEM_SPOTS.slice(offset), ...SPACE_ITEM_SPOTS.slice(0, offset)];
-    return { item, button, spots };
+    return [{ item, button, spots }];
   });
 
   function renderBox() {
@@ -1467,6 +1512,7 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
       layoutFrame = 0;
       clearTimeout(respawnTimer);
       if (view.hidden || !viewport.clientWidth) return;
+      const gap = 12 * getMapZoom(viewport);
       const respawns = getSession().data.spaceItemRespawns || {};
       const now = Date.now();
       let nextRespawn = Infinity;
@@ -1483,7 +1529,7 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
           button.style.left = `${x * 100}%`;
           button.style.top = `${y * 100}%`;
           const rect = button.getBoundingClientRect();
-          if (occupied.some((other) => overlaps(rect, other))) return false;
+          if (occupied.some((other) => overlaps(rect, other, gap))) return false;
           occupied.push(rect);
           return true;
         });
@@ -1742,8 +1788,9 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
     render, updateLayout, close, startMail,
     openGift: openBox,
     // カメラと地底人診断の報酬。ストーリーと違い、出るアイテムは毎回ランダム。
-    awardRandomItem() {
-      const item = SPACE_COLLECTIBLES[Math.floor(Math.random() * SPACE_COLLECTIBLES.length)];
+    awardRandomItem(source) {
+      const item = rollActivityRewardItem(source);
+      if (!item) return;
       const saved = changeInventory(getSession(), (data) => ({
         spaceInventory: [...spaceInventory(data), item.id],
       })).then((fields) => {
@@ -1752,9 +1799,7 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
       });
       return { item, saved };
     },
-    rollRandomItem() {
-      return SPACE_COLLECTIBLES[Math.floor(Math.random() * SPACE_COLLECTIBLES.length)];
-    },
+    rollRandomItem: rollActivityRewardItem,
     saveItems(items) {
       const ids = items.map((item) => item.id).filter(Boolean);
       if (!ids.length) return Promise.resolve(false);
@@ -2394,9 +2439,13 @@ export function createSpaceView({
   });
 
   // =========================================
-  // ④ 交流スペース：固定サイズのワールドを、カメラで上下左右に探索する。
+  // ④ 交流スペース：地層マップの移動と拡大・縮小
   // =========================================
   const spaceMapViewport = document.getElementById("space-map-viewport");
+  const spaceMapCanvas = document.getElementById("space-map-canvas");
+  const spaceMapSize = spaceMapCanvas.parentElement;
+  const spaceMapZoomReset = document.getElementById("space-map-zoom-reset");
+  const spaceMapZoomValue = document.getElementById("space-map-zoom-value");
   const currentLayerIndicator = document.getElementById(
     "current-layer-indicator",
   );
@@ -2404,6 +2453,9 @@ export function createSpaceView({
   const spaceMinimapPanel = document.getElementById("space-minimap-panel");
   const spaceMinimapSurface = document.getElementById("space-minimap-surface");
   const spaceMinimapWindow = document.getElementById("space-minimap-window");
+  const defaultMapZoom = 1;
+  let mapZoom = defaultMapZoom;
+  let mapGesture = null;
 
   function setMinimapExpanded(expanded) {
     if (!expanded && spaceMinimapPanel.contains(document.activeElement)) {
@@ -2451,48 +2503,117 @@ export function createSpaceView({
     });
   }
 
-  function updateMapScrollbar() {
-    if (!spaceMapViewport || !currentLayerIndicator) return;
+  function centerMapOnNpc(marker) {
+    const viewportRect = spaceMapViewport.getBoundingClientRect();
+    const markerRect = marker.getBoundingClientRect();
+    let visibleRight = viewportRect.right;
+    if (!spaceRightPanel.hidden) {
+      const panelLeft = spaceRightPanel.getBoundingClientRect().left;
+      const maxScrollLeft = spaceMapViewport.scrollWidth - spaceMapViewport.clientWidth;
+      const remainingScroll = maxScrollLeft - spaceMapViewport.scrollLeft;
+      if (panelLeft - viewportRect.left < markerRect.width + 32 ||
+          markerRect.right - remainingScroll > panelLeft) {
+        setSpacePanelCollapsed(true);
+      } else {
+        visibleRight = panelLeft;
+      }
+    }
+    spaceMapViewport.scrollBy({
+      left: markerRect.left + markerRect.width / 2 - (viewportRect.left + visibleRight) / 2,
+      top: markerRect.top + markerRect.height / 2 - (viewportRect.top + viewportRect.bottom) / 2,
+      behavior: "auto",
+    });
+  }
 
+  function focusMapOnNpc({ marker, trigger }) {
+    centerMapOnNpc(marker);
+    const rect = trigger.getBoundingClientRect();
+    const center = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    // 地層の端で操作パネルに重なる場合も、地底人をクリックできる位置まで寄る。
+    if (!trigger.contains(center) && mapZoom < 2) {
+      setMapZoom(2);
+      centerMapOnNpc(marker);
+    }
+    trigger.focus({ preventScroll: true });
+  }
+
+  function updateMapScrollbar() {
+    const mapWidth = spaceMapSize.offsetWidth;
+    const mapHeight = spaceMapSize.offsetHeight;
+    if (!mapWidth || !mapHeight) return;
+    const viewportWidth = spaceMapViewport.clientWidth;
     const viewportHeight = spaceMapViewport.clientHeight;
-    const scrollHeight = spaceMapViewport.scrollHeight;
     const scrollTop = spaceMapViewport.scrollTop;
-    const maxScroll = Math.max(1, scrollHeight - viewportHeight);
+    const maxScroll = Math.max(1, mapHeight - viewportHeight);
 
     // 現在表示中の地層と深度を計算してバッジに表示
-    const centerPos = scrollTop + viewportHeight * 0.45;
+    const centerPos = scrollTop + Math.min(viewportHeight, mapHeight) * 0.45;
     const depthMeters = Math.min(
       300,
       Math.max(0, Math.round((scrollTop / maxScroll) * 300)),
     );
     let layerText = "第1層（上層）";
-    if (centerPos >= (scrollHeight * 2) / 3) {
+    if (centerPos >= (mapHeight * 2) / 3) {
       layerText = "第3層（深層）";
-    } else if (centerPos >= scrollHeight / 3) {
+    } else if (centerPos >= mapHeight / 3) {
       layerText = "第2層（中層）";
     }
     currentLayerIndicator.textContent = `${layerText}｜地下 -${depthMeters}m`;
-    if (spaceMapViewport.scrollWidth && scrollHeight) {
-      spaceMinimapWindow.style.width = `${(spaceMapViewport.clientWidth / spaceMapViewport.scrollWidth) * 100}%`;
-      spaceMinimapWindow.style.height = `${(viewportHeight / scrollHeight) * 100}%`;
-      spaceMinimapWindow.style.left = `${(spaceMapViewport.scrollLeft / spaceMapViewport.scrollWidth) * 100}%`;
-      spaceMinimapWindow.style.top = `${(scrollTop / scrollHeight) * 100}%`;
+    spaceMinimapWindow.style.width = `${clamp(viewportWidth / mapWidth) * 100}%`;
+    spaceMinimapWindow.style.height = `${clamp(viewportHeight / mapHeight) * 100}%`;
+    spaceMinimapWindow.style.left = `${(spaceMapViewport.scrollLeft / mapWidth) * 100}%`;
+    spaceMinimapWindow.style.top = `${(scrollTop / mapHeight) * 100}%`;
+  }
+
+  function setMapZoom(zoom) {
+    mapZoom = zoom;
+    view.style.setProperty("--space-map-zoom", zoom);
+    const atDefaultZoom = zoom === defaultMapZoom;
+    if (atDefaultZoom && document.activeElement === spaceMapZoomReset) {
+      spaceMapViewport.focus({ preventScroll: true });
     }
+    spaceMapZoomReset.hidden = atDefaultZoom;
+    const percentage = `${Math.round(zoom * 100)}%`;
+    if (spaceMapZoomValue.textContent !== percentage) {
+      spaceMapZoomValue.textContent = percentage;
+    }
+  }
+
+  function zoomMapAt(zoom, clientX, clientY) {
+    const nextZoom = Math.min(2.5, Math.max(defaultMapZoom, zoom));
+    if (nextZoom === mapZoom) return;
+
+    // Keep the same point on the map under the cursor as its scroll area resizes.
+    const before = spaceMapCanvas.getBoundingClientRect();
+    if (!before.width || !before.height) return;
+    const x = clamp((clientX - before.left) / before.width);
+    const y = clamp((clientY - before.top) / before.height);
+    setMapZoom(nextZoom);
+    const after = spaceMapCanvas.getBoundingClientRect();
+    spaceMapViewport.scrollBy({
+      left: after.left + x * after.width - clientX,
+      top: after.top + y * after.height - clientY,
+    });
+    updateMapScrollbar();
   }
 
   document
     .getElementById("space-go-home")
     .addEventListener("click", focusMapOnHome);
+  spaceMapZoomReset.addEventListener("click", () => {
+    const rect = spaceMapViewport.getBoundingClientRect();
+    zoomMapAt(defaultMapZoom, rect.left + rect.width / 2, rect.top + rect.height / 2);
+  });
   spaceMinimapSurface.addEventListener("click", (event) => {
     const rect = spaceMinimapSurface.getBoundingClientRect();
     spaceMapViewport.scrollTo({
       left:
         ((event.clientX - rect.left) / rect.width) *
-        spaceMapViewport.scrollWidth -
+        spaceMapSize.offsetWidth -
         spaceMapViewport.clientWidth / 2,
       top:
         ((event.clientY - rect.top) / rect.height) *
-        spaceMapViewport.scrollHeight -
+        spaceMapSize.offsetHeight -
         spaceMapViewport.clientHeight / 2,
       behavior: "auto",
     });
@@ -2521,6 +2642,35 @@ export function createSpaceView({
     });
     window.addEventListener("resize", updateMapScrollbar);
     new ResizeObserver(updateMapScrollbar).observe(spaceMapViewport);
+
+    // Chromium and Firefox report trackpad pinches as wheel events with Ctrl set.
+    spaceMapViewport.addEventListener("wheel", (event) => {
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      if (mapGesture) return;
+      const mode = event.deltaMode;
+      let unit = 1;
+      if (mode === WheelEvent.DOM_DELTA_LINE) unit = 16;
+      if (mode === WheelEvent.DOM_DELTA_PAGE) unit = spaceMapViewport.clientHeight;
+      const factor = Math.exp(-event.deltaY * unit * 0.01);
+      zoomMapAt(mapZoom * factor, event.clientX, event.clientY);
+    }, { passive: false });
+
+    // Safari reports the scale relative to the start of the pinch.
+    spaceMapViewport.addEventListener("gesturestart", (event) => {
+      event.preventDefault();
+      mapGesture = { x: event.clientX, y: event.clientY, scale: 1 };
+    }, { passive: false });
+    spaceMapViewport.addEventListener("gesturechange", (event) => {
+      if (!mapGesture) return;
+      event.preventDefault();
+      if (!Number.isFinite(event.scale) || event.scale <= 0) return;
+      zoomMapAt(mapZoom * event.scale / mapGesture.scale, mapGesture.x, mapGesture.y);
+      mapGesture.scale = event.scale;
+    }, { passive: false });
+    spaceMapViewport.addEventListener("gestureend", () => {
+      mapGesture = null;
+    });
 
     // Capture only after a drag threshold, so a click can place a house or open a profile.
     let drag = null;
@@ -2578,7 +2728,10 @@ export function createSpaceView({
 
     window.addEventListener("pointerup", stopMapDragging);
     window.addEventListener("pointercancel", stopMapDragging);
-    window.addEventListener("blur", () => stopMapDragging());
+    window.addEventListener("blur", () => {
+      mapGesture = null;
+      stopMapDragging();
+    });
     spaceMapViewport.addEventListener("lostpointercapture", stopMapDragging);
     spaceMapViewport.addEventListener(
       "click",
@@ -2703,13 +2856,16 @@ export function createSpaceView({
       const resident = latestUsersDocs.find((user) => user.id === residentProfileOwnerId);
       renderResidentStatus(isUserOnline(resident, now));
     },
-    enter() {
-      spaceNpcs.enter();
+    enter(visitCharacterId) {
+      const target = spaceNpcs.enter(visitCharacterId);
       spaceItems.startMail();
       spaceItems.render();
       requestAnimationFrame(() => {
         if (view.hidden || homeScreen.hidden) return;
-        if (mapNeedsInitialFocus) {
+        if (target?.marker.isConnected && !target.marker.hidden) {
+          focusMapOnNpc(target);
+          mapNeedsInitialFocus = false;
+        } else if (mapNeedsInitialFocus) {
           focusMapOnHome();
           mapNeedsInitialFocus = false;
         }
@@ -2717,6 +2873,7 @@ export function createSpaceView({
       });
     },
     leave() {
+      mapGesture = null;
       spaceNpcs.leave();
       phrasebook.close();
       spaceItems.close();
@@ -2726,6 +2883,8 @@ export function createSpaceView({
       setMinimapExpanded(false);
     },
     reset() {
+      mapGesture = null;
+      setMapZoom(defaultMapZoom);
       unsubscribeBoard?.();
       unsubscribeBoard = null;
       unsubscribeHouseMessages?.();

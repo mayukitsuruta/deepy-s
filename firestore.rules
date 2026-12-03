@@ -10,9 +10,23 @@ service cloud.firestore {
 
     // ユーザー情報：ログイン済みなら閲覧可能（人数カウントや交流スペース用）、編集は本人のみ
     match /users/{userId} {
+      function ownsProfile() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function starCount(profile, field) {
+        let items = profile.get(field, []);
+        return items is list ? items.size() - items.removeAll(["star"]).size() : 0;
+      }
+
       allow read: if request.auth != null;
-      allow write: if request.auth != null
-        && request.auth.uid == userId;
+      allow create: if ownsProfile()
+        && starCount(request.resource.data, "spaceInventory") == 0
+        && starCount(request.resource.data, "spaceItems") == 0;
+      allow update: if ownsProfile()
+        && starCount(request.resource.data, "spaceInventory") <= starCount(resource.data, "spaceInventory")
+        && starCount(request.resource.data, "spaceItems") <= starCount(resource.data, "spaceItems");
+      allow delete: if ownsProfile();
     }
 
     // 掲示板（posts）：ログイン済み（ゲスト含む）なら閲覧・投稿可能、削除・編集は投稿者本人のみ
@@ -71,7 +85,7 @@ service cloud.firestore {
       function validItem(itemId) {
         return itemId in ["crystal", "soil", "leaf", "stump",
           "flower", "mushroom", "bucket", "bottle",
-          "fruit", "lamp", "amber-ore", "star",
+          "fruit", "lamp", "amber-ore",
           "water-melody", "plant-medicine"];
       }
 
@@ -119,6 +133,7 @@ service cloud.firestore {
       allow read: if isRecipient();
       allow create: if registered() && (giftId.matches("npc:.*") ? validNpcGift() : validGift());
       allow update: if isRecipient() && resource.data.claimedAt == null
+        && resource.data.itemId != "star"
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["claimedAt"])
         && request.resource.data.claimedAt == request.time
         && changedInventory(resource.data.itemId, 1);
