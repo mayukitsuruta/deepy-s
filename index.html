@@ -601,37 +601,40 @@
                     <img
                       loading="lazy"
                       src="./images/chippy-home.png"
-                      alt="CHIPPY"
+                      alt=""
                     />
                   </div>
                   <div class="character-info">
+                    <p class="character-kana">チッピー</p>
                     <h3>CHIPPY</h3>
-                    <p class="character-subtitle">〜 土を掘る人 〜</p>
+                    <p class="character-subtitle">地底の土を吸い込む土吸収員</p>
                     <p class="character-description">
-                      地底で家を作るために、土を除去する仕事をしているよ。
-                      力持ちでまっすぐな性格。
+                      <span>ホースで土を吸い込んで、</span><br />
+                      <span>道や家を作っているよ！</span><br />
+                      <span>土にまぎれたクリスタルを</span><br />
+                      <span>見つけるのも大切なお仕事！</span>
                     </p>
-                    <p class="character-detail">職業：土吸収員</p>
                     <button class="character-button" data-character="chippy">
-                      この子の暮らしをのぞく →
+                      この子に<br />会いに行く
                     </button>
                   </div>
                 </article>
 
                 <article class="character-card simpy">
                   <div class="character-portrait">
-                    <img loading="lazy" src="./images/pink.png" alt="SIMPY" />
+                    <img loading="lazy" src="./images/pink.png" alt="" />
                   </div>
                   <div class="character-info">
+                    <p class="character-kana">シンピー</p>
                     <h3>SIMPY</h3>
-                    <p class="character-subtitle">〜 音を集める人 〜</p>
+                    <p class="character-subtitle">地底の音を集める音の採集家</p>
                     <p class="character-description">
-                      地底に響くいろんな音を集めているよ。
-                      歌うことや音楽が大好き。
+                      <span>シンバルで地底に響く音をキャッチ！</span><br />
+                      <span>集めた音を組み合わせて、</span><br />
+                      <span>素敵なメロディーを作っているよ！</span>
                     </p>
-                    <p class="character-detail">職業：音の採集家</p>
                     <button class="character-button" data-character="simpy">
-                      この子の暮らしをのぞく →
+                      この子に<br />会いに行く
                     </button>
                   </div>
                 </article>
@@ -641,36 +644,40 @@
                     <img
                       loading="lazy"
                       src="./images/nasupy-home.png"
-                      alt="NASUPY"
+                      alt=""
                     />
                   </div>
                   <div class="character-info">
+                    <p class="character-kana">ナスピー</p>
                     <h3>NASUPY</h3>
-                    <p class="character-subtitle">〜 植物のお医者さん 〜</p>
+                    <p class="character-subtitle">地底植物たちの頼れるお医者さん</p>
                     <p class="character-description">
-                      地底の植物たちの健康を守るお医者さん。 植物と話せるよ。
+                      <span>具合の悪い葉っぱたちを</span><br />
+                      <span>助けるのがお仕事！</span><br />
+                      <span>材料を調合して、</span><br />
+                      <span>植物にぴったりの薬を</span><br />
+                      <span>作っているよ！</span>
                     </p>
-                    <p class="character-detail">職業：植物の医者</p>
                     <button class="character-button" data-character="nasupy">
-                      この子の暮らしをのぞく →
+                      この子に<br />会いに行く
                     </button>
                   </div>
                 </article>
 
                 <article class="character-card hitopy">
                   <div class="character-portrait">
-                    <img loading="lazy" src="./images/white.png" alt="HITOPY" />
+                    <img loading="lazy" src="./images/white.png" alt="" />
                   </div>
                   <div class="character-info">
+                    <p class="character-kana">ヒトピー</p>
                     <h3>HITOPY</h3>
-                    <p class="character-subtitle">〜 建築家 〜</p>
+                    <p class="character-subtitle">地層を奏でる建築家</p>
                     <p class="character-description">
-                      地底に住むみんなの家を建てているよ。
-                      土を叩くリズムがずれると、地層が崩れちゃう。
+                      <span>地底の家づくりはおまかせ！</span><br />
+                      <span>土を叩く音ひとつにもこだわるよ！</span>
                     </p>
-                    <p class="character-detail">職業：建築家</p>
                     <button class="character-button" data-character="hitopy">
-                      この子の暮らしをのぞく →
+                      この子に<br />会いに行く
                     </button>
                   </div>
                 </article>
@@ -742,7 +749,15 @@
             </section>
 
             <section id="diagnosis-question" class="diagnosis-screen diagnosis-chat-screen" hidden>
-              <div id="diagnosis-chat" class="diagnosis-chat"></div>
+              <div class="diagnosis-chat-scroll">
+                <div id="diagnosis-chat" class="diagnosis-chat"></div>
+              </div>
+              <div class="diagnosis-chat-dock">
+                <button id="diagnosis-redo" class="diagnosis-chat-redo" type="button">
+                  <span class="diagnosis-chat-chevron" aria-hidden="true">‹</span>
+                  はじめからやり直す
+                </button>
+              </div>
             </section>
 
             <section

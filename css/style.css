@@ -1055,7 +1055,9 @@ textarea:focus-visible {
 
 .carousel-ring {
   display: grid;
+  flex: 1;
   min-height: 0;
+  width: 100%;
   grid-template-columns: var(--card-width);
   grid-template-rows: minmax(0, 1fr);
   justify-content: center;
@@ -1129,12 +1131,14 @@ textarea:focus-visible {
   --face-offset: calc(var(--face-angle) - var(--carousel-rotation));
   /* Enlarge the portrait continuously over the last 45 degrees toward the front. */
   --portrait-focus: clamp(0, (cos(var(--face-offset)) - cos(45deg)) / (1 - cos(45deg)), 1);
+  --ink: #5c320f;
+  --ink-text: #fff6ea;
+  --ink-gold: #f6a318;
   transform: rotateY(var(--face-angle)) translateZ(var(--radius));
   filter: brightness(calc(.60 + .40 * cos(var(--face-offset))));
-  padding: min(12%, max(8px, 5cqh)) 14% min(9%, max(8px, 4cqh));
-  color: #4b3028;
-  display: flex;
-  flex-direction: column;
+  padding: 0;
+  color: var(--ink-text);
+  display: block;
   min-width: 0;
   background-color: transparent;
   background-image: var(--card-bg);
@@ -1164,14 +1168,22 @@ textarea:focus-visible {
 }
 
 .character-button {
-  margin-top: auto;
-  border: 1px solid currentColor;
-  border-radius: 30px;
-  padding: 10px 5px;
-  background: #4b3028;
-  color: #fff6ea;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 108px;
+  height: 108px;
+  margin-top: 2px;
+  border: 0;
+  border-radius: 50%;
+  padding: 8px 10px 10px;
+  background: var(--ink, #5c320f);
+  color: var(--ink-gold, #f6a318);
   cursor: pointer;
-  font-size: 12px;
+  font-size: 15px;
+  line-height: 1.25;
+  letter-spacing: 0.04em;
+  pointer-events: auto;
   transition:
     background 0.15s ease,
     transform 0.15s ease;
@@ -1179,8 +1191,8 @@ textarea:focus-visible {
 
 .character-button:hover:not(:disabled),
 .character-card[aria-current="true"]:hover .character-button:not(:disabled) {
-  background: #684737;
-  color: #fff6ea;
+  background: #734018;
+  color: #ffc14a;
 }
 
 .chippy {
@@ -1188,6 +1200,10 @@ textarea:focus-visible {
   --card-bg: url("../キャラクター背景/home-chippy-bg.png");
   --card-bg-size: 164.5% 111.1%;
   --card-bg-position: 53% 34%;
+  --character-tilt: 7deg;
+  --portrait-width: 118%;
+  --portrait-anchor: 2%;
+  --info-bottom: 6%;
 }
 
 .simpy {
@@ -1195,6 +1211,10 @@ textarea:focus-visible {
   --card-bg: url("../キャラクター背景/home-simpy-bg.png");
   --card-bg-size: 106% 100%;
   --card-bg-position: center top;
+  --character-tilt: -6deg;
+  --portrait-width: 108%;
+  --portrait-anchor: 0%;
+  --info-bottom: 9%;
 }
 
 .nasupy {
@@ -1202,12 +1222,11 @@ textarea:focus-visible {
   --card-bg: url("../キャラクター背景/home-nasupy-bg.png");
   --card-bg-size: 120% 109.9%;
   --card-bg-position: 52.2% 85%;
-  /* 全身が横に広いので、名前の上に収める */
-  --front-portrait-width: 0.74;
-}
-
-.nasupy .character-portrait img {
-  --front-portrait-height: min(var(--card-width) * 0.92, 48cqh);
+  --character-tilt: 5deg;
+  /* 横に広いので、頭が枠の外に出ない大きさにする */
+  --portrait-width: 96%;
+  --portrait-anchor: 0%;
+  --info-bottom: 4%;
 }
 
 .hitopy {
@@ -1215,58 +1234,102 @@ textarea:focus-visible {
   --card-bg: url("../キャラクター背景/home-hitopy-bg.png");
   --card-bg-size: 163.9% 108.9%;
   --card-bg-position: 49.7% 81.1%;
-  --front-portrait-width: 1.4;
+  --character-tilt: 8deg;
+  --portrait-width: 148%;
+  --portrait-anchor: 8%;
+  --info-bottom: 8%;
 }
 
 .character-portrait {
-  position: relative;
-  flex: 1 1 auto;
-  height: var(--portrait-height, 210px);
+  position: absolute;
+  inset: 0;
+  height: auto;
   min-height: 0;
+  pointer-events: none;
 }
 
 .character-portrait img {
-  --front-portrait-height: min(var(--card-width) * 1.68, 75cqh);
-  --portrait-lift: min(var(--card-width) * .24, 7cqh);
   position: absolute;
-  top: calc(4% - var(--portrait-focus) * (4% + var(--portrait-lift)));
+  top: calc(var(--portrait-focus) * -2%);
   left: 50%;
   translate: -50% 0;
-  width: calc(100% + var(--portrait-focus) * (var(--card-width) * var(--front-portrait-width, 1.18) - 100%));
-  height: calc(96% + var(--portrait-focus) * (var(--front-portrait-height) - 96%));
+  rotate: var(--character-tilt, 7deg);
+  scale: calc(1 + var(--portrait-focus) * 0.18);
+  transform-origin: center 40%;
+  width: var(--portrait-width, 124%);
+  height: 100%;
   object-fit: contain;
-  object-position: center calc((1 - var(--portrait-focus)) * 100%);
+  object-position: center var(--portrait-anchor, 0%);
   pointer-events: none;
 }
 
 .character-info {
-  position: relative;
-  padding: 12px 0 0;
+  position: absolute;
+  z-index: 1;
+  left: 6%;
+  right: 6%;
+  bottom: var(--info-bottom, 5%);
   display: flex;
   flex-direction: column;
-  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  pointer-events: none;
+  text-align: center;
+}
+
+.character-kana,
+.character-info h3,
+.character-subtitle,
+.character-description span {
+  background: var(--ink, #5c320f);
+  color: var(--ink-text, #fff6ea);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  /* 右が上になる傾き（反時計回り） */
+  rotate: -8deg;
+}
+
+.character-kana {
+  margin: 0;
+  padding: 2px 10px 3px;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  line-height: 1.3;
 }
 
 .character-info h3 {
-  font-size: 23px;
-  text-align: center;
-  letter-spacing: 2px;
   margin: 0;
+  padding: 1px 10px 3px;
+  background: var(--ink, #5c320f);
+  color: var(--ink-gold, #f6a318);
+  font-size: clamp(22px, 8cqi, 32px);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  line-height: 1.15;
+  text-align: center;
 }
 
 .character-subtitle {
-  text-align: center;
+  margin: 0;
+  padding: 2px 8px 3px;
   font-size: 13px;
+  line-height: 1.35;
 }
 
 .character-description {
-  font-size: 13px;
-  line-height: 1.7;
-  min-height: 90px;
+  margin: 0;
+  max-width: 100%;
+  font-size: 12.5px;
+  line-height: 1.9;
+  text-align: center;
 }
 
-.character-detail {
-  font-size: 12px;
+.character-description span {
+  display: inline-block;
+  padding: 1px 7px 2px;
+  line-height: 1.35;
+  white-space: nowrap;
 }
 
 .character-button:disabled {
@@ -1293,23 +1356,30 @@ textarea:focus-visible {
     0 0 14px rgba(28, 14, 8, 0.65);
 }
 
-@container (max-height: 500px) {
+@container (max-height: 560px) {
   .character-info {
-    padding-top: 0;
-    gap: clamp(3px, 1cqh, 8px);
+    gap: clamp(3px, 0.8cqh, 6px);
+    bottom: 2%;
   }
 
-  .character-info p {
-    margin: 0;
+  .character-info h3 {
+    font-size: clamp(18px, 6cqi, 24px);
+  }
+
+  .character-kana,
+  .character-subtitle,
+  .character-description {
+    font-size: 11px;
   }
 
   .character-description {
-    min-height: 0;
+    line-height: 1.7;
   }
 
   .character-button {
-    min-height: 36px;
-    padding-block: clamp(4px, 1.5cqh, 10px);
+    width: 84px;
+    height: 84px;
+    font-size: 13px;
   }
 }
 
@@ -1407,42 +1477,41 @@ textarea:focus-visible {
   }
 
   .character-card {
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
-    padding-inline: 8%;
-  }
-
-  .character-portrait {
-    align-self: stretch;
-    flex: 1;
-    height: auto;
+    padding-inline: 0;
   }
 
   .character-portrait img {
     --front-portrait-height: 100%;
     --portrait-lift: 0px;
-    width: calc(100% + var(--portrait-focus) * 20%);
+    width: calc(88% + var(--portrait-focus) * 16%);
   }
 
   .character-info {
-    flex: 1.4;
-    min-width: 0;
-    line-height: 1.25;
+    left: 18%;
+    right: 4%;
+    bottom: 3%;
+    gap: 3px;
+    line-height: 1.2;
   }
 
   .character-info h3 {
-    font-size: 20px;
+    font-size: 18px;
   }
 
   .character-description {
-    font-size: 12px;
-    line-height: 1.3;
+    font-size: 11px;
+    line-height: 1.55;
   }
 
-  .character-subtitle,
-  .character-detail {
+  .character-kana,
+  .character-subtitle {
     font-size: 11px;
+  }
+
+  .character-button {
+    width: 72px;
+    height: 72px;
+    font-size: 12px;
   }
 }
 
@@ -1456,28 +1525,22 @@ textarea:focus-visible {
     padding-block-end: 4px;
   }
 
-  .character-card {
-    padding-block: 5px;
-  }
-
   .character-info {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
     gap: 2px;
   }
 
   .character-info h3 {
-    font-size: 18px;
-    text-align: left;
+    font-size: 16px;
   }
 
-  .character-info > :is(.character-description, .character-detail, .character-button) {
-    grid-column: 1 / -1;
+  .character-kana {
+    display: none;
   }
 
   .character-button {
-    min-height: 32px;
+    width: 64px;
+    height: 64px;
+    font-size: 11px;
   }
 }
 
@@ -8882,7 +8945,7 @@ html.is-descending .descent-screen {
   }
 
   .character-button:active:not(:disabled) {
-    background: #684737;
+    background: #734018;
   }
 
   .carousel-arrow:active {

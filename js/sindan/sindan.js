@@ -28,7 +28,9 @@ const screens = {
   result: document.getElementById("diagnosis-result"),
 };
 const startButton = document.getElementById("diagnosis-start-button");
+const redoButton = document.getElementById("diagnosis-redo");
 const chatLog = document.getElementById("diagnosis-chat");
+const chatScroll = chatLog.parentElement;
 const ZARPY_ICON = "./地底人診断素材/zarpy-icon.png";
 
 let answers = [];
@@ -117,16 +119,18 @@ function questionTurn(index, selected) {
 }
 
 function scrollCurrentQuestion() {
-  const screen = screens.question;
-  if (!screen) return;
+  if (!chatScroll) return;
   const target = chatLog.querySelector(".diagnosis-turn.is-current")
     || chatLog.querySelector(".diagnosis-chat-actions");
   if (!target) return;
-  const screenRect = screen.getBoundingClientRect();
+  const screenRect = chatScroll.getBoundingClientRect();
   const targetRect = target.getBoundingClientRect();
-  const delta = (targetRect.top + targetRect.height / 2) - (screenRect.top + screenRect.height / 2);
+  const margin = 12;
+  const centered = (targetRect.top + targetRect.height / 2) - (screenRect.top + screenRect.height / 2);
+  const showBottom = targetRect.bottom - (screenRect.bottom - margin);
+  const delta = Math.max(centered, showBottom);
   const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-  screen.scrollTo({ top: screen.scrollTop + delta, behavior });
+  chatScroll.scrollTo({ top: chatScroll.scrollTop + delta, behavior });
 }
 
 function renderChat() {
@@ -167,11 +171,7 @@ function renderChat() {
     resultButton.type = "button";
     resultButton.append(el("span", "diagnosis-chat-chevron", "›"));
     resultButton.addEventListener("click", showResult);
-    const redoButton = el("button", "diagnosis-chat-redo");
-    redoButton.type = "button";
-    redoButton.append(el("span", "diagnosis-chat-chevron", "‹"), "はじめからやり直す");
-    redoButton.addEventListener("click", redoChat);
-    actions.append(resultButton, redoButton);
+    actions.append(resultButton);
     nodes.push(actions);
   } else {
     nodes.push(el("div", "diagnosis-chat-spacer"));
@@ -187,12 +187,6 @@ function renderChat() {
 function selectOption(index) {
   answers[currentIndex] = index;
   currentIndex += 1;
-  renderChat();
-}
-
-function redoChat() {
-  answers = [];
-  currentIndex = 0;
   renderChat();
 }
 
@@ -388,3 +382,4 @@ function restart() {
 }
 
 startButton.addEventListener("click", start);
+redoButton.addEventListener("click", restart);
