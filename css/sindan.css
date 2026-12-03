@@ -183,9 +183,8 @@
 .home-screen:has(#diagnosis-view-content:not([hidden]) #diagnosis-start:not([hidden])) .home-header {
   position: absolute;
   z-index: 6;
-  top: clamp(8px, 1.8dvh, 16px);
-  right: 24px;
-  left: 24px;
+  top: var(--home-header-inset-top);
+  inset-inline: var(--home-header-inset-inline);
 }
 
 .home-screen:has(#diagnosis-view-content:not([hidden]) #diagnosis-question:not([hidden])) {
@@ -206,7 +205,7 @@
 .home-screen:has(#diagnosis-view-content:not([hidden]) #diagnosis-question:not([hidden])) .home-header {
   flex: none;
   box-sizing: border-box;
-  padding: clamp(8px, 1.8dvh, 16px) 24px 12px;
+  padding: var(--home-header-inset-top) var(--home-header-inset-inline) 12px;
 }
 
 .diagnosis-view:has(#diagnosis-question:not([hidden])) {
@@ -679,6 +678,13 @@
   overflow: hidden;
   gap: 0;
   padding: 0;
+}
+
+@media (min-width: 651px) and (hover: hover) and (pointer: fine) {
+  html:not(.is-phone-landscape) .home-screen:has(#diagnosis-view-content:not([hidden]) #diagnosis-result:not([hidden])) .home-header {
+    flex: none;
+    padding: var(--home-header-inset-top) var(--home-header-inset-inline) 0;
+  }
 }
 
 .diagnosis-view:has(#diagnosis-result:not([hidden])) {
@@ -1389,13 +1395,12 @@ html.is-phone-landscape .diagnosis-guide-button {
 
 @media (max-width: 650px) {
   .home-screen:has(#diagnosis-view-content:not([hidden]) #diagnosis-start:not([hidden])) .home-header {
-    top: clamp(8px, 1.8dvh, 16px);
     right: 15px;
     left: 15px;
   }
 
   .home-screen:has(#diagnosis-view-content:not([hidden]) #diagnosis-question:not([hidden])) .home-header {
-    padding: clamp(8px, 1.8dvh, 16px) 15px 8px;
+    padding: var(--home-header-inset-top) 15px 8px;
   }
 }
 

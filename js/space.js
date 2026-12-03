@@ -735,6 +735,7 @@ export function friendshipChange(data, legacy, delta, storyField) {
 }
 
 // 住人の家とひとこと
+// 室内の操作範囲は画像に対する左・上・幅・高さの割合（%）。
 const HOUSE_TYPES = [
   {
     id: "home-1",
@@ -745,9 +746,23 @@ const HOUSE_TYPES = [
       dark: "./images/home-1-interior-dark.webp",
       description: "丸い窓と階段のある木の部屋",
       lightLabel: "暖炉の火",
+      light: [71.4, 59, 14.4, 25],
+      door: [55, 44, 14, 32],
     },
   },
-  { id: "home-2", name: "どんぐりの家", description: "小さな灯りが迎えてくれる家。" },
+  {
+    id: "home-2",
+    name: "どんぐりの家",
+    description: "小さな灯りが迎えてくれる家。",
+    interior: {
+      lit: "./images/home-2-interior-lit.webp",
+      dark: "./images/home-2-interior-dark.webp",
+      description: "花で飾られた木の扉と、小さな壁の灯りがある部屋",
+      lightLabel: "壁の灯り",
+      light: [87.5, 46, 10, 19],
+      door: [21, 19, 17, 40],
+    },
+  },
   {
     id: "home-3",
     name: "丸太の家",
@@ -757,9 +772,23 @@ const HOUSE_TYPES = [
       dark: "./images/home-3-interior-dark.webp?v=2",
       description: "壁に絵が描かれた、吊りランプのある丸太の部屋",
       lightLabel: "吊りランプ",
+      light: [41.7, 3, 13, 22],
+      door: [39, 42, 18.5, 30],
     },
   },
-  { id: "home-4", name: "きのこの家", description: "きのこの屋根で、ひと休み。" },
+  {
+    id: "home-4",
+    name: "きのこの家",
+    description: "きのこの屋根で、ひと休み。",
+    interior: {
+      lit: "./images/home-4-interior-lit.webp",
+      dark: "./images/home-4-interior-dark.webp",
+      description: "丸い窓と、きのこの形の棚がある部屋",
+      lightLabel: "窓の明かり",
+      light: [54, 24, 16, 26],
+      door: [10.3, 30, 13.2, 44],
+    },
+  },
   {
     id: "home-5",
     name: "花のつぼみの家",
@@ -769,9 +798,23 @@ const HOUSE_TYPES = [
       dark: "./images/home-5-interior-dark.webp",
       description: "葉っぱの扉とランプのある花びらの部屋",
       lightLabel: "ランプ",
+      light: [66, 55, 13, 22],
+      door: [26, 26, 23, 51],
     },
   },
-  { id: "home-6", name: "松ぼっくり屋根の家", description: "木の階段をのぼって、まあるい扉へ。" },
+  {
+    id: "home-6",
+    name: "松ぼっくり屋根の家",
+    description: "木の階段をのぼって、まあるい扉へ。",
+    interior: {
+      lit: "./images/home-6-interior-lit.webp",
+      dark: "./images/home-6-interior-dark.webp",
+      description: "松ぼっくりの飾り、丸い木の扉、暖炉のある部屋",
+      lightLabel: "暖炉の火",
+      light: [75, 60, 14, 26],
+      door: [21.5, 35, 22.5, 37.5],
+    },
+  },
 ];
 const clamp = (value) => Math.min(1, Math.max(0, value));
 export const HOUSE_MESSAGE_LIFETIME_MS = 24 * 60 * 60 * 1000;
@@ -832,7 +875,6 @@ export function createSpaceHousing({ onChange, canSave, ownerName = () => "私",
   const viewport = byId("space-map-viewport");
   const wrapper = byId("space-map-wrapper");
   const picker = byId("house-picker");
-  const status = byId("house-map-status");
   const previewEnter = byId("house-preview-enter");
   const grounds = [];
   const movePreview = document.createElement("div");
@@ -848,7 +890,6 @@ export function createSpaceHousing({ onChange, canSave, ownerName = () => "私",
   let revision = 0;
   let saveQueue = Promise.resolve();
   let hasSaveError = false;
-  const message = (text) => { status.textContent = text; };
 
   function positionElement(element, house) {
     element.style.left = `clamp(95px, ${house.x * 100}%, calc(100% - 95px))`;
@@ -954,21 +995,13 @@ export function createSpaceHousing({ onChange, canSave, ownerName = () => "私",
     const trigger = own ? element : document.createElement("button");
     trigger.type = "button";
     if (own) {
-      const hasInterior = Boolean(type.interior);
       trigger.disabled = mode === "move";
-      trigger.setAttribute("aria-label", `私の家、${type.name}、${houseLocation(house)}${hasInterior ? "、家に入る" : ""}`);
-      if (hasInterior) trigger.setAttribute("aria-haspopup", "dialog");
+      trigger.setAttribute("aria-label", `私の家、${type.name}、${houseLocation(house)}、家に入る`);
+      trigger.setAttribute("aria-haspopup", "dialog");
       trigger.addEventListener("click", (event) => {
         event.stopPropagation();
-        if (mode || event.target.closest(".house-speech")) return;
-        if (hasInterior) onOwnHouseSelect(house);
-        else message("この家の中はまだ準備中です。ダブルクリックか「移動」で場所を変えられます。");
+        if (!mode && !event.target.closest(".house-speech")) onOwnHouseSelect(house);
       });
-      if (!hasInterior) {
-        trigger.addEventListener("dblclick", (event) => {
-          if (!event.target.closest(".house-speech")) startMove(event);
-        });
-      }
     } else {
       trigger.className = "resident-house-trigger";
       trigger.disabled = Boolean(mode);
@@ -1036,11 +1069,11 @@ export function createSpaceHousing({ onChange, canSave, ownerName = () => "私",
       if (house?.layer === index + 1) ground.appendChild(houseElement(house, ownerName(), true, ownerId()));
     });
     arrangeSpeechBubbles();
-    ["house-move", "house-flip", "house-remove"].forEach((id) => {
+    ["house-move", "house-remove", "space-go-home"].forEach((id) => {
       byId(id).disabled = !house || Boolean(mode);
     });
     byId("house-add").disabled = Boolean(mode);
-    byId("house-add-label").textContent = house ? "家を着せ替える" : "家を選ぶ";
+    byId("house-add-label").textContent = house ? "家を着せ替える" : "家を作る";
     byId("house-cancel").hidden = !mode;
     byId("house-retry").hidden = !hasSaveError;
     const preview = byId("house-preview-image");
@@ -1055,43 +1088,38 @@ export function createSpaceHousing({ onChange, canSave, ownerName = () => "私",
       preview.removeAttribute("src");
       preview.alt = "";
     }
-    byId("house-location-text").textContent = houseLocation(house);
-    byId("change-interior-btn").textContent = house ? "家のデザインを変更" : "家を選ぶ";
     byId("house-save-note").hidden = canSave();
   }
 
-  function save(text) {
+  function save() {
     const version = ++revision;
     const result = onChange(houses.map((house) => ({ ...house })), saveQueue);
     saveQueue = Promise.resolve(result).catch(() => { });
-    message(canSave() ? `${text} 保存中…` : `${text}（ゲスト：今回のプレイのみ）`);
     Promise.resolve(result).then(() => {
       if (version !== revision) return;
       hasSaveError = false;
       render();
-      message(canSave() ? `${text} 保存しました。` : `${text}（ゲスト：今回のプレイのみ）`);
     }).catch(() => {
       if (version !== revision) return;
       hasSaveError = true;
       render();
-      message("家を保存できませんでした。通信を確認して「保存を再試行」を押してね。");
     });
   }
 
-  function finishChange(text) {
+  function finishChange() {
     mode = null;
     pendingType = null;
     render();
-    save(text);
+    save();
   }
 
   function placeHouse(layer, x, y) {
     if (mode === "move" && houses[0]) {
       Object.assign(houses[0], { layer, x, y });
-      finishChange("家を移動しました。");
+      finishChange();
     } else if (mode === "add" && pendingType && !houses.length) {
       houses = [{ id: crypto.randomUUID(), type: pendingType, layer, x, y, flipped: false }];
-      finishChange("あなたの家を置きました。");
+      finishChange();
     }
   }
 
@@ -1120,13 +1148,12 @@ export function createSpaceHousing({ onChange, canSave, ownerName = () => "私",
       picker.close();
       if (houses[0]) {
         houses[0].type = type.id;
-        finishChange("家のデザインを変更しました。");
+        finishChange();
       } else {
         pendingType = type.id;
         mode = "add";
         render();
         onPlacementStart();
-        message("マップの好きな場所をクリックして、家を置いてね。1〜3層から選べます。");
         grounds.find((ground) => {
           const rect = ground.getBoundingClientRect();
           return rect.bottom > viewport.getBoundingClientRect().top && rect.top < viewport.getBoundingClientRect().bottom;
@@ -1140,7 +1167,6 @@ export function createSpaceHousing({ onChange, canSave, ownerName = () => "私",
     mode = null;
     pendingType = null;
     render();
-    message("配置をキャンセルしました。");
   }
 
   function startMove(event) {
@@ -1149,11 +1175,10 @@ export function createSpaceHousing({ onChange, canSave, ownerName = () => "私",
     render();
     onPlacementStart();
     if (event.detail > 0) followMovePointer(event);
-    message("マウスを動かして、家を置きたい場所をクリックしてね。タッチならタップで移動できます。");
     viewport.focus({ preventScroll: true });
   }
 
-  ["house-add", "change-interior-btn"].forEach((id) => byId(id).addEventListener("click", openPicker));
+  byId("house-add").addEventListener("click", openPicker);
   previewEnter.addEventListener("click", () => onOwnHouseSelect(houses[0]));
   byId("house-picker-close").addEventListener("click", () => picker.close());
   picker.addEventListener("click", (event) => { if (event.target === picker) picker.close(); });
@@ -1161,27 +1186,13 @@ export function createSpaceHousing({ onChange, canSave, ownerName = () => "私",
     startMove(event);
     viewport.querySelector(".own-house")?.scrollIntoView({ block: "center", inline: "center", behavior: "auto" });
   });
-  byId("house-flip").addEventListener("click", () => {
-    if (!houses[0]) return;
-    houses[0].flipped = !houses[0].flipped;
-    finishChange("家の向きを変えました。");
-  });
   byId("house-remove").addEventListener("click", () => {
     houses = [];
-    finishChange("家をしまいました。いつでも置き直せます。");
+    finishChange();
   });
   byId("house-cancel").addEventListener("click", cancel);
-  byId("house-retry").addEventListener("click", () => save("家を更新しました。"));
+  byId("house-retry").addEventListener("click", save);
   document.addEventListener("keydown", (event) => { if (event.key === "Escape" && mode) cancel(); });
-  document.querySelectorAll("[data-house-layer]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const layer = grounds[Number(button.dataset.houseLayer) - 1].parentElement;
-      viewport.scrollBy({
-        top: layer.getBoundingClientRect().top - viewport.getBoundingClientRect().top,
-        behavior: "auto",
-      });
-    });
-  });
   render();
 
   return {
@@ -1212,7 +1223,6 @@ export function createSpaceHousing({ onChange, canSave, ownerName = () => "私",
       picker.close();
       render();
       viewport.scrollTo({ left: 0, top: 0 });
-      message("「家を選ぶ」で、お気に入りの家をひとつ選んでね。");
     },
     cancel() { if (mode) cancel(); if (picker.open) picker.close(); },
   };
@@ -1545,6 +1555,15 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
     if (dialog.open) renderBox();
   }
 
+  function showPickupStatus(message) {
+    if (view.hidden) return;
+    const notice = document.createElement("span");
+    notice.className = "space-item-notice";
+    notice.textContent = message;
+    notice.addEventListener("animationend", () => notice.remove(), { once: true });
+    status.replaceChildren(notice);
+  }
+
   async function pickup(item, button) {
     const session = getSession();
     if (!session.uid || !isCurrentSession(session) || button.hidden || pending.has(item.id)) return;
@@ -1563,13 +1582,13 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
         };
       });
       if (result) {
-        status.textContent = result.spaceInventory
+        showPickupStatus(result.spaceInventory
           ? `${item.name}をひろいました！`
-          : "このアイテムはもうすぐまた見つかるよ。";
+          : "このアイテムはもうすぐまた見つかるよ。");
       }
     } catch (error) {
       console.error("アイテムの保存エラー:", error);
-      if (isCurrentSession(session)) status.textContent = "保存できませんでした。もう一度ひろってね。";
+      if (isCurrentSession(session)) showPickupStatus("保存できませんでした。もう一度ひろってね。");
     } finally {
       if (pending.get(item.id) === session) {
         pending.delete(item.id);
@@ -1634,6 +1653,7 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
   function renderMail() {
     const unclaimed = mail.some((letter) => !letter.claimedAt);
     unread.hidden = !unclaimed;
+    mailOpen.setAttribute("aria-label", unclaimed ? "メールボックス（未受取あり）" : "メールボックス");
     if (!mailbox.open) return;
     mailStatus.textContent = mailMessage || (mail.length ? "" : "届いたプレゼントはまだありません。");
     mailList.hidden = mail.length === 0;
@@ -1776,12 +1796,12 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
     clearTimeout(respawnTimer);
     dialog.close();
     mailbox.close();
-    status.textContent = "";
+    status.replaceChildren();
     unsubscribeMail?.();
     unsubscribeMail = null;
     mail = [];
     mailMessage = "";
-    unread.hidden = true;
+    renderMail();
   }
 
   return {
@@ -1899,6 +1919,7 @@ export function createSpaceView({
   const houseInteriorArt = document.getElementById("house-interior-art");
   const houseInteriorTitle = document.getElementById("house-interior-title");
   const houseInteriorLight = document.getElementById("house-interior-light");
+  const houseInteriorDoor = document.getElementById("house-interior-door");
 
   // ③ 掲示板
   const boardPostForm = document.getElementById("board-post-form");
@@ -1998,6 +2019,15 @@ export function createSpaceView({
     houseInteriorLight.title = `${label}を${lit ? "消す" : "つける"}`;
   }
 
+  function positionHouseHotspot(button, [left, top, width, height]) {
+    Object.assign(button.style, {
+      left: `${left + width / 2}%`,
+      top: `${top + height / 2}%`,
+      width: `${width}%`,
+      height: `${height}%`,
+    });
+  }
+
   function openHouseInterior(house, title) {
     const interior = getHouseInterior(house);
     if (!interior || houseInterior.open) return;
@@ -2010,6 +2040,8 @@ export function createSpaceView({
       darkImage.className = "house-interior-dark";
       darkImage.src = interior.dark;
       houseInteriorArt.replaceChildren(litImage, darkImage);
+      positionHouseHotspot(houseInteriorLight, interior.light);
+      positionHouseHotspot(houseInteriorDoor, interior.door);
       houseInterior.dataset.interiorType = house.type;
     }
     houseInteriorTitle.textContent = title;
@@ -2022,16 +2054,20 @@ export function createSpaceView({
     setHouseLightLit(houseInteriorLight.getAttribute("aria-pressed") !== "true");
   });
 
+  houseInteriorDoor.addEventListener("click", () => {
+    houseInterior.close();
+    residentProfileDialog.close();
+  });
+
   houseInterior.addEventListener("close", () => {
     if (houseInterior.open || view.hidden || homeScreen.hidden) return;
     if (residentProfileDialog.open) {
       if (!residentProfileDialog.contains(document.activeElement)) {
         residentProfileDialog.querySelector(".resident-profile-close").focus();
       }
-    } else if (
-      document.activeElement === document.body ||
-      houseInterior.contains(document.activeElement)
-    ) {
+    } else if (!residentProfileOwnerId && (
+      document.activeElement === document.body || houseInterior.contains(document.activeElement)
+    )) {
       // Presence updates can replace the house button while its interior is open.
       const trigger = spaceMapViewport.querySelector(".own-house");
       (trigger || spaceMapViewport).focus({ preventScroll: true });
@@ -2446,34 +2482,12 @@ export function createSpaceView({
   const spaceMapSize = spaceMapCanvas.parentElement;
   const spaceMapZoomReset = document.getElementById("space-map-zoom-reset");
   const spaceMapZoomValue = document.getElementById("space-map-zoom-value");
-  const currentLayerIndicator = document.getElementById(
-    "current-layer-indicator",
-  );
-  const spaceMinimapToggle = document.getElementById("space-minimap-toggle");
-  const spaceMinimapPanel = document.getElementById("space-minimap-panel");
   const spaceMinimapSurface = document.getElementById("space-minimap-surface");
   const spaceMinimapWindow = document.getElementById("space-minimap-window");
+  const spaceMinimapDepthValue = document.getElementById("space-minimap-depth-value");
   const defaultMapZoom = 1;
   let mapZoom = defaultMapZoom;
   let mapGesture = null;
-
-  function setMinimapExpanded(expanded) {
-    if (!expanded && spaceMinimapPanel.contains(document.activeElement)) {
-      spaceMinimapToggle.focus({ preventScroll: true });
-    }
-    spaceMinimapToggle.setAttribute("aria-expanded", String(expanded));
-    spaceMinimapPanel.inert = !expanded;
-  }
-
-  spaceMinimapToggle.addEventListener("click", () => {
-    setMinimapExpanded(spaceMinimapPanel.inert);
-  });
-  spaceMinimapToggle.parentElement.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || spaceMinimapPanel.inert) return;
-    event.preventDefault();
-    event.stopPropagation();
-    setMinimapExpanded(false);
-  });
 
   function focusMapOnHome() {
     const house = spaceMapViewport.querySelector(".own-house");
@@ -2503,36 +2517,36 @@ export function createSpaceView({
     });
   }
 
-  function centerMapOnNpc(marker) {
+  function centerMapOnElement(element) {
     const viewportRect = spaceMapViewport.getBoundingClientRect();
-    const markerRect = marker.getBoundingClientRect();
+    const elementRect = element.getBoundingClientRect();
     let visibleRight = viewportRect.right;
     if (!spaceRightPanel.hidden) {
       const panelLeft = spaceRightPanel.getBoundingClientRect().left;
       const maxScrollLeft = spaceMapViewport.scrollWidth - spaceMapViewport.clientWidth;
       const remainingScroll = maxScrollLeft - spaceMapViewport.scrollLeft;
-      if (panelLeft - viewportRect.left < markerRect.width + 32 ||
-          markerRect.right - remainingScroll > panelLeft) {
+      if (panelLeft - viewportRect.left < elementRect.width + 32 ||
+        elementRect.right - remainingScroll > panelLeft) {
         setSpacePanelCollapsed(true);
       } else {
         visibleRight = panelLeft;
       }
     }
     spaceMapViewport.scrollBy({
-      left: markerRect.left + markerRect.width / 2 - (viewportRect.left + visibleRight) / 2,
-      top: markerRect.top + markerRect.height / 2 - (viewportRect.top + viewportRect.bottom) / 2,
+      left: elementRect.left + elementRect.width / 2 - (viewportRect.left + visibleRight) / 2,
+      top: elementRect.top + elementRect.height / 2 - (viewportRect.top + viewportRect.bottom) / 2,
       behavior: "auto",
     });
   }
 
   function focusMapOnNpc({ marker, trigger }) {
-    centerMapOnNpc(marker);
+    centerMapOnElement(marker);
     const rect = trigger.getBoundingClientRect();
     const center = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
     // 地層の端で操作パネルに重なる場合も、地底人をクリックできる位置まで寄る。
     if (!trigger.contains(center) && mapZoom < 2) {
       setMapZoom(2);
-      centerMapOnNpc(marker);
+      centerMapOnElement(marker);
     }
     trigger.focus({ preventScroll: true });
   }
@@ -2544,21 +2558,9 @@ export function createSpaceView({
     const viewportWidth = spaceMapViewport.clientWidth;
     const viewportHeight = spaceMapViewport.clientHeight;
     const scrollTop = spaceMapViewport.scrollTop;
-    const maxScroll = Math.max(1, mapHeight - viewportHeight);
-
-    // 現在表示中の地層と深度を計算してバッジに表示
-    const centerPos = scrollTop + Math.min(viewportHeight, mapHeight) * 0.45;
-    const depthMeters = Math.min(
-      300,
-      Math.max(0, Math.round((scrollTop / maxScroll) * 300)),
-    );
-    let layerText = "第1層（上層）";
-    if (centerPos >= (mapHeight * 2) / 3) {
-      layerText = "第3層（深層）";
-    } else if (centerPos >= mapHeight / 3) {
-      layerText = "第2層（中層）";
-    }
-    currentLayerIndicator.textContent = `${layerText}｜地下 -${depthMeters}m`;
+    const maxScrollTop = Math.max(1, mapHeight - viewportHeight);
+    const depth = String(Math.round(clamp(scrollTop / maxScrollTop) * 300));
+    if (spaceMinimapDepthValue.textContent !== depth) spaceMinimapDepthValue.textContent = depth;
     spaceMinimapWindow.style.width = `${clamp(viewportWidth / mapWidth) * 100}%`;
     spaceMinimapWindow.style.height = `${clamp(viewportHeight / mapHeight) * 100}%`;
     spaceMinimapWindow.style.left = `${(spaceMapViewport.scrollLeft / mapWidth) * 100}%`;
@@ -2597,9 +2599,6 @@ export function createSpaceView({
     updateMapScrollbar();
   }
 
-  document
-    .getElementById("space-go-home")
-    .addEventListener("click", focusMapOnHome);
   spaceMapZoomReset.addEventListener("click", () => {
     const rect = spaceMapViewport.getBoundingClientRect();
     zoomMapAt(defaultMapZoom, rect.left + rect.width / 2, rect.top + rect.height / 2);
@@ -2636,7 +2635,7 @@ export function createSpaceView({
   });
 
   if (spaceMapViewport) {
-    // スクロール時に深度表示を同期
+    // スクロール時に全体マップの表示範囲を同期
     spaceMapViewport.addEventListener("scroll", updateMapScrollbar, {
       passive: true,
     });
@@ -2794,6 +2793,13 @@ export function createSpaceView({
   const spaceRightPanel = document.getElementById("space-right-panel");
   const SPACE_PANEL_PREF_KEY = "deepys-space-panel-collapsed";
 
+  document.getElementById("space-go-home").addEventListener("click", () => {
+    const house = spaceMapViewport.querySelector(".own-house");
+    if (!house) return;
+    centerMapOnElement(house);
+    house.focus({ preventScroll: true });
+  });
+
   function setSpacePanelCollapsed(collapsed) {
     if (collapsed && spaceRightPanel.contains(document.activeElement))
       toggleSpacePanel.focus();
@@ -2880,7 +2886,6 @@ export function createSpaceView({
       houseInterior.close();
       residentProfileDialog.close();
       spaceHousing.cancel();
-      setMinimapExpanded(false);
     },
     reset() {
       mapGesture = null;
