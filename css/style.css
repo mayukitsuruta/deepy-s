@@ -17,7 +17,8 @@
 /* ファーストビュー */
 .first-view {
   position: relative;
-  background-image: url("../images/firstview.webp");
+  background-color: #2a160e;
+  background-image: url("../LP画像/fv-bg.png");
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -34,39 +35,25 @@
 
 .meet-button {
   position: absolute;
-  left: 47%;
-  bottom: 13%;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
   box-sizing: border-box;
-  width: min(22vw, 196px);
-  height: auto;
-  aspect-ratio: 1;
+  width: min(46vw, 480px);
   border: 0;
-  padding: 16px 12px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 50%, #f7fbff 0 68%, #d5dbe2 69% 84%, #c3cad2 85%);
-  box-shadow: 0 10px 18px rgba(28, 16, 8, 0.28);
-  color: #ef8a22;
+  padding: 0;
+  background: transparent;
   cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  text-align: center;
-  line-height: 1.2;
 }
 
-.meet-button-kicker {
-  font-size: clamp(14px, 1.5vw, 20px);
-  font-weight: 800;
-}
-
-.meet-button-label {
-  font-size: clamp(11px, 1.15vw, 15px);
+.meet-button img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .meet-button:hover {
-  transform: translateY(-3px);
+  translate: -50% calc(-50% - 4px);
 }
 
 .meet-button:focus-visible {
@@ -568,133 +555,211 @@ body:has(#landing-screen:not([hidden])) {
   outline-offset: 3px;
 }
 
-/* 参加方法選択画面：木の板の上にボタンを置く */
-.login-screen {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  background: #fff;
-  color: #2b2118;
+/* 参加方法選択画面：壁の上に看板を重ねる */
+.login-screen,
+.guest-screen,
+.signin-screen {
+  position: relative;
+  display: block;
+  height: 100dvh;
+  padding: 0;
+  overflow: hidden;
+  background: #c4622c url("../LP画像/login-bg-2.png") center top / cover no-repeat;
+  color: #4a2c16;
 }
 
 .login-stage {
-  width: min(860px, 100%);
-}
-
-.login-heading-wrap {
-  width: 58%;
-  margin-left: auto;
-  margin-right: 2%;
-  text-align: center;
-}
-
-.login-heading-wrap h2 {
-  margin: 0;
-  font-size: clamp(22px, 3vw, 34px);
-  letter-spacing: 0.04em;
-}
-
-.login-heading-wrap p {
-  margin: 6px 0 8px;
-  font-size: clamp(16px, 2vw, 22px);
-}
-
-.login-art-wrap {
-  position: relative;
+  position: absolute;
+  left: 50%;
+  bottom: -2%;
+  width: min(740px, 78vw);
+  translate: -66% 0;
 }
 
 .login-art {
   display: block;
   width: 100%;
   height: auto;
+  pointer-events: none;
 }
 
 .login-board {
   position: absolute;
-  left: 40%;
-  top: 4%;
-  width: 50%;
+  left: 38%;
+  right: 5%;
+  top: 6%;
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-start;
-  gap: clamp(6px, 1.1vh, 10px);
+  align-items: center;
+  gap: clamp(8px, 1.5vh, 14px);
+}
+
+#login-screen .login-board {
+  gap: clamp(16px, 2.6vh, 26px);
+}
+
+#login-screen .login-heading-wrap {
+  margin-bottom: clamp(28px, 5vh, 48px);
+}
+
+.login-heading-wrap {
+  width: 100%;
+  margin: 0 0 2px;
+  text-align: center;
+}
+
+.login-heading-wrap h2 {
+  margin: 0;
+  color: #4a2c16;
+  font-size: clamp(20px, 2.5vw, 30px);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.login-heading-wrap p {
+  margin: 4px 0 0;
+  color: #5a3818;
+  font-size: clamp(13px, 1.6vw, 18px);
+  font-weight: 700;
 }
 
 .login-board button {
-  width: 100%;
-  padding: clamp(8px, 1.4vh, 14px) 10px;
-  border-radius: 30px;
-  border: 2px solid #4a3024;
-  background: #fffdf8;
-  color: #3a2618;
-  font-size: clamp(13px, 1.6vw, 18px);
+  width: min(100%, 280px);
+  min-height: 46px;
+  padding: 10px 16px;
+  border: 3px solid #f08a1f;
+  border-radius: 999px;
+  background: #fff;
+  color: #4a2c16;
+  font: inherit;
+  font-size: clamp(15px, 1.7vw, 18px);
+  font-weight: 800;
   cursor: pointer;
+  box-shadow: none;
 }
 
 .login-board button:hover {
-  background: #ff9138;
-  color: #2b160c;
+  background: #fff4e8;
+  color: #4a2c16;
 }
 
-.login-board .google-login-button {
+#login-screen .login-board :is(.google-login-button, .login-board-accent) {
   margin: 0;
+  gap: 0;
+  border-color: #f08a1f;
+  background: #f08a1f;
+  color: #fff;
+  font-size: clamp(15px, 1.7vw, 18px);
+  font-weight: 800;
+  box-shadow: none;
+}
+
+#login-screen .login-board :is(.google-login-button, .login-board-accent):hover {
+  background: #ff9a3c;
+  color: #fff;
+}
+
+#login-screen .login-board .google-mark {
+  display: none;
+}
+
+:is(#guest-screen, #signin-screen, #register-modal) .login-board-accent {
+  margin: 0;
+  border-color: #f08a1f;
+  background: #f08a1f;
+  color: #fff;
+  font-weight: 800;
+  box-shadow: none;
+}
+
+:is(#guest-screen, #signin-screen, #register-modal) .login-board-accent:hover {
+  background: #ff9a3c;
+  color: #fff;
 }
 
 .login-board .google-auth-message {
   margin: 0;
   text-align: center;
-  color: #4a3024;
+  color: #4a2c16;
 }
 
-/* ゲスト参加画面 */
-.guest-screen {
+.login-board form {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 30px;
-  background: #fffaf2;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: min(100%, 280px);
+  margin: 0;
 }
 
-.guest-content {
-  width: min(100%, 450px);
+#guest-screen .login-heading-wrap {
+  margin-bottom: clamp(28px, 5vh, 44px);
+}
+
+#guest-screen #guest-form {
+  gap: clamp(18px, 3vh, 28px);
+}
+
+:is(#register-password, #signin-password) {
+  margin-bottom: clamp(18px, 3vh, 32px);
+}
+
+.login-board label {
+  color: #4a2c16;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.login-board input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 3px solid #f08a1f;
+  border-radius: 12px;
+  background: #fff;
+  color: #4a2c16;
+  font: inherit;
+  font-size: 16px;
+}
+
+.login-board input::placeholder {
+  color: #c4a48a;
+}
+
+.entry-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.login-board .entry-back {
+  width: auto;
+  min-height: 0;
+  margin-top: 2px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #4a2c16;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: underline;
+  box-shadow: none;
+}
+
+.login-board :is(#signin-message, #register-message) {
+  margin: 0;
+  min-height: 0;
+  color: #8a3a28;
+  font-size: 13px;
   text-align: center;
 }
 
-.guest-content h2 {
-  font-size: 32px;
-}
-
-#guest-form {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  margin-top: 30px;
-}
-
-#guest-name {
-  padding: 15px;
-  border: 2px solid #333;
-  border-radius: 12px;
-  font-size: 18px;
-}
-
-#guest-form button {
-  padding: 15px;
-  border: none;
-  border-radius: 30px;
-  background: #ff9138;
-  font-size: 18px;
-  cursor: pointer;
-}
-
-#back-to-login {
-  margin-top: 25px;
-  border: none;
-  background: transparent;
-  text-decoration: underline;
-  cursor: pointer;
+.login-board :is(#signin-message, #register-message):empty {
+  display: none;
 }
 
 body {
@@ -1197,9 +1262,9 @@ textarea:focus-visible {
 
 .chippy {
   --card-color: #e9e9b2;
-  --card-bg: url("../キャラクター背景/home-chippy-bg.png");
-  --card-bg-size: 164.5% 111.1%;
-  --card-bg-position: 53% 34%;
+  --card-bg: url("../キャラクター背景/home-chippy.png");
+  --card-bg-size: contain;
+  --card-bg-position: center;
   --character-tilt: 7deg;
   --portrait-width: 118%;
   --portrait-anchor: 2%;
@@ -1208,9 +1273,9 @@ textarea:focus-visible {
 
 .simpy {
   --card-color: #ffd4d0;
-  --card-bg: url("../キャラクター背景/home-simpy-bg.png");
-  --card-bg-size: 106% 100%;
-  --card-bg-position: center top;
+  --card-bg: url("../キャラクター背景/home-simpy.png");
+  --card-bg-size: contain;
+  --card-bg-position: center;
   --character-tilt: -6deg;
   --portrait-width: 108%;
   --portrait-anchor: 0%;
@@ -1219,21 +1284,21 @@ textarea:focus-visible {
 
 .nasupy {
   --card-color: #e5d4f5;
-  --card-bg: url("../キャラクター背景/home-nasupy-bg.png");
-  --card-bg-size: 120% 109.9%;
-  --card-bg-position: 52.2% 85%;
+  --card-bg: url("../キャラクター背景/home-nasupy.png");
+  --card-bg-size: contain;
+  --card-bg-position: center;
   --character-tilt: 5deg;
   /* 横に広いので、頭が枠の外に出ない大きさにする */
   --portrait-width: 96%;
-  --portrait-anchor: 0%;
+  --portrait-anchor: 28%;
   --info-bottom: 4%;
 }
 
 .hitopy {
   --card-color: #f3e6d4;
-  --card-bg: url("../キャラクター背景/home-hitopy-bg.png");
-  --card-bg-size: 163.9% 108.9%;
-  --card-bg-position: 49.7% 81.1%;
+  --card-bg: url("../キャラクター背景/home-hitopy.png");
+  --card-bg-size: contain;
+  --card-bg-position: center;
   --character-tilt: 8deg;
   --portrait-width: 148%;
   --portrait-anchor: 8%;
@@ -1250,7 +1315,7 @@ textarea:focus-visible {
 
 .character-portrait img {
   position: absolute;
-  top: calc(var(--portrait-focus) * -2%);
+  top: calc(9% + var(--portrait-focus) * -2%);
   left: 50%;
   translate: -50% 0;
   rotate: var(--character-tilt, 7deg);
@@ -1268,7 +1333,7 @@ textarea:focus-visible {
   z-index: 1;
   left: 6%;
   right: 6%;
-  bottom: var(--info-bottom, 5%);
+  bottom: calc(var(--info-bottom, 5%) + 11%);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1359,7 +1424,6 @@ textarea:focus-visible {
 @container (max-height: 560px) {
   .character-info {
     gap: clamp(3px, 0.8cqh, 6px);
-    bottom: 2%;
   }
 
   .character-info h3 {
@@ -1575,10 +1639,7 @@ textarea:focus-visible {
 
 @media (max-width: 650px) {
   .meet-button {
-    left: 50%;
-    bottom: 11%;
-    translate: -50% 0;
-    width: min(42vw, 168px);
+    width: min(76vw, 330px);
   }
 
   .landing-sky {
@@ -1664,15 +1725,15 @@ textarea:focus-visible {
     width: min(100%, 68%);
   }
 
-  .login-heading-wrap {
-    width: auto;
-    margin-right: 0;
+  .login-stage {
+    bottom: 2%;
+    width: min(700px, 128vw);
   }
 
-  .login-board {
-    left: 36%;
-    width: 56%;
-    top: 3%;
+  .login-board button {
+    width: min(100%, 230px);
+    min-height: 42px;
+    font-size: 15px;
   }
 }
 
@@ -1704,14 +1765,16 @@ textarea:focus-visible {
     --menu-icon-shadow: drop-shadow(0 1px 2px #24170f);
   }
 
-  .screen:is(.guest-screen, .signin-screen) {
-    padding-block-start: calc(var(--menu-bar-height) + 12px);
+  .screen.guest-screen {
+    padding-block-start: 0;
   }
 
   html.is-descending .entry-menu,
   body:has(#home-screen:not([hidden])) .entry-menu,
   body:has(#landing-screen:not([hidden])) .entry-menu,
-  body:has(#login-screen:not([hidden])) .entry-menu {
+  body:has(#login-screen:not([hidden])) .entry-menu,
+  body:has(#guest-screen:not([hidden])) .entry-menu,
+  body:has(#signin-screen:not([hidden])) .entry-menu {
     display: none;
   }
 
@@ -2006,15 +2069,16 @@ textarea:focus-visible {
 #register-form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: 25px;
+  gap: 8px;
+  margin: 0;
   text-align: left;
 }
 
-#register-email-area {
+#register-email-area,
+#register-nickname-area {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
 #register-form label {
@@ -2023,118 +2087,64 @@ textarea:focus-visible {
   line-height: 1.4;
 }
 
-#register-form input {
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  padding: 12px;
-  border: 2px solid #b99576;
-  border-radius: 10px;
-  font-size: 16px;
-}
-
-#register-submit {
-  width: 100%;
-  box-sizing: border-box;
-  margin-top: 4px;
-  padding: 14px;
-  border: none;
-  border-radius: 30px;
-  background: #ff9138;
-  color: #23170f;
-  font-size: 17px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
 #register-submit:disabled {
   opacity: 0.6;
   cursor: wait;
 }
 
-#register-message {
-  margin-top: 15px;
-  font-size: 14px;
+#register-modal {
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  background: #c4622c url("../LP画像/login-bg-2.png") center top / cover no-repeat;
+  color: #4a2c16;
 }
 
-/* ===== ログイン画面 ===== */
-.signin-screen {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #fff5e8;
-  padding: 25px;
-}
-
-.signin-content {
-  width: min(100%, 430px);
-  background: #fff;
-  border: 3px solid #b99576;
-  border-radius: 25px;
-  padding: 35px;
-  box-sizing: border-box;
-  text-align: center;
-  color: #513524;
-}
-
-#signin-form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 25px;
-  text-align: left;
-}
-
-#signin-form input {
-  padding: 12px;
-  border: 2px solid #b99576;
-  border-radius: 10px;
-  font-size: 16px;
-}
-
-#signin-submit {
-  margin-top: 15px;
-  padding: 14px;
-  background: #ff9138;
-  border: none;
-  border-radius: 30px;
-  cursor: pointer;
-  font-size: 17px;
-}
-
-#signin-submit:disabled {
-  opacity: 0.6;
-  cursor: wait;
-}
-
-#signin-back {
-  margin-top: 20px;
+#register-modal .modal-content {
+  position: absolute;
+  width: auto;
+  max-height: none;
+  overflow: visible;
   background: transparent;
-  border: none;
-  text-decoration: underline;
-  cursor: pointer;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+  color: inherit;
+  text-align: center;
 }
 
-#signin-message {
-  font-size: 14px;
-  color: #b43b30;
+#register-modal .modal-close {
+  top: 0;
+  right: 0;
+  width: auto;
+  min-height: 0;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: #4a2c16;
+  font-size: 28px;
+  line-height: 1;
+  box-shadow: none;
 }
 
-#register-nickname-area {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+#register-modal .login-heading-wrap h2 {
+  font-size: clamp(22px, 2.4vw, 30px);
+}
+
+#register-modal .login-heading-wrap p {
+  margin-top: 2px;
+  font-size: clamp(12px, 1.4vw, 15px);
 }
 
 #register-nickname-area[hidden] {
   display: none !important;
 }
 
-#register-nickname {
-  padding: 12px;
-  border: 2px solid #b99576;
-  border-radius: 10px;
-  font-size: 16px;
+#signin-submit:disabled,
+#register-submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 
 /* =========================================
@@ -8142,6 +8152,31 @@ body:has(#space-map-wrapper.is-placing-house) * {
   display: none;
 }
 
+#signin-screen .entry-google,
+#register-modal .entry-google {
+  margin: 4px 0 0;
+  gap: 0;
+  min-height: 46px;
+  border: 3px solid #f08a1f;
+  border-radius: 999px;
+  background: #fff;
+  color: #4a2c16;
+  font-size: clamp(15px, 1.7vw, 18px);
+  font-weight: 800;
+  box-shadow: none;
+}
+
+#signin-screen .entry-google:hover,
+#register-modal .entry-google:hover {
+  background: #fff4e8;
+  color: #4a2c16;
+}
+
+#signin-screen .entry-google .google-mark,
+#register-modal .entry-google .google-mark {
+  display: none;
+}
+
 /* 地底のワールドと、カメラの上に浮かぶ操作パネル。 */
 .space-go-home {
   gap: 4px;
@@ -8932,7 +8967,7 @@ html.is-descending .descent-screen {
 
   .login-board button:active {
     background: #ff9138;
-    color: #2b160c;
+    color: #fff;
   }
 
   .chippy-game-start:active {

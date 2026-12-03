@@ -341,11 +341,31 @@ function openRequestedEntry() {
   else if (view === "login") showScreen(loginScreen);
 }
 
-document.getElementById("open-landing").addEventListener("click", () => {
+function openLanding(fromHome) {
+  returnHomeFromLanding = fromHome;
+  descendButton.textContent = fromHome ? "ホームに戻る" : descendLoginLabel;
   showScreen(landingScreen);
+}
+
+document.getElementById("open-landing").addEventListener("click", () => {
+  openLanding(false);
 });
 
-document.getElementById("descend-login").addEventListener("click", () => {
+document.getElementById("back-to-landing").addEventListener("click", () => {
+  openLanding(false);
+});
+
+const descendButton = document.getElementById("descend-login");
+const descendLoginLabel = descendButton.textContent;
+let returnHomeFromLanding = false;
+
+descendButton.addEventListener("click", () => {
+  if (returnHomeFromLanding) {
+    returnHomeFromLanding = false;
+    descendButton.textContent = descendLoginLabel;
+    showScreen(homeScreen);
+    return;
+  }
   showScreen(loginScreen);
   document.getElementById("login-heading").focus();
 });
@@ -1244,6 +1264,10 @@ function switchUndergroundView(viewName) {
 navItems.forEach((btn) => {
   btn.addEventListener("click", () => {
     const view = btn.dataset.view;
+    if (view === "landing") {
+      openLanding(true);
+      return;
+    }
     if (
       view === "home" ||
       view === "space" ||
