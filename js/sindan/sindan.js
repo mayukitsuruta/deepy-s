@@ -1,6 +1,6 @@
 // 地底人診断：画面の表示と操作（スタート → 質問10問 → 結果 → もう一度）
 //
-// 結果画面が読むキャラ情報は name・image・profile だけ（internal は表示しない）。
+// 結果画面が読むキャラ情報は name・image だけ（profile・internal は表示しない）。
 // ホームステイ予想は label・text だけを表示する。
 
 import { PARAMS } from "./params.js";
@@ -9,18 +9,6 @@ import { CHARACTERS } from "./characters.js";
 import { HOMESTAY, HOMESTAY_HEADINGS } from "./homestay.js";
 import { scoreAnswers, determineType } from "./scoring.js";
 import { rankCharacters } from "./compatibility.js";
-
-// 結果画面に出すプロフィール項目（この順番で表示。null や空の項目は出さない）
-const PROFILE_FIELDS = [
-  { key: "occupation", label: "職業", format: "text" },
-  { key: "likes", label: "好きなもの", format: "chips" },
-  { key: "personality", label: "性格", format: "list" },
-  { key: "background", label: "誕生の背景・ストーリー", format: "list" },
-  { key: "foundAt", label: "発見場所", format: "text" },
-  { key: "imageColors", label: "イメージカラー", format: "chips" },
-  { key: "motifs", label: "モチーフ", format: "chips" },
-  { key: "accessories", label: "アクセサリー", format: "chips" },
-];
 
 const screens = {
   start: document.getElementById("diagnosis-start"),
@@ -213,48 +201,52 @@ function portrait(character, className) {
   return frame;
 }
 
-function renderHero(top) {
-  const card = el("section", `diagnosis-card diagnosis-hero is-${top.id}`);
-  const heroPortrait = portrait(top.character, "diagnosis-hero-portrait");
-  heroPortrait.querySelector("img")?.removeAttribute("loading");
-  const kicker = el("p", "diagnosis-hero-kicker", "あなたと相性ぴったりの地底人は…");
-  const name = el("h1", "diagnosis-hero-name", top.character.name);
+// ===== 結果：1枚目の紙（診断結果・あなたの性格タイプ） =====
+function renderSummary(result) {
+  const { top, type } = result;
+  const paper = el("section", `diagnosis-paper diagnosis-summary is-${top.id}`);
+  const name = el("h1", "diagnosis-summary-name", top.character.name);
   name.tabIndex = -1;
   name.dataset.focus = "";
-  const percent = el("p", "diagnosis-hero-percent");
-  percent.append("相性 ", el("strong", "", `${top.percent}`), "%");
-  card.append(heroPortrait, kicker, name, percent);
-  return card;
+
+  const percent = el("p", "diagnosis-summary-percent");
+  percent.append(el("span", "diagnosis-summary-percent-label", "相性"), el("strong", "", `${top.percent}`), el("span", "diagnosis-summary-percent-unit", "%"));
+
+  const description = el("p", "diagnosis-summary-description");
+  description.append(
+    type.catch,
+    el("br"),
+    `${type.phrase}あなたは、${top.character.name}と気が合いそう！`,
+  );
+
+  const traits = el("ul", "diagnosis-summary-tags");
+  type.traits.forEach((trait) => traits.append(el("li", "diagnosis-summary-tag", `#${trait}`)));
+
+  const text = el("div", "diagnosis-summary-text");
+  text.append(name, percent, el("p", "diagnosis-summary-type", type.name), description, traits);
+
+  const figure = portrait(top.character, "diagnosis-summary-portrait");
+  figure.querySelector("img")?.removeAttribute("loading");
+
+  const body = el("div", "diagnosis-summary-body");
+  body.append(text, figure);
+  paper.append(el("p", "diagnosis-summary-kicker", "あなたと相性ぴったりの地底人は…"), body);
+  return paper;
 }
 
-function renderAnnounce(result) {
-  const card = el("section", "diagnosis-card diagnosis-announce");
-  card.append(
-    el("h2", "diagnosis-section-title", "結果発表"),
-    el("p", "diagnosis-announce-text", `${result.type.phrase}あなたは、${result.top.character.name}と気が合いそう！`),
-  );
-  return card;
-}
-
-function renderType(type) {
-  const card = el("section", "diagnosis-card diagnosis-type");
-  const traits = el("ul", "diagnosis-chips");
-  type.traits.forEach((trait) => traits.append(el("li", "diagnosis-chip", trait)));
-  card.append(
-    el("h2", "diagnosis-section-title", "あなたの性格タイプ"),
-    el("p", "diagnosis-type-name", type.name),
-    el("p", "diagnosis-type-catch", type.catch),
-    traits,
-  );
-  return card;
+// 吹き出し画像（sindan-comment.png）の上に見出しを置く
+function bubbleTitle(text) {
+  return el("h2", "diagnosis-bubble-title", text);
 }
 
 function renderParams(stars) {
-  const card = el("section", "diagnosis-card diagnosis-params");
+  const block = el("section", "diagnosis-block diagnosis-params");
   const list = el("ul", "diagnosis-param-list");
+  // いちばん高い星の数（丸で囲む項目を決める）
+  const topValue = Math.max(...PARAMS.map((param) => stars[param.key]));
   PARAMS.forEach((param) => {
     const value = stars[param.key];
-    const row = el("li", "diagnosis-param-row");
+    const row = el("li", value === topValue ? "diagnosis-param-row is-top" : "diagnosis-param-row");
     const starText = el("span", "diagnosis-stars");
     starText.setAttribute("aria-label", `★${value}（5段階中）`);
     const filled = el("span", "diagnosis-stars-on", "★".repeat(value));
@@ -265,84 +257,57 @@ function renderParams(stars) {
     row.append(el("span", "diagnosis-param-label", param.label), starText);
     list.append(row);
   });
-  card.append(el("h2", "diagnosis-section-title", "あなたの性格パラメーター"), list);
-  return card;
+  block.append(bubbleTitle("あなたの性格パラメーター"), list);
+  return block;
 }
 
 function renderHomestay(characterId) {
   const data = HOMESTAY[characterId];
   if (!data || isEmpty(data.items)) return null;
-  const note = el("section", `diagnosis-note diagnosis-homestay is-${data.format}`);
+  const block = el("section", `diagnosis-block diagnosis-homestay is-${data.format}`);
   const list = el("ul", "diagnosis-homestay-list");
   data.items.forEach((item) => {
     const row = el("li", "diagnosis-homestay-item");
     row.append(el("span", "diagnosis-homestay-label", item.label), el("p", "diagnosis-homestay-text", item.text));
     list.append(row);
   });
-  note.append(
-    el("p", "diagnosis-note-kicker", "ホームステイ予想"),
-    el("h2", "diagnosis-note-title", HOMESTAY_HEADINGS[data.format] || ""),
-    list,
-  );
-  return note;
+  block.append(bubbleTitle(HOMESTAY_HEADINGS[data.format] || ""), list);
+  return block;
 }
 
-function renderProfile(character) {
-  const profile = character.profile || {};
-  const rows = PROFILE_FIELDS.filter((field) => !isEmpty(profile[field.key]));
-  if (rows.length === 0) return null;
-
-  const note = el("section", "diagnosis-note diagnosis-profile");
-  const list = el("dl", "diagnosis-profile-list");
-  rows.forEach((field) => {
-    const value = profile[field.key];
-    const dd = el("dd");
-    if (field.format === "list") {
-      const ul = el("ul", "diagnosis-profile-lines");
-      value.forEach((line) => ul.append(el("li", "", line)));
-      dd.append(ul);
-    } else if (field.format === "chips") {
-      const ul = el("ul", "diagnosis-chips is-small");
-      (Array.isArray(value) ? value : [value]).forEach((text) => ul.append(el("li", "diagnosis-chip", text)));
-      dd.append(ul);
-    } else {
-      dd.textContent = value;
-    }
-    const label =
-      character.id === "deepy" && field.key === "foundAt" ? "発見日" : field.label;
-    list.append(el("dt", "", label), dd);
-  });
-  note.append(el("p", "diagnosis-note-kicker", "地底調査ノート"), el("h2", "diagnosis-note-title", "プロフィール"), list);
-  return note;
+// ===== 結果：2枚目の紙（性格パラメーター・ホームステイ予報） =====
+function renderDetails(result) {
+  const paper = el("section", "diagnosis-paper diagnosis-details");
+  paper.append(...[renderParams(result.scores.stars), renderHomestay(result.top.id)].filter(Boolean));
+  return paper;
 }
 
-function renderRanking(ranking) {
-  const card = el("section", "diagnosis-card diagnosis-ranking");
-  const list = el("ol", "diagnosis-ranking-list");
-  ranking.forEach((entry) => {
-    const item = el("li", `diagnosis-ranking-item is-${entry.id}`);
-    const bar = el("span", "diagnosis-ranking-bar");
-    const fill = el("span", "diagnosis-ranking-fill");
-    fill.style.width = `${entry.percent}%`;
-    bar.append(fill);
-    const body = el("span", "diagnosis-ranking-body");
-    body.append(el("span", "diagnosis-ranking-name", entry.character.name), bar);
-    item.append(
-      el("span", "diagnosis-ranking-rank", `${entry.rank}`),
-      portrait(entry.character, "diagnosis-ranking-thumb"),
-      body,
-      el("span", "diagnosis-ranking-percent", `${entry.percent}%`),
-    );
-    list.append(item);
-  });
-  card.append(el("h2", "diagnosis-section-title", "7人との相性ランキング"), list);
-  return card;
+// 既存メニューの「交流スペース」ボタンと同じ処理で、一般の交流スペースへ移動する
+function goToSpace() {
+  document.querySelector('.nav-item[data-view="space"]')?.click();
+}
+
+// ===== 結果：ZARPYの案内（ZARPY自身は案内役。名前とボタンの色は1位の地底人で切り替え） =====
+function renderGuide(top) {
+  const guide = el("section", `diagnosis-guide is-${top.id}`);
+  const zarpy = el("img", "diagnosis-guide-zarpy");
+  zarpy.src = "./地底人診断素材/sindan-zarpy.png";
+  zarpy.alt = "";
+  const bubble = el("p", "diagnosis-guide-bubble");
+  bubble.append("診断お疲れ様っ！", el("br"), `${top.character.name}のところまで案内するね！`);
+  const button = el("button", "diagnosis-guide-button");
+  button.type = "button";
+  button.append("この子に", el("br"), "会いにいく！");
+  button.addEventListener("click", goToSpace);
+  guide.append(zarpy, bubble, button);
+  return guide;
 }
 
 function renderActions() {
   const actions = el("div", "diagnosis-actions");
-  const retry = el("button", "diagnosis-button is-primary", "もう一度診断する");
+  const retry = el("button", "diagnosis-chat-redo diagnosis-result-restart");
   retry.type = "button";
+  retry.append(el("span", "diagnosis-chat-chevron", "‹"), "はじめからやり直す");
   retry.addEventListener("click", restart);
   actions.append(retry);
   return actions;
@@ -352,16 +317,10 @@ function showResult() {
   const result = buildResult();
   const container = screens.result;
   container.replaceChildren(
-    ...[
-      renderHero(result.top),
-      renderAnnounce(result),
-      renderType(result.type),
-      renderParams(result.scores.stars),
-      renderHomestay(result.top.id),
-      renderProfile(result.top.character),
-      renderRanking(result.ranking),
-      renderActions(),
-    ].filter(Boolean),
+    renderSummary(result),
+    renderDetails(result),
+    renderGuide(result.top),
+    renderActions(),
   );
   showScreen("result");
   container.dispatchEvent(new Event("deepys:diagnosis-completed", { bubbles: true }));
