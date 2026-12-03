@@ -179,8 +179,7 @@
     <section id="first-view" class="screen first-view">
       <h1 class="entry-title">DEEPY’s</h1>
       <button id="open-landing" class="meet-button" type="button">
-        <span class="meet-button-kicker">地底の仲間</span>
-        <span class="meet-button-label">に会いに行く</span>
+        <img src="./LP画像/fv-button.png" alt="地底の仲間に会いに行く" />
       </button>
       <p
         class="google-auth-message first-view-status"
@@ -320,45 +319,48 @@
     <!-- ログイン・ゲスト参加 -->
     <section id="login-screen" class="screen login-screen" hidden>
       <div class="login-stage">
-        <div class="login-heading-wrap">
-          <h2 id="login-heading" tabindex="-1">地底の世界へようこそ！</h2>
-          <p>どうやって地底に入る？</p>
-        </div>
-        <div class="login-art-wrap">
-          <img class="login-art" src="./LP画像/login-bg.png" alt="" />
-          <div class="login-board">
-            <button class="google-login-button" data-google-login type="button">
-              <span class="google-mark" aria-hidden="true">G</span>Google
-              でログイン
-            </button>
-            <p class="google-auth-message" role="status" aria-live="polite"></p>
-            <button id="guest-button" type="button">ゲストとして遊ぶ</button>
-            <button id="register-button" type="button">新規登録</button>
-            <button id="login-button" type="button">続きからログイン</button>
+        <img class="login-art" src="./LP画像/login-bg.png" alt="" />
+        <div class="login-board">
+          <div class="login-heading-wrap">
+            <h2 id="login-heading" tabindex="-1">地底の世界へようこそ！</h2>
+            <p>どうやって地底に入る？</p>
           </div>
+          <button id="guest-button" type="button">ゲストとして登録</button>
+          <button id="register-button" type="button">新規登録</button>
+          <button class="google-login-button" data-google-login type="button">
+            <span class="google-mark" aria-hidden="true">G</span>Googleでログイン
+          </button>
+          <button id="login-button" class="login-board-accent" type="button">
+            続きからログイン
+          </button>
+          <p class="google-auth-message" role="status" aria-live="polite"></p>
+          <button id="back-to-landing" class="entry-back" type="button">
+            物語にもどる
+          </button>
         </div>
       </div>
     </section>
 
     <!-- ④ ゲストのニックネーム入力画面 -->
     <section id="guest-screen" class="screen guest-screen" hidden>
-      <div class="guest-content">
-        <h2>あなたのお名前は？</h2>
-        <p>地底人たちに呼んでもらう名前を教えてね！</p>
-
-        <form id="guest-form">
-          <input
-            type="text"
-            id="guest-name"
-            placeholder="ニックネームを入力"
-            maxlength="20"
-            required
-          />
-
-          <button type="submit">地底生活をはじめる！</button>
-        </form>
-
-        <button id="back-to-login" type="button">もどる</button>
+      <div class="login-stage">
+        <img class="login-art" src="./LP画像/login-bg.png" alt="" />
+        <div class="login-board">
+          <div class="login-heading-wrap">
+            <h2>あなたのお名前は？</h2>
+          </div>
+          <form id="guest-form">
+            <input
+              type="text"
+              id="guest-name"
+              placeholder="ニックネームを入力"
+              maxlength="20"
+              required
+            />
+            <button class="login-board-accent" type="submit">地底の生活へ</button>
+          </form>
+          <button id="back-to-login" class="entry-back" type="button">もどる</button>
+        </div>
       </div>
     </section>
 
@@ -479,6 +481,24 @@
                 </svg>
               </span>
               <span>カメラ</span>
+            </button>
+            <button class="nav-item" data-view="landing" type="button">
+              <span class="nav-icon" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M6 4.5h9.5a2 2 0 0 1 2 2V19l-2.2-1.4L13 19l-2.3-1.4L8.5 19V6.5a2 2 0 0 0-2-2H6Z" />
+                  <path d="M8.5 8.5h6.5M8.5 12h6.5" />
+                </svg>
+              </span>
+              <span>物語を読む</span>
             </button>
           </nav>
 
@@ -2334,65 +2354,64 @@
 
     <!-- アカウント登録ポップアップ -->
     <div id="register-modal" class="modal" hidden>
-      <div
-        class="modal-content"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="register-title"
-      >
-        <button
-          id="close-register"
-          class="modal-close"
-          type="button"
-          aria-label="閉じる"
+      <div class="login-stage">
+        <img class="login-art" src="./LP画像/login-bg.png" alt="" />
+        <div
+          class="modal-content login-board"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="register-title"
         >
-          ×
-        </button>
-
-        <h2 id="register-title">地底住民登録</h2>
-        <p>登録すると、スマホでも続きから遊べるよ！</p>
-        <button class="google-login-button" data-google-login type="button">
-          <span class="google-mark" aria-hidden="true">G</span>Google
-          で登録・ログイン
-        </button>
-        <p class="google-auth-message" role="status" aria-live="polite"></p>
-
-        <form id="register-form">
-          <div id="register-nickname-area">
-            <label for="register-nickname">ニックネーム</label>
-            <input
-              id="register-nickname"
-              type="text"
-              maxlength="20"
-              placeholder="地底人に呼んでもらう名前"
-              autocomplete="nickname"
-            />
+          <button
+            id="close-register"
+            class="modal-close"
+            type="button"
+            aria-label="閉じる"
+          >
+            ×
+          </button>
+          <div class="login-heading-wrap">
+            <h2 id="register-title">地底住民登録</h2>
+            <p>登録すると、スマホでも続きから遊べるよ！</p>
           </div>
-          <div id="register-email-area">
-            <label for="register-email">メールアドレス</label>
-            <input
-              id="register-email"
-              type="email"
-              autocomplete="email"
-              required
-            />
-
-            <label for="register-password">パスワード</label>
-            <input
-              id="register-password"
-              type="password"
-              autocomplete="new-password"
-              minlength="6"
-              required
-            />
-
-            <button type="submit" id="register-submit">
-              アカウント登録する
-            </button>
-          </div>
-        </form>
-
-        <p id="register-message" role="status"></p>
+          <form id="register-form">
+            <div id="register-nickname-area">
+              <label class="entry-sr" for="register-nickname">ニックネーム</label>
+              <input
+                id="register-nickname"
+                type="text"
+                maxlength="20"
+                placeholder="ニックネームを入力"
+                autocomplete="nickname"
+              />
+            </div>
+            <div id="register-email-area">
+              <label for="register-email">メールアドレス</label>
+              <input
+                id="register-email"
+                type="email"
+                autocomplete="email"
+                required
+              />
+              <label for="register-password">パスワード</label>
+              <input
+                id="register-password"
+                type="password"
+                autocomplete="new-password"
+                minlength="6"
+                required
+              />
+              <button class="login-board-accent" type="submit" id="register-submit">
+                アカウント登録する
+              </button>
+            </div>
+          </form>
+          <p id="register-message" role="status"></p>
+          <button class="google-login-button entry-google" data-google-login type="button">
+            <span class="google-mark" aria-hidden="true">G</span>Googleでログイン
+          </button>
+          <p class="google-auth-message" role="status" aria-live="polite"></p>
+        </div>
       </div>
     </div>
 
@@ -2416,32 +2435,33 @@
 
     <!-- ログイン画面 -->
     <section id="signin-screen" class="screen signin-screen" hidden>
-      <div class="signin-content">
-        <h2>おかえりなさい！</h2>
-        <p>地底生活の続きをはじめよう！</p>
-        <button class="google-login-button" data-google-login type="button">
-          <span class="google-mark" aria-hidden="true">G</span>Google でログイン
-        </button>
-        <p class="google-auth-message" role="status" aria-live="polite"></p>
-
-        <form id="signin-form">
-          <label for="signin-email">メールアドレス</label>
-          <input id="signin-email" type="email" autocomplete="email" required />
-
-          <label for="signin-password">パスワード</label>
-          <input
-            id="signin-password"
-            type="password"
-            autocomplete="current-password"
-            required
-          />
-
-          <button id="signin-submit" type="submit">続きから遊ぶ！</button>
-        </form>
-
-        <p id="signin-message" role="status"></p>
-
-        <button id="signin-back" type="button">もどる</button>
+      <div class="login-stage">
+        <img class="login-art" src="./LP画像/login-bg.png" alt="" />
+        <div class="login-board">
+          <div class="login-heading-wrap">
+            <h2>おかえりなさい！</h2>
+          </div>
+          <form id="signin-form">
+            <label for="signin-email">メールアドレス</label>
+            <input id="signin-email" type="email" autocomplete="email" required />
+            <label for="signin-password">パスワード</label>
+            <input
+              id="signin-password"
+              type="password"
+              autocomplete="current-password"
+              required
+            />
+            <button id="signin-submit" class="login-board-accent" type="submit">
+              続きからログイン
+            </button>
+          </form>
+          <p id="signin-message" role="status"></p>
+          <button class="google-login-button entry-google" data-google-login type="button">
+            <span class="google-mark" aria-hidden="true">G</span>Googleでログイン
+          </button>
+          <p class="google-auth-message" role="status" aria-live="polite"></p>
+          <button id="signin-back" class="entry-back" type="button">もどる</button>
+        </div>
       </div>
     </section>
 
