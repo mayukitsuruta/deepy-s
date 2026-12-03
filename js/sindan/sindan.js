@@ -19,7 +19,7 @@ const startButton = document.getElementById("diagnosis-start-button");
 const redoButton = document.getElementById("diagnosis-redo");
 const chatLog = document.getElementById("diagnosis-chat");
 const chatScroll = chatLog.parentElement;
-const ZARPY_ICON = "./地底人診断素材/zarpy-icon.png";
+const ZARPY_ICON = "./地底人診断素材/zarpy-icon.svg";
 
 let answers = [];
 let currentIndex = 0;
@@ -282,11 +282,6 @@ function renderDetails(result) {
   return paper;
 }
 
-// 既存メニューの「交流スペース」ボタンと同じ処理で、一般の交流スペースへ移動する
-function goToSpace() {
-  document.querySelector('.nav-item[data-view="space"]')?.click();
-}
-
 // ===== 結果：ZARPYの案内（ZARPY自身は案内役。名前とボタンの色は1位の地底人で切り替え） =====
 function renderGuide(top) {
   const guide = el("section", `diagnosis-guide is-${top.id}`);
@@ -298,7 +293,12 @@ function renderGuide(top) {
   const button = el("button", "diagnosis-guide-button");
   button.type = "button";
   button.append("この子に", el("br"), "会いにいく！");
-  button.addEventListener("click", goToSpace);
+  button.addEventListener("click", () => {
+    button.dispatchEvent(new CustomEvent("deepys:diagnosis-visit", {
+      bubbles: true,
+      detail: { characterId: top.id },
+    }));
+  });
   guide.append(zarpy, bubble, button);
   return guide;
 }

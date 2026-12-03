@@ -4873,7 +4873,7 @@ textarea:focus-visible {
 /* カメラ・フレーム撮影 */
 .home-screen.camera-mode {
   --camera-brown: #552a0c;
-  --photo-share-size: clamp(120px, 31vw, 176px);
+  --photo-share-size: clamp(152px, 31vw, 168px);
   --photo-share-inset: clamp(12px, 2vw, 24px);
   --photo-share-bottom: max(var(--photo-share-inset), env(safe-area-inset-bottom));
   --photo-share-left: calc(var(--home-sidebar-width) + max(var(--photo-share-inset), env(safe-area-inset-left)));
@@ -5203,7 +5203,7 @@ textarea:focus-visible {
   box-sizing: border-box;
   width: var(--photo-share-size);
   aspect-ratio: 1;
-  padding: 36px 10px 10px;
+  padding: 8px;
   border: 1px solid #ffc994;
   border-radius: 14px;
   background: #fff6ea;
@@ -5219,23 +5219,24 @@ textarea:focus-visible {
 
 .photo-share-close {
   position: absolute;
-  inset-block-start: 3px;
-  inset-inline-end: 3px;
+  z-index: 1;
+  inset-block-start: 0;
+  inset-inline-end: 0;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
   padding: 0;
-  border: 0;
+  border: 3px solid transparent;
   border-radius: 50%;
-  background: #f4e1cc;
+  background: #f4e1cc padding-box;
   color: inherit;
-  font: 24px/1 system-ui, sans-serif;
   cursor: pointer;
 }
 
 .photo-share-close:hover {
-  background: #efd0ae;
+  background-color: #efd0ae;
 }
 
 .photo-share-close:focus-visible,
@@ -5245,14 +5246,29 @@ textarea:focus-visible {
 }
 
 .photo-share-link {
-  display: block;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  justify-items: center;
+  gap: 3px;
+  width: 100%;
   height: 100%;
-  aspect-ratio: 1;
+  color: inherit;
+  text-decoration: none;
+}
+
+.photo-share-caption {
+  font-size: clamp(13px, calc(var(--photo-share-size) / 12), 14px);
+  line-height: 1.15;
+  text-align: center;
+  word-break: keep-all;
 }
 
 .photo-share-qr {
   display: block;
-  width: 100%;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  min-height: 0;
   aspect-ratio: 1;
   image-rendering: pixelated;
 }
@@ -5446,6 +5462,7 @@ textarea:focus-visible {
 .space-view {
   --space-map-art: url("../images/space-map-bg.webp?v=2");
   --space-map-ratio: 5 / 6;
+  --space-map-zoom: 1;
   --space-panel-width: 340px;
   --space-panel-inset: 24px;
   --space-side-tools-right: calc(min(var(--space-panel-width), calc(100% - 64px)) + var(--space-panel-inset) + 8px);
@@ -5493,6 +5510,7 @@ textarea:focus-visible {
   position: absolute;
   top: 66px;
   left: 24px;
+  right: var(--space-side-tools-right);
   z-index: 10;
   display: flex;
   align-items: center;
@@ -5503,7 +5521,7 @@ textarea:focus-visible {
 
 .placeholder-layer-badge,
 .house-layer-nav button,
-.space-go-home {
+.space-map-hud-button {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
@@ -5529,6 +5547,7 @@ textarea:focus-visible {
   width: 100%;
   height: 100%;
   overflow: auto;
+  overflow-anchor: none;
   overscroll-behavior: contain;
   touch-action: pan-x pan-y;
   cursor: grab;
@@ -5548,13 +5567,25 @@ textarea:focus-visible {
   cursor: grabbing;
 }
 
-/* 背景の3層に合わせ、縦横比を保ったまま表示範囲を調整する。 */
-.space-map-canvas {
+/* ワールドの座標を保ち、スクロール領域だけを表示倍率に合わせる。 */
+.space-map-size {
   position: relative;
+  width: calc(max(clamp(1200px, 128vw, 1680px), 100%, 140dvh) * var(--space-map-zoom));
+  aspect-ratio: var(--space-map-ratio);
+  margin-inline: auto;
+  overflow: clip;
+}
+
+.space-map-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
   display: grid;
   grid-template-rows: repeat(3, minmax(0, 1fr));
-  width: max(clamp(1200px, 128vw, 1680px), 100%, 140dvh);
+  width: calc(100% / var(--space-map-zoom));
   aspect-ratio: var(--space-map-ratio);
+  transform: scale(var(--space-map-zoom));
+  transform-origin: top left;
   background: #49323b var(--space-map-art) center / 100% 100% no-repeat;
 }
 
@@ -6371,7 +6402,7 @@ textarea:focus-visible {
 }
 
 .house-layer-nav button,
-.space-go-home,
+.space-map-hud-button,
 .house-toolbar button {
   font: inherit;
   font-size: 12px;
@@ -6550,6 +6581,10 @@ body:has(#space-map-wrapper.is-placing-house) * {
   transform: translate(-50%, -50%);
 }
 
+.space-npc-marker.is-visit-target {
+  z-index: 7;
+}
+
 .space-npc {
   --npc-art-size: clamp(112px, 11vw, 144px);
   display: grid;
@@ -6663,6 +6698,7 @@ body:has(#space-map-wrapper.is-placing-house) * {
 
 .house-move-preview {
   position: fixed;
+  transform: translate(-50%, -50%) scale(var(--space-map-zoom));
   z-index: 950;
   pointer-events: none;
   opacity: 0.8;
@@ -6940,7 +6976,7 @@ body:has(#space-map-wrapper.is-placing-house) * {
 }
 
 .house-layer-nav button:hover,
-.space-go-home:hover {
+.space-map-hud-button:hover {
   filter: brightness(1.1);
 }
 
@@ -8041,10 +8077,6 @@ body:has(#space-map-wrapper.is-placing-house) * {
 }
 
 @media (max-width: 950px) {
-  .space-map-hud {
-    right: 16px;
-  }
-
   .placeholder-layer-badge {
     font-size: 11px;
   }
@@ -8178,10 +8210,19 @@ body:has(#space-map-wrapper.is-placing-house) * {
 }
 
 /* 地底のワールドと、カメラの上に浮かぶ操作パネル。 */
-.space-go-home {
+.space-map-hud-button {
   gap: 4px;
   pointer-events: auto;
+  white-space: nowrap;
   -webkit-tap-highlight-color: transparent;
+}
+
+.space-map-hud-button[hidden] {
+  display: none;
+}
+
+#space-map-zoom-value {
+  font-variant-numeric: tabular-nums;
 }
 
 .space-map-viewport:focus-visible {
@@ -8189,7 +8230,7 @@ body:has(#space-map-wrapper.is-placing-house) * {
   outline-offset: -3px;
 }
 
-.space-go-home:focus-visible,
+.space-map-hud-button:focus-visible,
 .space-minimap-toggle[aria-expanded="false"]:focus-visible {
   outline: 3px solid #fff0b9;
   outline-offset: 3px;
@@ -8371,7 +8412,7 @@ body:has(#space-map-wrapper.is-placing-house) * {
     gap: 6px;
   }
 
-  .space-go-home {
+  .space-map-hud-button {
     font-size: 11px;
   }
 
