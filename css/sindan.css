@@ -732,10 +732,11 @@
   gap: 20px;
 }
 
-/* 画像の下にテキスト。文章は左揃えのまま、かたまりごと中央に置く */
+/* 画像の下にテキスト。文章は左揃えのまま、かたまりごと中央に置く
+   （PCでは #タグ が1列に並ぶ幅にしている） */
 .diagnosis-summary-text {
   width: 100%;
-  max-width: 600px;
+  max-width: 820px;
   min-width: 0;
 }
 
@@ -818,6 +819,47 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+
+/* キャラの登場：下から「ぴょこっ」と飛び出して、着地で少しつぶれて止まる（1回だけ）
+   sindan.js の playCharacterAppear で、アイテム獲得のポップアップを閉じて、
+   画像が読み込めてから is-appear をつける。それまでは is-before-appear で隠しておく */
+.diagnosis-summary-portrait img.is-before-appear {
+  opacity: 0;
+}
+
+.diagnosis-summary-portrait img.is-appear {
+  transform-origin: 50% 100%;
+  animation: diagnosis-character-appear 0.7s ease-out both;
+}
+
+@keyframes diagnosis-character-appear {
+  0% {
+    translate: 0 30px;
+    scale: 1;
+    opacity: 0;
+  }
+
+  /* 飛び上がる高さは、上の「あなたと相性ぴったりの…」に重ならない程度にしている */
+  45% {
+    translate: 0 -8px;
+    scale: 0.94 1.06;
+    opacity: 1;
+  }
+
+  70% {
+    translate: 0 0;
+    scale: 1.06 0.94;
+  }
+
+  85% {
+    scale: 0.98 1.02;
+  }
+
+  100% {
+    translate: 0 0;
+    scale: 1;
+  }
 }
 
 .diagnosis-portrait-empty {
@@ -1001,6 +1043,9 @@
   height: 100%;
   width: auto;
   pointer-events: none;
+  /* スタート画面のZARPY（.diagnosis-top-zarpy）と同じ動き。同じ画像なので回転の中心も同じにする */
+  transform-origin: 52% 96%;
+  animation: diagnosis-zarpy-tilt 2.6s ease-in-out infinite;
 }
 
 .diagnosis-guide-bubble {
@@ -1234,13 +1279,16 @@ html.is-phone-landscape .diagnosis-summary-description {
   font-size: 36px;
 }
 
+/* #タグ は、ホーム画面に追加したアプリでもSafariでも同じになるように、いつも2つずつ並べる（2段） */
 html.is-phone-landscape .diagnosis-summary-tags {
-  gap: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 14px 16px;
 }
 
 html.is-phone-landscape .diagnosis-summary-tag {
-  padding: 10px 28px;
-  font-size: 32px;
+  padding: 10px 24px;
+  font-size: 30px;
 }
 
 /* 見出しの文字が大きくなるので、吹き出しも横に広げる */
@@ -1293,7 +1341,9 @@ html.is-phone-landscape .diagnosis-guide-button {
     transition: none;
   }
 
-  .diagnosis-top-zarpy {
+  .diagnosis-top-zarpy,
+  .diagnosis-guide-zarpy,
+  .diagnosis-summary-portrait img.is-appear {
     animation: none;
   }
 

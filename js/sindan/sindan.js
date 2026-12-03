@@ -226,7 +226,12 @@ function renderSummary(result) {
   text.append(name, percent, el("p", "diagnosis-summary-type", type.name), description, traits);
 
   const figure = portrait(top.character, "diagnosis-summary-portrait");
-  figure.querySelector("img")?.removeAttribute("loading");
+  const figureImg = figure.querySelector("img");
+  if (figureImg) {
+    figureImg.removeAttribute("loading");
+    // 登場アニメーションが始まるまでは隠しておく（playCharacterAppear で表示する）
+    figureImg.classList.add("is-before-appear");
+  }
 
   const body = el("div", "diagnosis-summary-body");
   body.append(text, figure);
@@ -313,6 +318,33 @@ function renderActions() {
   return actions;
 }
 
+// キャラの登場アニメーション（下から「ぴょこっ」）を始める。
+// 診断が終わるとアイテム獲得のポップアップ（main.js の #story-item-reward）が出るので、
+// 出ている間は待って、閉じてから動かす。画像の読み込みが終わるのも待つ。
+function playCharacterAppear(container) {
+  const img = container.querySelector(".diagnosis-summary-portrait img");
+  if (!img) return;
+  const appear = () => {
+    img.classList.remove("is-before-appear");
+    img.classList.add("is-appear");
+  };
+  const appearWhenLoaded = () => {
+    if (img.complete) appear();
+    else img.addEventListener("load", appear, { once: true });
+  };
+  const popup = document.getElementById("story-item-reward");
+  if (!popup || popup.hidden) {
+    appearWhenLoaded();
+    return;
+  }
+  const observer = new MutationObserver(() => {
+    if (!popup.hidden) return;
+    observer.disconnect();
+    appearWhenLoaded();
+  });
+  observer.observe(popup, { attributes: true, attributeFilter: ["hidden"] });
+}
+
 function showResult() {
   const result = buildResult();
   const container = screens.result;
@@ -324,6 +356,7 @@ function showResult() {
   );
   showScreen("result");
   container.dispatchEvent(new Event("deepys:diagnosis-completed", { bubbles: true }));
+  playCharacterAppear(container);
 }
 
 function start() {
