@@ -742,7 +742,7 @@ const HOUSE_TYPES = [
     name: "赤い葉っぱの家",
     description: "大きな葉っぱと、まあるい窓。",
     interior: {
-      lit: "./images/home-1-interior-lit.webp?v=2",
+      lit: "./images/home-1-interior-lit.webp",
       dark: "./images/home-1-interior-dark.webp",
       description: "丸い窓と階段のある木の部屋",
       lightLabel: "暖炉の火",
@@ -769,7 +769,7 @@ const HOUSE_TYPES = [
     description: "木のぬくもりに包まれて。",
     interior: {
       lit: "./images/home-3-interior-lit.webp",
-      dark: "./images/home-3-interior-dark.webp?v=2",
+      dark: "./images/home-3-interior-dark.webp",
       description: "壁に絵が描かれた、吊りランプのある丸太の部屋",
       lightLabel: "吊りランプ",
       light: [41.7, 3, 13, 22],
@@ -2809,8 +2809,6 @@ export function createSpaceView({
     const label = collapsed ? "右パネルを開く" : "右パネルを閉じる";
     toggleSpacePanel.setAttribute("aria-label", label);
     toggleSpacePanel.title = label;
-    toggleSpacePanel.querySelector(".space-panel-toggle-label").textContent =
-      collapsed ? "開く" : "閉じる";
     requestAnimationFrame(updateMapScrollbar);
   }
 
