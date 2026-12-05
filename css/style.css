@@ -2331,19 +2331,17 @@ textarea:focus-visible {
 .field-album-header {
   flex: none;
   padding: 20px 16px 8px;
-  text-align: center;
 }
 
 .field-album-header h2 {
   margin: 0;
-  font-size: clamp(23px, 2.2vw, 32px);
-  letter-spacing: 0.06em;
 }
 
-.field-album-header p {
-  margin: 4px 0 0;
-  font-size: 13px;
-  line-height: 1.5;
+.field-album-header img {
+  display: block;
+  width: min(280px, 100%);
+  height: auto;
+  margin-inline: auto;
 }
 
 .field-album-body {
@@ -2873,12 +2871,8 @@ textarea:focus-visible {
     padding: 10px 12px 4px;
   }
 
-  .field-album-header h2 {
-    font-size: 22px;
-  }
-
-  .field-album-header p {
-    font-size: 12px;
+  .field-album-header img {
+    width: min(220px, 100%);
   }
 }
 
@@ -5678,13 +5672,14 @@ textarea:focus-visible {
 }
 
 .space-right-panel {
-  /* 掲示板のつるが木枠からはみ出すための余白。 */
+  /* 飾りとタイトルがカードの枠からはみ出すための余白。 */
   --space-panel-gutter: 14px;
+  --space-title-shift: 8px;
   position: absolute;
   top: 72px;
   right: calc(var(--space-panel-inset) - var(--space-panel-gutter));
   z-index: 15;
-  width: calc(min(var(--space-panel-width), 100% - 64px) + 2 * var(--space-panel-gutter));
+  width: calc(min(var(--space-panel-width), 100% - 64px) + 2 * var(--space-panel-gutter) + var(--space-title-shift));
   max-height: calc(100% - 88px);
   box-sizing: border-box;
   overflow-y: auto;
@@ -5693,7 +5688,8 @@ textarea:focus-visible {
   flex-direction: column;
   gap: 14px;
   pointer-events: auto;
-  padding: 0 var(--space-panel-gutter) var(--space-panel-gutter);
+  padding: var(--space-panel-gutter);
+  padding-inline-start: calc(var(--space-panel-gutter) + var(--space-title-shift));
 }
 
 .space-right-panel::-webkit-scrollbar {
@@ -5777,9 +5773,15 @@ textarea:focus-visible {
 }
 
 .card-title {
-  width: 112px;
+  position: relative;
+  inset-inline-start: calc(-1 * var(--space-title-shift));
+  z-index: 1;
+  align-self: flex-start;
+  width: min(144px, 70%);
   min-width: 0;
   margin: 0;
+  margin-block-start: -28px;
+  margin-inline-start: -28px;
 }
 
 .card-title img {
@@ -5847,6 +5849,10 @@ textarea:focus-visible {
 }
 
 /* ② プロフィールカード */
+.profile-card .card-title {
+  width: min(180px, 70%);
+}
+
 .profile-main {
   display: flex;
   gap: 12px;
@@ -6109,10 +6115,6 @@ textarea:focus-visible {
 }
 
 .board-card .card-title {
-  position: relative;
-  z-index: 1;
-  width: min(144px, 70%);
-  margin-block-start: -28px;
   margin-inline-start: -40px;
 }
 

@@ -1620,8 +1620,7 @@ function renderZukanIndex() {
   const header = document.createElement("header");
   header.className = "field-album-header";
   header.innerHTML = `
-    <h2>地底調査ノート</h2>
-    <p>シールを選んで、調査ページやヒントを見よう。</p>
+    <h2><img src="./images/zukan-title.svg" alt="地底調査ノート" width="558" height="153" /></h2>
   `;
 
   const albumBody = document.createElement("div");
