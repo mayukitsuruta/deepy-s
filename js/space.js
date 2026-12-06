@@ -90,14 +90,16 @@ const NPC_SPAWN_POINTS = [
 const NPC_ANSWER_EMOTIONS = {
   correct: "happy",
   incorrect: "troubled",
-  unsure: "curious",
 };
 
-// TODO: 増減値を決めたら調整する。
+const NPC_PORTRAITS = {
+  deepy: "./images/deepy-2.png",
+  chippy: "./images/chippy-home.png",
+};
+
 const NPC_FRIENDSHIP_DELTAS = {
   correct: 10,
-  incorrect: -3,
-  unsure: 0,
+  incorrect: -5,
 };
 
 // TODO: キャラクター担当の正式な質問・選択肢・返事に差し替える。
@@ -107,7 +109,7 @@ const NPC_QUESTIONS = {
     answers: [
       { text: "園芸店", result: "correct", reply: "園芸店か！ 花に合う土が見つかりそうだ。" },
       { text: "映画館", result: "incorrect", reply: "映画館は映画を見る場所みたいだ。土は別のところで探してみるよ。" },
-      { text: "わからない", result: "unsure", reply: "そっか。ぼくも地上の土をもう少し調べてみるよ。" },
+      { text: "わからない", result: "incorrect", reply: "そっか。ぼくも地上の土をもう少し調べてみるよ。" },
     ],
   },
   simpy: {
@@ -115,7 +117,7 @@ const NPC_QUESTIONS = {
     answers: [
       { text: "波", result: "incorrect", reply: "波の音も聞いてみたいな。調べているのは空から聞こえる音なんだ。" },
       { text: "雷", result: "correct", reply: "雷っていうんだね！ 遠くから聞いてみたいな。" },
-      { text: "わからない", result: "unsure", reply: "ぼくもまだ聞いたことがないんだ。どんな音か気になるな。" },
+      { text: "わからない", result: "incorrect", reply: "ぼくもまだ聞いたことがないんだ。どんな音か気になるな。" },
     ],
   },
   nasupy: {
@@ -123,7 +125,7 @@ const NPC_QUESTIONS = {
     answers: [
       { text: "水", result: "correct", reply: "ありがとう。土のようすを見ながら水をあげてみるね。" },
       { text: "塩", result: "incorrect", reply: "塩は植物に合わないみたい。別のものを試してみるね。" },
-      { text: "わからない", result: "unsure", reply: "見た目だけじゃ難しいよね。もう少し調べてみるね。" },
+      { text: "わからない", result: "incorrect", reply: "見た目だけじゃ難しいよね。もう少し調べてみるね。" },
     ],
   },
   hitopy: {
@@ -144,7 +146,7 @@ const NPC_QUESTIONS = {
       },
       {
         text: "わからない",
-        result: "unsure",
+        result: "incorrect",
         reply: "そっか。道を歩きながら、自分でも探してみるよ。",
         replyReading: "そっか。みちをあるきながら、じぶんでもさがしてみるよ。",
       },
@@ -155,7 +157,7 @@ const NPC_QUESTIONS = {
     answers: [
       { text: "しおり", result: "incorrect", reply: "しおりは本に使うものだったね。もう少し思い出してみるよ。" },
       { text: "切符や交通系ICカード", result: "correct", reply: "そうだった！ 次にみんなを案内するときに思い出せそうだよ。" },
-      { text: "わからない", result: "unsure", reply: "駅にはいろんな仕組みがあって難しいよね。今度一緒に調べよう。" },
+      { text: "わからない", result: "incorrect", reply: "駅にはいろんな仕組みがあって難しいよね。今度一緒に調べよう。" },
     ],
   },
   zarpy: {
@@ -163,7 +165,7 @@ const NPC_QUESTIONS = {
     answers: [
       { text: "サーフィン", result: "correct", reply: "サーフィン！ 砂のザーフィンと名前が似てるね。" },
       { text: "ボウリング", result: "incorrect", reply: "ボウリングはボールを転がす遊びみたいだ。波の遊びも知りたいな。" },
-      { text: "わからない", result: "unsure", reply: "じゃあ、いつか海を見に行けたら一緒に聞いてみよう！" },
+      { text: "わからない", result: "incorrect", reply: "じゃあ、いつか海を見に行けたら一緒に聞いてみよう！" },
     ],
   },
   stappy: {
@@ -171,7 +173,7 @@ const NPC_QUESTIONS = {
     answers: [
       { text: "虫めがね", result: "incorrect", reply: "それだと柄はよく見えそう。長さを測れる道具も欲しいな。" },
       { text: "メジャー", result: "correct", reply: "メジャーなら布に沿わせられるね。教えてくれてありがとう！" },
-      { text: "わからない", result: "unsure", reply: "そっか。次に地上の手芸店に行ったら聞いてみるね。" },
+      { text: "わからない", result: "incorrect", reply: "そっか。次に地上の手芸店に行ったら聞いてみるね。" },
     ],
   },
 };
@@ -303,13 +305,6 @@ function createUndergroundTranslation(line, button) {
   let japanese = "";
   let underground = null;
   let translated = false;
-  button.innerHTML = `
-    <svg class="translation-icon" viewBox="0 0 24 24" fill="none"
-      stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-      stroke-linejoin="round" aria-hidden="true">
-      <path d="M3 6h12M9 3v3m3 0c-.7 4.5-4 8-9 10m3-7c1 2.2 2.5 4 4.5 5.3M12 21l4.5-10L21 21m-7.6-3h6.2"/>
-    </svg>
-  `;
 
   function render() {
     line.replaceChildren(translated || !underground ? japanese : underground);
@@ -396,6 +391,13 @@ function createNpcBoardItem(post) {
   translate.className = "board-translate";
   translate.type = "button";
   translate.setAttribute("aria-controls", text.id);
+  translate.innerHTML = `
+    <svg class="translation-icon" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+      stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 6h12M9 3v3m3 0c-.7 4.5-4 8-9 10m3-7c1 2.2 2.5 4 4.5 5.3M12 21l4.5-10L21 21m-7.6-3h6.2"/>
+    </svg>
+  `;
   const showText = createUndergroundTranslation(text, translate);
   showText(post.text, post.reading);
   meta.append(translate);
@@ -484,14 +486,12 @@ export function createSpaceBoard(list, deletePost) {
 
 // NPC の表示と会話
 const ANSWER_TITLES = {
-  correct: "正解！",
-  incorrect: "残念…",
-  unsure: "また話そう！",
+  correct: "正解",
+  incorrect: "不正解",
 };
 
 function formatFriendshipDelta(delta) {
-  if (!delta) return "変化なし";
-  return delta > 0 ? `+${delta}` : `−${Math.abs(delta)}`;
+  return `${delta > 0 ? "+" : ""}${delta}%`;
 }
 
 function shuffled(items) {
@@ -527,9 +527,8 @@ function mapGiftButton(recipient, openGift) {
 
 export function createSpaceNpcs(viewport, dialog, onFriendshipChange, openGift) {
   const layers = [...viewport.querySelectorAll(".stratum-layer")];
-  const name = dialog.querySelector("#space-npc-name");
+  const nameArt = dialog.querySelector("#space-npc-name-art");
   const portrait = dialog.querySelector("#space-npc-portrait");
-  const portraitEmotion = dialog.querySelector("#space-npc-emotion");
   const line = dialog.querySelector("#space-npc-line");
   const translationButton = dialog.querySelector("#space-npc-translate");
   const giftButton = dialog.querySelector("#space-npc-gift");
@@ -594,11 +593,10 @@ export function createSpaceNpcs(viewport, dialog, onFriendshipChange, openGift) 
     const { character } = npc;
     recipient = { id: character.id, name: character.name, kind: "npc" };
     const prompt = NPC_QUESTIONS[character.id];
-    dialog.classList.toggle("has-underground-dialogue", Boolean(prompt.reading));
-    name.textContent = character.name;
-    name.className = `chippy-dialogue-name ${character.id}-dialogue-name`;
-    portrait.src = character.image;
-    portraitEmotion.replaceChildren(renderSpaceEmotion(npc.emotion));
+    dialog.dataset.character = character.id;
+    nameArt.src = `./images/messagewindow-${character.id}.svg`;
+    nameArt.alt = character.name;
+    portrait.src = NPC_PORTRAITS[character.id] ?? character.image;
     showLine(prompt.text, prompt.reading, { reset: true });
     options.replaceChildren();
     options.inert = false;
@@ -610,19 +608,17 @@ export function createSpaceNpcs(viewport, dialog, onFriendshipChange, openGift) 
       button.addEventListener("click", async () => {
         if (options.inert) return;
         setEmotion(npc, NPC_ANSWER_EMOTIONS[answer.result]);
-        portraitEmotion.replaceChildren(renderSpaceEmotion(npc.emotion));
         options.inert = true;
         showLine(answer.reply, answer.replyReading);
         resultCard.dataset.outcome = answer.result;
         resultTitle.textContent = ANSWER_TITLES[answer.result];
-        friendshipStatus.textContent = formatFriendshipDelta(0);
+        friendshipStatus.removeAttribute("data-save-error");
+        friendshipStatus.textContent = "";
         continueForm.hidden = false;
         continueButton.focus();
-        const delta = NPC_FRIENDSHIP_DELTAS[answer.result];
-        if (!delta) return;
 
         try {
-          const { delta: preview, saved } = onFriendshipChange(delta);
+          const { delta: preview, saved } = onFriendshipChange(NPC_FRIENDSHIP_DELTAS[answer.result]);
           friendshipStatus.textContent = formatFriendshipDelta(preview);
           const change = await saved;
           if (!dialog.open || conversation !== conversationNumber || !change) return;
@@ -630,6 +626,7 @@ export function createSpaceNpcs(viewport, dialog, onFriendshipChange, openGift) 
         } catch (error) {
           console.error("交流スペースの友情ポイントの保存エラー:", error);
           if (dialog.open && conversation === conversationNumber) {
+            friendshipStatus.setAttribute("data-save-error", "");
             friendshipStatus.textContent = "保存できませんでした";
           }
         }
@@ -1488,7 +1485,7 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
       if (SPACE_ITEMS_BY_ID.has(id)) counts.set(id, (counts.get(id) || 0) + 1);
     }
     const blocked = giftTarget?.kind === "player" && !getSession().canSave;
-    dialog.querySelector(".space-post-art").src = giftTarget ? "images/space-parcel.webp" : "images/space-chest.webp";
+    dialog.querySelector(".space-post-art").src = giftTarget ? "images/give-gift-icon.svg" : "images/treasure-box-icon.svg";
     title.textContent = giftTarget ? "プレゼントを贈る" : "アイテムボックス";
     giftRecipient.hidden = !giftTarget;
     giftRecipient.textContent = giftTarget ? `${giftTarget.name}に贈るアイテムを選んでね。` : "";

@@ -799,16 +799,16 @@
         <div class="space-item-tools">
           <button id="space-phrasebook-open" class="space-item-box-toggle" type="button" aria-haspopup="dialog"
             aria-controls="space-phrasebook" aria-label="翻訳書">
-            <img src="images/space-phrasebook.webp" alt="" width="52" height="52" />
+            <img src="images/translated-book-icon.svg" alt="" width="52" height="52" />
           </button>
           <button id="space-mailbox-open" class="space-item-box-toggle space-mailbox-toggle" type="button"
             aria-haspopup="dialog" aria-controls="space-mailbox" aria-label="メールボックス">
-            <img src="images/space-postbox.webp" alt="" width="52" height="52" />
+            <img src="images/mail-box-icon.svg" alt="" width="52" height="52" />
             <span id="space-mail-unread" class="space-mail-unread" aria-hidden="true" hidden></span>
           </button>
           <button id="space-item-box-open" class="space-item-box-toggle" type="button" aria-haspopup="dialog"
             aria-controls="space-item-box" aria-label="アイテムボックス">
-            <img src="images/space-chest.webp" alt="" width="66" height="52" />
+            <img src="images/treasure-box-icon.svg" alt="" width="66" height="52" />
           </button>
           <p id="space-item-status" class="space-item-status" role="status"></p>
         </div>
@@ -904,7 +904,7 @@
 
         <dialog id="space-item-box" class="house-picker space-chest" aria-labelledby="space-item-box-title">
           <div class="space-chest-lid">
-            <img class="space-post-art" src="images/space-chest.webp" alt="" />
+            <img class="space-post-art" src="images/treasure-box-icon.svg" alt="" />
             <h2 id="space-item-box-title">アイテムボックス</h2>
             <form method="dialog">
               <button class="space-close-icon" type="submit" aria-label="閉じる" autofocus></button>
@@ -951,33 +951,43 @@
         <dialog id="space-npc-dialog" class="space-npc-dialog" aria-labelledby="space-npc-name"
           aria-describedby="space-npc-line">
           <div class="space-npc-portrait">
-            <img id="space-npc-portrait" alt="" />
-            <span id="space-npc-emotion" class="space-npc-bubble"></span>
+            <div class="space-npc-portrait-art">
+              <img id="space-npc-portrait" alt="" />
+            </div>
           </div>
-          <div class="chippy-dialogue space-npc-dialogue">
-            <h2 id="space-npc-name" class="chippy-dialogue-name"></h2>
+          <div class="space-npc-dialogue">
+            <h2 id="space-npc-name" class="space-npc-name">
+              <img id="space-npc-name-art" alt="" />
+            </h2>
+            <button id="space-npc-gift" class="space-npc-gift" type="button" aria-haspopup="dialog"
+              aria-controls="space-item-box">
+              <img src="images/give-gift-icon.svg" alt="" width="147" height="144" />
+              <span>プレゼントを贈る</span>
+            </button>
             <div class="space-npc-controls">
-              <button id="space-npc-gift" class="space-gift-button" type="button" aria-label="プレゼントを贈る" title="プレゼントを贈る"
-                aria-haspopup="dialog" aria-controls="space-item-box"></button>
               <button id="space-npc-translate" class="space-npc-translate" type="button" aria-controls="space-npc-line"
-                aria-label="翻訳" hidden></button>
+                aria-label="翻訳" hidden>
+                <img src="images/translate-icon.svg" alt="" width="500" height="500" />
+              </button>
               <form method="dialog">
-                <button class="space-close-icon" type="submit" aria-label="閉じる" title="閉じる" autofocus></button>
+                <button class="space-npc-close" type="submit" aria-label="閉じる" title="閉じる" autofocus>
+                  <img src="images/messagewindow-close.svg" alt="" width="27" height="26" />
+                </button>
               </form>
             </div>
-            <p id="space-npc-line" class="chippy-dialogue-text" role="status"></p>
+            <p id="space-npc-line" class="space-npc-line" role="status" tabindex="0"></p>
             <div class="space-npc-actions">
               <div id="space-npc-options" class="space-npc-options" role="group" aria-label="答えを選ぶ"></div>
               <form method="dialog" class="space-npc-continue-form" hidden>
                 <div class="space-npc-result" role="status" aria-atomic="true">
                   <strong id="space-npc-result-title" class="space-npc-result-title"></strong>
                   <p class="space-npc-result-points">
-                    友情ポイント
+                    <span>友情ポイント<img src="./images/star-icon.png" alt="" /></span>
                     <strong id="space-npc-friendship-status"></strong>
                   </p>
                 </div>
                 <button class="space-npc-continue" type="submit">
-                  地底の探索をつづける
+                  地底探索へ戻る
                 </button>
               </form>
             </div>
@@ -1015,7 +1025,7 @@
               おうちを見に行く
             </button>
             <button id="resident-profile-gift" type="button" aria-haspopup="dialog" aria-controls="space-item-box">
-              <img src="images/space-parcel.webp" alt="" width="44" height="44" />
+              <img src="images/present-icon.svg" alt="" width="44" height="44" />
               プレゼントを贈る
             </button>
           </footer>
@@ -1287,7 +1297,7 @@
     </div>
 
     <button id="activity-claim" class="activity-claim" type="button" hidden>
-      <img src="./images/space-chest.webp" alt="" />
+      <img src="./images/treasure-box-icon.svg" alt="" />
       <span id="activity-claim-count" class="activity-claim-count" hidden></span>
     </button>
     <p id="activity-claim-note" class="activity-claim-note" hidden></p>
