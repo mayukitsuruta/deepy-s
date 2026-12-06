@@ -660,6 +660,8 @@ export function createSpaceNpcs(viewport, dialog, onFriendshipChange, openGift) 
         marker.className = "space-npc-marker";
         marker.classList.toggle("is-visit-target", isVisitTarget);
         marker.hidden = true;
+        const figure = document.createElement("div");
+        figure.className = "space-npc-figure";
         trigger.setAttribute("aria-haspopup", "dialog");
         const bubble = document.createElement("span");
         bubble.className = "space-npc-bubble";
@@ -676,7 +678,8 @@ export function createSpaceNpcs(viewport, dialog, onFriendshipChange, openGift) 
         const npc = { character, marker, trigger, bubble, spots, isVisitTarget };
         setEmotion(npc, "curious");
         trigger.addEventListener("click", () => talk(npc));
-        marker.append(trigger, mapGiftButton({ id: character.id, name: character.name, kind: "npc" }, openGift));
+        figure.append(trigger, mapGiftButton({ id: character.id, name: character.name, kind: "npc" }, openGift));
+        marker.append(figure);
         layer.append(marker);
         return npc;
       });
@@ -695,9 +698,8 @@ export function createSpaceNpcs(viewport, dialog, onFriendshipChange, openGift) 
   };
 }
 
-// 友情ポイントと図鑑の解放
+// 友情ポイントとストーリーのクリア記録
 export const STORY_FRIENDSHIP_REWARD = 20;
-export const ZUKAN_UNLOCK_POINTS = 25;
 const FRIENDSHIP_SCORE_VERSION = 2;
 export const STORY_CLEAR_FIELDS = [
   "chippyCleared", "simpyCleared", "hitopyCleared", "nasupyCleared",
@@ -724,7 +726,6 @@ export function friendshipChange(data, legacy, delta, storyField) {
   const fields = {
     friendshipPoints: points,
     friendshipScoreVersion: FRIENDSHIP_SCORE_VERSION,
-    zukanUnlocked: Boolean(data.zukanUnlocked || Math.max(previous, points) >= ZUKAN_UNLOCK_POINTS),
   };
   if (data.friendshipScoreVersion !== FRIENDSHIP_SCORE_VERSION) Object.assign(fields, legacy.clears);
   if (storyField) fields[storyField] = true;
@@ -1431,6 +1432,7 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
   let mail = [];
   let mailMessage = "";
   let unsubscribeMail = null;
+  let mailSession = null;
   let layoutFrame = 0;
   let respawnTimer = 0;
 
@@ -1704,16 +1706,18 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
     }
   }
 
-  function startMail() {
-    if (unsubscribeMail) return;
+  function startMail({ checkDelivery = false } = {}) {
+    if (mailSession && !isCurrentSession(mailSession)) resetMail();
     const session = getSession();
     if (!session.canSave || !isCurrentSession(session)) {
       mailMessage = "メールボックスを使うには登録してログインしてね。";
       renderMail();
       return;
     }
-    void checkNpcDelivery(session);
+    if (checkDelivery) void checkNpcDelivery(session);
+    if (unsubscribeMail) return;
     mailMessage = "読み込み中…";
+    mailSession = session;
     unsubscribeMail = onSnapshot(
       query(collection(db, "spaceGifts"), where("recipientId", "==", session.uid)),
       (snapshot) => {
@@ -1783,7 +1787,7 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
   mailOpen.addEventListener("click", () => {
     if (mailbox.open) return;
     mailbox.showModal();
-    startMail();
+    startMail({ checkDelivery: true });
     renderMail();
   });
 
@@ -1794,8 +1798,12 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
     dialog.close();
     mailbox.close();
     status.replaceChildren();
+  }
+
+  function resetMail() {
     unsubscribeMail?.();
     unsubscribeMail = null;
+    mailSession = null;
     mail = [];
     mailMessage = "";
     renderMail();
@@ -1845,6 +1853,7 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
     },
     reset() {
       close();
+      resetMail();
       pending.clear();
       inventoryWrites = Promise.resolve();
       sending = null;
@@ -2848,6 +2857,7 @@ export function createSpaceView({
     awardStoryItem: spaceItems.awardStoryItem,
     closeProfileEdit: closeProfileEditForm,
     startBoard: startBoardListener,
+    startMail: spaceItems.startMail,
     prepareEntry(users) {
       mapNeedsInitialFocus = true;
       renderResidents(users);
@@ -2859,7 +2869,7 @@ export function createSpaceView({
     },
     enter(visitCharacterId) {
       const target = spaceNpcs.enter(visitCharacterId);
-      spaceItems.startMail();
+      spaceItems.startMail({ checkDelivery: true });
       spaceItems.render();
       requestAnimationFrame(() => {
         if (view.hidden || homeScreen.hidden) return;

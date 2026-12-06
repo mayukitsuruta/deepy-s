@@ -11,7 +11,6 @@ import {
   STORY_CLEAR_FIELDS,
   STORY_CLEAR_REWARDS,
   STORY_FRIENDSHIP_REWARD,
-  ZUKAN_UNLOCK_POINTS,
 } from "./space.js";
 import {
   createUserWithEmailAndPassword,
@@ -1463,7 +1462,7 @@ const zukanEntries = [
     note: "地上から来た人を、地底の暮らしへ案内する。ガイドブックをいつも持っている。",
     tool: "青いガイドブック",
     surprise: "案内の途中で、自分も知らない道を見つけることがある。",
-    secret: "ガイドブックのうしろには、まだ白いページが残っている。",
+    memo: "ガイドブックのうしろには、まだ白いページが残っている。",
   },
   {
     id: "chippy",
@@ -1480,7 +1479,7 @@ const zukanEntries = [
     note: "地底で家を作るために、土を除去する仕事をしている。力持ちで、まっすぐな性格。",
     tool: "土を吸い込むホース",
     surprise: "落とし物を見つけると、道作りの手を止めて探してしまう。",
-    secret: "道の土にまぎれていたクリスタルは、誰かが落としたものだった。",
+    memo: "道の土にまぎれていたクリスタルは、誰かが落としたものだった。",
   },
   {
     id: "simpy",
@@ -1497,7 +1496,7 @@ const zukanEntries = [
     note: "地底に響くいろんな音を集めている。歌うことや音楽が大好き。",
     tool: "音を集めるための道具",
     surprise: "にぎやかな音だけでなく、とても静かな音も集めている。",
-    secret: "集めた音を、夜になるとひとりで歌い返している。",
+    memo: "集めた音を、夜になるとひとりで歌い返している。",
   },
   {
     id: "nasupy",
@@ -1514,7 +1513,7 @@ const zukanEntries = [
     note: "地底の植物たちの健康を守るお医者さん。植物と話せる。",
     tool: "虫めがね",
     surprise: "診た植物に、ひとつずつ名前をつけてしまう。",
-    secret: "植物の具合は、声の小ささでわかってしまう。",
+    memo: "植物の具合は、声の小ささでわかってしまう。",
   },
   {
     id: "hitopy",
@@ -1549,7 +1548,7 @@ const zukanEntries = [
     note: "地底のインフルエンサー兼デザイナー。DEEPYたちのチャームポイントになる服や、流行のアイテムを生み出している。",
     tool: "自分の作品をデコるための道具",
     surprise: "趣味で始めたデコが、人に頼まれるうちに仕事になった。",
-    secret: "地底人が身に着けているアイテムは、すべてスタッピーが作っている。",
+    memo: "地底人が身に着けているアイテムは、すべてスタッピーが作っている。",
   },
   {
     id: "zarpy",
@@ -1567,7 +1566,7 @@ const zukanEntries = [
     note: "DEEPYの友達。地底でできる砂のサーフィンを仕事にしている。",
     tool: "ザーフボード",
     surprise: "地底に海はまだないので、砂の上でサーフィンをしている。",
-    secret:
+    memo:
       "地上の海を、いつか地底にも作るのが夢。小さいころからDEEPYに地上の話を聞いていて、海が地上の7割を占めると知ってから、この遊びを考えた。",
   },
 ];
@@ -1598,10 +1597,6 @@ diagnosisViewContent.addEventListener("deepys:diagnosis-visit", (event) => {
 function isZukanEntryUnlocked(entry, legacyClears) {
   const field = entry.unlockField;
   return !field || Boolean(currentUserData[field] || legacyClears?.[field]);
-}
-
-function zukanSecretsOpen() {
-  return currentUserData.zukanUnlocked || currentUserData.friendshipPoints >= ZUKAN_UNLOCK_POINTS;
 }
 
 function renderZukan() {
@@ -1673,7 +1668,13 @@ function renderZukanFile(entryId) {
   const back = document.createElement("button");
   back.type = "button";
   back.className = "field-back";
-  back.textContent = "ノートにもどる";
+  back.innerHTML = `
+    <svg aria-hidden="true" focusable="false" width="14" height="18" viewBox="3 0 18 24"
+      fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 18V6a3 3 0 0 1 3-3h11v18H8a3 3 0 0 1 0-6h11M9 3v12M12 7h4M8 18h8" />
+    </svg>
+    <span>ノートにもどる</span>
+  `;
   back.addEventListener("click", () => {
     openZukanId = null;
     renderZukanIndex();
@@ -1703,63 +1704,39 @@ function renderZukanFile(entryId) {
     `;
   } else {
     const facts = [
-      ["職業", entry.occupation],
-      ["好きなもの", entry.likes],
+      ["職業", entry.occupation, "field-fact-paired"],
+      ["好きなもの", entry.likes, "field-fact-paired"],
       ["性格", entry.personality],
       [entry.id === "deepy" ? "発見日" : "発見場所", entry.found],
-    ].filter(([, value]) => value);
-    const secretBlocks = [
+      ["紹介", entry.note],
       ["仕事道具", entry.tool],
       ["意外な一面", entry.surprise],
-      ["秘密の情報", entry.secret],
+      ["メモ", entry.memo],
     ].filter(([, value]) => value);
-    const secretLabels = secretBlocks.map(([label]) => label).join("・");
-    const secret = secretBlocks.length
-      ? zukanSecretsOpen()
-        ? `
-        <section class="field-secret">
-          <p class="field-stamp">開封済み</p>
-          <h3>秘密ファイル</h3>
-          ${secretBlocks
-          .map(
-            ([label, value]) => `
-          <div class="field-secret-block">
-            <p class="field-secret-label">${label}</p>
-            <p>${value}</p>
-          </div>`,
-          )
-          .join("")}
-        </section>
-      `
-        : `
-        <section class="field-secret">
-          <h3>秘密ファイル</h3>
-          <div class="field-sealed">
-            <p class="field-stamp">未開封</p>
-            <p>友情ポイントが25%になると、${secretLabels}が読めるよ。</p>
-          </div>
-        </section>
-      `
-      : "";
     page.innerHTML = `
-      <div class="field-photo">
-        <div class="field-portrait">
-          <img src="${entry.image}" alt="${entry.name}の上半身" />
-        </div>
-      </div>
       <div class="field-file-copy" role="region" aria-labelledby="field-file-title" tabindex="0">
-        <header>
-          <p class="field-file-kicker">調査ページ</p>
-          <h2 id="field-file-title">${entry.name}</h2>
-          ${entry.kana ? `<p class="field-reading">${entry.kana}</p>` : ""}
+        <header class="field-file-header">
+          <div class="field-photo">
+            <div class="field-portrait">
+              <img src="${entry.image}" alt="${entry.name}の上半身" />
+            </div>
+          </div>
+          <div>
+            <p class="field-file-kicker">調査ページ</p>
+            <h2 id="field-file-title">${entry.name}</h2>
+            ${entry.kana ? `<p class="field-reading">${entry.kana}</p>` : ""}
+          </div>
         </header>
         <div class="field-file-notes">
           <dl class="field-facts">
-            ${facts.map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`).join("")}
+            ${facts.map(([label, value, className]) => `
+              <div${className ? ` class="${className}"` : ""}>
+                <dt>${label}</dt>
+                <dd>${value}</dd>
+              </div>
+            `).join("")}
           </dl>
-          <p>${entry.note}</p>
         </div>
-        ${secret}
       </div>
       <div class="field-study" data-character="${entry.id}">
         <figure class="field-study-figure">
@@ -4835,6 +4812,7 @@ function enterHomeWithUser(uid, userData) {
     if (currentUserId !== uid || homeScreen.hidden) return;
     startOnlinePresence();
     space.startBoard();
+    space.startMail();
   });
 }
 

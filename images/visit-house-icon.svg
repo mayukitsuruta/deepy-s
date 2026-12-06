@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="_レイヤー_1" data-name="レイヤー_1" xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 64 64">
+  <!-- Generator: Adobe Illustrator 29.5.0, SVG Export Plug-In . SVG Version: 2.1.0 Build 137)  -->
+  <defs>
+    <style>
+      .st0 {
+        fill: #e8a66a;
+      }
+
+      .st1 {
+        fill: #ffe391;
+      }
+
+      .st1, .st2, .st3, .st4, .st5, .st6, .st7, .st8, .st9, .st10 {
+        stroke-linecap: round;
+      }
+
+      .st1, .st2, .st3, .st4, .st5, .st6, .st8, .st9, .st10 {
+        stroke-linejoin: round;
+      }
+
+      .st1, .st2, .st3, .st4, .st5, .st8, .st9, .st10 {
+        stroke-width: .75px;
+      }
+
+      .st1, .st3, .st4, .st5, .st9, .st10 {
+        stroke: #ac6a46;
+      }
+
+      .st2 {
+        stroke: #b77c51;
+      }
+
+      .st2, .st6, .st7, .st8 {
+        fill: none;
+      }
+
+      .st3 {
+        fill: #b87750;
+      }
+
+      .st4 {
+        fill: #d0663e;
+      }
+
+      .st5 {
+        fill: #f6c982;
+      }
+
+      .st6 {
+        stroke: #ffba7e;
+        stroke-width: 1.15px;
+      }
+
+      .st6, .st7, .st11, .st8 {
+        display: none;
+      }
+
+      .st7 {
+        stroke: #ffe4a6;
+        stroke-width: 1.1px;
+      }
+
+      .st11 {
+        fill: #ed814a;
+      }
+
+      .st8 {
+        stroke: #cf8755;
+      }
+
+      .st9 {
+        fill: #c7784b;
+      }
+
+      .st10 {
+        fill: #f2a76d;
+      }
+
+      .st12 {
+        fill: #ffe297;
+      }
+    </style>
+  </defs>
+  <g>
+    <path class="st9" d="M42.5,13.5h7v14l-7-5.2v-8.8Z"/>
+    <rect class="st10" x="41" y="10.5" width="10" height="4.8" rx="1.8" ry="1.8"/>
+    <path class="st5" d="M15.2,29.5l16.5-12.5,19.2,12.4v19.5c0,1.8-1.1,3.1-2.9,3.5l-5.2,1.1h-23.8c-2.3,0-3.8-1.6-3.8-3.8v-20.2Z"/>
+  </g>
+  <path class="st0" d="M42.96,24.9l7.2,4.7v19.3c0,1.4-.9,2.4-2.4,2.8l-4.8,1.1v-27.9Z"/>
+  <path class="st7" d="M18.5,36v11.6"/>
+  <g>
+    <path class="st3" d="M22.2,53.5v-10.7c0-3.42,2.78-6.2,6.2-6.2,3.42,0,6.19,2.78,6.2,6.2v10.7h-12.4Z"/>
+    <path class="st8" d="M26,43v9.5"/>
+    <circle class="st12" cx="31.5" cy="46.8" r="1.1"/>
+    <circle class="st1" cx="42.6" cy="41.2" r="4.3"/>
+    <path class="st2" d="M42.6,37.1v8.2M38.5,41.2h8.2"/>
+    <path class="st4" d="M9.7,29.1L28.3,13c1.56-1.39,3.86-1.55,5.6-.4l20.3,14.7c2.6,1.9,1,5.6-1.4,6.4-1,.4-2.2.2-3.1-.5l-18.7-13-16.8,14.1c-1.4,1.2-3.4.8-4.5-.6-1-1.4-1.3-3.4,0-4.6Z"/>
+    <path class="st11" d="M10.2,29.4L28.9,13.4c1.33-1.06,3.19-1.14,4.6-.2l20.2,14.7c.9.6,1.1,1.7.5,2.5-.5.8-1.7,1-2.5.4l-20.5-14.3-18.3,15.5c-.9.7-2,.5-2.6-.2-.6-.8-.6-1.7-.1-2.4Z"/>
+    <path class="st6" d="M14,27.1l13.6-11.6"/>
+  </g>
+</svg>
