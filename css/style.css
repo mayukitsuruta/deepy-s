@@ -6647,7 +6647,7 @@ body:has(#space-map-wrapper.is-placing-house) * {
 
 .space-npc-marker {
   --npc-art-size: clamp(112px, 11vw, 144px);
-  --npc-bubble-height: 40px;
+  --npc-bubble-size: 48px;
   --npc-art-gap: 7px;
   position: absolute;
   z-index: 2;
@@ -6656,7 +6656,7 @@ body:has(#space-map-wrapper.is-placing-house) * {
   justify-items: center;
   box-sizing: content-box;
   inline-size: var(--npc-art-size);
-  block-size: calc(var(--npc-art-size) + var(--npc-bubble-height) + var(--npc-art-gap));
+  block-size: calc(var(--npc-art-size) + var(--npc-bubble-size) + var(--npc-art-gap));
   padding-inline-end: 26px;
   transform: translate(-50%, -50%);
 }
@@ -6701,35 +6701,20 @@ body:has(#space-map-wrapper.is-placing-house) * {
 }
 
 .space-npc-bubble {
-  position: relative;
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  width: 46px;
-  height: var(--npc-bubble-height);
-  border: 1px solid #ad8158;
-  border-radius: 15px;
-  background: #fff4de;
-  box-shadow: 0 3px 6px #2e190c3b;
+  width: var(--npc-bubble-size);
+  height: var(--npc-bubble-size);
+  padding-bottom: 4px;
+  background: center / contain no-repeat;
+  filter: drop-shadow(0 2px 3px #2e190c3b);
   font-size: 22px;
   line-height: 1;
 }
 
-.space-npc-bubble::after {
-  position: absolute;
-  bottom: -5px;
-  left: calc(50% - 4px);
-  width: 8px;
-  height: 8px;
-  border-right: 1px solid #ad8158;
-  border-bottom: 1px solid #ad8158;
-  background: inherit;
-  transform: rotate(45deg);
-  content: "";
-}
-
 .space-npc:is(:hover, :focus-visible) .space-npc-bubble {
-  background: #ffdab2;
+  scale: 1.06;
 }
 
 .space-npc:focus-visible {
@@ -7533,6 +7518,40 @@ body:has(#space-map-wrapper.is-placing-house) * {
 
 .space-npc-dialog::backdrop {
   background: #271b1366;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .space-view:has(.space-npc-dialog[open]) .space-npc-marker {
+    opacity: 0;
+    transition: opacity 140ms ease-out, visibility 0s 140ms;
+  }
+
+  .space-npc-dialog[open]::backdrop {
+    transition: opacity 220ms ease-out;
+  }
+
+  .space-npc-dialog[open] :is(.space-npc-portrait, .space-npc-dialogue) {
+    transition: opacity 220ms ease-out, translate 240ms cubic-bezier(0.2, 0.75, 0.25, 1);
+  }
+
+  .space-npc-dialog[open] .space-npc-dialogue {
+    transition-delay: 45ms;
+  }
+
+  @starting-style {
+    .space-npc-dialog[open]::backdrop,
+    .space-npc-dialog[open] :is(.space-npc-portrait, .space-npc-dialogue) {
+      opacity: 0;
+    }
+
+    .space-npc-dialog[open] .space-npc-portrait {
+      translate: 0 8px;
+    }
+
+    .space-npc-dialog[open] .space-npc-dialogue {
+      translate: 0 12px;
+    }
+  }
 }
 
 .space-npc-portrait {

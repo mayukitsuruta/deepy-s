@@ -1,0 +1,54 @@
+<svg width="220" height="220" viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<mask id="mask0_2221_270" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="220" height="220">
+<path d="M180.33 56.7693C189.65 7.71928 131.17 -14.8107 102.25 11.8993C91.78 3.34929 77.13 -2.21071 57.2099 0.849285C0.419949 9.58928 -17.6601 76.9793 19.24 104.189C-12.86 130.039 8.41996 198.309 58.94 203.609C79.52 205.759 94.0599 201.579 104.17 195.139C110.76 208.129 118.84 219.029 118.84 219.029C118.84 219.029 121.78 206.749 124.88 194.559C149.44 209.179 188.85 204.069 209.09 159.569C233.41 106.129 211.65 64.3293 180.33 56.7693Z" fill="white"/>
+</mask>
+<g mask="url(#mask0_2221_270)">
+<path d="M245.906 -27.082H-6.09375V224.918H245.906V-27.082Z" fill="url(#pattern0_2221_270)"/>
+</g>
+<defs>
+<pattern id="pattern0_2221_270" patternUnits="userSpaceOnUse" patternTransform="matrix(28 0 0 28 -6.09375 -27.082)" preserveAspectRatio="none" viewBox="0 0 28 28" width="1" height="1">
+<g id="pattern0_2221_270_inner">
+<g clip-path="url(#clip0_2221_270)">
+<path d="M26.6 1.4H1.4V26.6H26.6V1.4Z" fill="white"/>
+<path d="M27.65 12.6H0.35V15.4H27.65V12.6Z" fill="#FCF8EA"/>
+<path d="M27.65 6.3H0.35V9.1H27.65V6.3Z" fill="#FCF8EA"/>
+<path d="M27.88 0H0.58V2.8H27.88V0Z" fill="#FCF8EA"/>
+<path d="M27.65 18.9H0.35V21.7H27.65V18.9Z" fill="#FCF8EA"/>
+<path d="M27.65 25.2H0.35V28H27.65V25.2Z" fill="#FCF8EA"/>
+<path d="M15.4 0.35H12.6V27.65H15.4V0.35Z" fill="#FCF3D0"/>
+<path d="M21.7 0.35H18.9V27.65H21.7V0.35Z" fill="#FCF3D0"/>
+<path d="M28 0.35H25.2V27.65H28V0.35Z" fill="#FCF3D0"/>
+<path d="M9.1 0.35H6.3V27.65H9.1V0.35Z" fill="#FCF3D0"/>
+<path d="M2.8 0.35H0V27.65H2.8V0.35Z" fill="#FCF3D0"/>
+<path d="M2.8 0H0V2.8H2.8V0Z" fill="#FBF0BC"/>
+<path d="M9.1 0H6.3V2.8H9.1V0Z" fill="#FBF0BC"/>
+<path d="M15.4 0H12.6V2.8H15.4V0Z" fill="#FBF0BC"/>
+<path d="M21.7 0H18.9V2.8H21.7V0Z" fill="#FBF0BC"/>
+<path d="M28 0H25.2V2.8H28V0Z" fill="#FBF0BC"/>
+<path d="M2.8 6.3H0V9.1H2.8V6.3Z" fill="#FBF0BC"/>
+<path d="M9.1 6.3H6.3V9.1H9.1V6.3Z" fill="#FBF0BC"/>
+<path d="M15.4 6.3H12.6V9.1H15.4V6.3Z" fill="#FBF0BC"/>
+<path d="M21.7 6.3H18.9V9.1H21.7V6.3Z" fill="#FBF0BC"/>
+<path d="M28 6.3H25.2V9.1H28V6.3Z" fill="#FBF0BC"/>
+<path d="M2.8 12.6H0V15.4H2.8V12.6Z" fill="#FBF0BC"/>
+<path d="M9.1 12.6H6.3V15.4H9.1V12.6Z" fill="#FBF0BC"/>
+<path d="M15.4 12.6H12.6V15.4H15.4V12.6Z" fill="#FBF0BC"/>
+<path d="M21.7 12.6H18.9V15.4H21.7V12.6Z" fill="#FBF0BC"/>
+<path d="M28 12.6H25.2V15.4H28V12.6Z" fill="#FBF0BC"/>
+<path d="M2.8 18.9H0V21.7H2.8V18.9Z" fill="#FBF0BC"/>
+<path d="M9.1 18.9H6.3V21.7H9.1V18.9Z" fill="#FBF0BC"/>
+<path d="M15.4 18.9H12.6V21.7H15.4V18.9Z" fill="#FBF0BC"/>
+<path d="M21.7 18.9H18.9V21.7H21.7V18.9Z" fill="#FBF0BC"/>
+<path d="M28 18.9H25.2V21.7H28V18.9Z" fill="#FBF0BC"/>
+<path d="M2.8 25.2H0V28H2.8V25.2Z" fill="#FBF0BC"/>
+<path d="M9.1 25.2H6.3V28H9.1V25.2Z" fill="#FBF0BC"/>
+<path d="M15.4 25.2H12.6V28H15.4V25.2Z" fill="#FBF0BC"/>
+<path d="M21.7 25.2H18.9V28H21.7V25.2Z" fill="#FBF0BC"/>
+<path d="M28 25.2H25.2V28H28V25.2Z" fill="#FBF0BC"/>
+</g>
+</g>
+</pattern><clipPath id="clip0_2221_270">
+<rect width="28" height="28" fill="white"/>
+</clipPath>
+</defs>
+</svg>

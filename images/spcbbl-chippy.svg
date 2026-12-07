@@ -1,0 +1,54 @@
+<svg width="220" height="220" viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<mask id="mask0_2221_227" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="220" height="220">
+<path d="M180.33 56.7693C189.65 7.71929 131.17 -14.8107 102.25 11.8993C91.78 3.34929 77.13 -2.21071 57.21 0.849285C0.419971 9.58928 -17.6601 76.9793 19.2399 104.189C-12.8601 130.039 8.41995 198.309 58.94 203.599C79.52 205.759 94.0599 201.569 104.17 195.139C110.76 208.129 118.84 219.019 118.84 219.019C118.84 219.019 121.78 206.749 124.88 194.559C149.44 209.179 188.85 204.069 209.09 159.569C233.41 106.129 211.65 64.3293 180.33 56.7693Z" fill="white"/>
+</mask>
+<g mask="url(#mask0_2221_227)">
+<path d="M239.467 -17.1777H-2.45312V224.742H239.467V-17.1777Z" fill="url(#pattern0_2221_227)"/>
+</g>
+<defs>
+<pattern id="pattern0_2221_227" patternUnits="userSpaceOnUse" patternTransform="matrix(30.24 0 0 30.24 -2.45312 -17.1777)" preserveAspectRatio="none" viewBox="0 0 30.24 30.24" width="1" height="1">
+<g id="pattern0_2221_227_inner">
+<g clip-path="url(#clip0_2221_227)">
+<path d="M30.24 0H0V30.24H30.24V0Z" fill="white"/>
+<path d="M31.5 13.44H-1.26V16.8H31.5V13.44Z" fill="#E7F1CF"/>
+<path d="M31.5 5.88H-1.26V9.24H31.5V5.88Z" fill="#E7F1CF"/>
+<path d="M31.78 -1.68H-0.98V1.68H31.78V-1.68Z" fill="#E7F1CF"/>
+<path d="M31.5 21H-1.26V24.36H31.5V21Z" fill="#E7F1CF"/>
+<path d="M31.5 28.56H-1.26V31.92H31.5V28.56Z" fill="#E7F1CF"/>
+<path d="M16.8 -1.26H13.44V31.5H16.8V-1.26Z" fill="#CAE5CD"/>
+<path d="M24.36 -1.26H21V31.5H24.36V-1.26Z" fill="#CAE5CD"/>
+<path d="M31.92 -1.26H28.56V31.5H31.92V-1.26Z" fill="#CAE5CD"/>
+<path d="M9.24 -1.26H5.88V31.5H9.24V-1.26Z" fill="#CAE5CD"/>
+<path d="M1.68 -1.26H-1.68V31.5H1.68V-1.26Z" fill="#CAE5CD"/>
+<path d="M1.68 -1.68H-1.68V1.68H1.68V-1.68Z" fill="#C6DABC"/>
+<path d="M9.24 -1.68H5.88V1.68H9.24V-1.68Z" fill="#C6DABC"/>
+<path d="M16.8 -1.68H13.44V1.68H16.8V-1.68Z" fill="#C6DABC"/>
+<path d="M24.36 -1.68H21V1.68H24.36V-1.68Z" fill="#C6DABC"/>
+<path d="M31.92 -1.68H28.56V1.68H31.92V-1.68Z" fill="#C6DABC"/>
+<path d="M1.68 5.88H-1.68V9.24H1.68V5.88Z" fill="#C6DABC"/>
+<path d="M9.24 5.88H5.88V9.24H9.24V5.88Z" fill="#C6DABC"/>
+<path d="M16.8 5.88H13.44V9.24H16.8V5.88Z" fill="#C6DABC"/>
+<path d="M24.36 5.88H21V9.24H24.36V5.88Z" fill="#C6DABC"/>
+<path d="M31.92 5.88H28.56V9.24H31.92V5.88Z" fill="#C6DABC"/>
+<path d="M1.68 13.44H-1.68V16.8H1.68V13.44Z" fill="#C6DABC"/>
+<path d="M9.24 13.44H5.88V16.8H9.24V13.44Z" fill="#C6DABC"/>
+<path d="M16.8 13.44H13.44V16.8H16.8V13.44Z" fill="#C6DABC"/>
+<path d="M24.36 13.44H21V16.8H24.36V13.44Z" fill="#C6DABC"/>
+<path d="M31.92 13.44H28.56V16.8H31.92V13.44Z" fill="#C6DABC"/>
+<path d="M1.68 21H-1.68V24.36H1.68V21Z" fill="#C6DABC"/>
+<path d="M9.24 21H5.88V24.36H9.24V21Z" fill="#C6DABC"/>
+<path d="M16.8 21H13.44V24.36H16.8V21Z" fill="#C6DABC"/>
+<path d="M24.36 21H21V24.36H24.36V21Z" fill="#C6DABC"/>
+<path d="M31.92 21H28.56V24.36H31.92V21Z" fill="#C6DABC"/>
+<path d="M1.68 28.56H-1.68V31.92H1.68V28.56Z" fill="#C6DABC"/>
+<path d="M9.24 28.56H5.88V31.92H9.24V28.56Z" fill="#C6DABC"/>
+<path d="M16.8 28.56H13.44V31.92H16.8V28.56Z" fill="#C6DABC"/>
+<path d="M24.36 28.56H21V31.92H24.36V28.56Z" fill="#C6DABC"/>
+<path d="M31.92 28.56H28.56V31.92H31.92V28.56Z" fill="#C6DABC"/>
+</g>
+</g>
+</pattern><clipPath id="clip0_2221_227">
+<rect width="30.24" height="30.24" fill="white"/>
+</clipPath>
+</defs>
+</svg>

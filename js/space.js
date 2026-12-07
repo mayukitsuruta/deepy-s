@@ -79,12 +79,27 @@ function chooseNpcBoardReply(emotion) {
 
 // NPC の配置と会話データ
 // 背景イラストの空き地。各座標は地層の幅・高さに対する割合。
-// 上層の先頭3点は、家がない状態の初期表示で出会いやすい中央寄りの候補。
 const NPC_SPAWN_POINTS = [
-  [[0.36, 0.62], [0.5, 0.77], [0.64, 0.62], [0.37, 0.73], [0.63, 0.73], [0.23, 0.49], [0.76, 0.49], [0.47, 0.37]],
-  [[0.29, 0.51], [0.44, 0.44], [0.58, 0.58], [0.74, 0.52], [0.4, 0.72], [0.67, 0.73]],
+  // 上層
+  [
+    [0.24, 0.30], [0.47, 0.37], [0.62, 0.27], [0.77, 0.35],
+    [0.15, 0.54], [0.23, 0.49], [0.39, 0.45], [0.55, 0.50],
+    [0.76, 0.49], [0.85, 0.57], [0.25, 0.67], [0.36, 0.62],
+    [0.64, 0.62], [0.37, 0.73], [0.50, 0.77], [0.63, 0.73],
+  ],
+  // 中層
+  [
+    [0.19, 0.33], [0.36, 0.27], [0.55, 0.29], [0.71, 0.34],
+    [0.15, 0.53], [0.29, 0.51], [0.44, 0.44], [0.58, 0.58],
+    [0.74, 0.52], [0.85, 0.44], [0.25, 0.65], [0.40, 0.72],
+    [0.52, 0.69], [0.67, 0.73],
+  ],
   // 深層の下端は固定の操作ボタンと重なるため、出現候補から外す。
-  [[0.25, 0.31], [0.42, 0.32], [0.58, 0.31], [0.75, 0.32]],
+  [
+    [0.25, 0.31], [0.42, 0.32], [0.58, 0.31], [0.75, 0.32],
+    [0.15, 0.43], [0.34, 0.46], [0.64, 0.45], [0.85, 0.42],
+    [0.26, 0.54], [0.46, 0.60], [0.59, 0.55], [0.74, 0.58],
+  ],
 ];
 
 const NPC_ANSWER_EMOTIONS = {
@@ -665,16 +680,14 @@ export function createSpaceNpcs(viewport, dialog, onFriendshipChange, openGift) 
         trigger.setAttribute("aria-haspopup", "dialog");
         const bubble = document.createElement("span");
         bubble.className = "space-npc-bubble";
+        bubble.style.backgroundImage = `url("./images/spcbbl-${character.id}.svg")`;
         bubble.setAttribute("aria-hidden", "true");
         const art = document.createElement("img");
         art.src = character.image;
         art.alt = "";
         art.draggable = false;
         trigger.append(bubble, art);
-        const candidates = NPC_SPAWN_POINTS[index];
-        const spots = index === 0
-          ? [...shuffled(candidates.slice(0, 3)), ...shuffled(candidates.slice(3))]
-          : shuffled(candidates);
+        const spots = shuffled(NPC_SPAWN_POINTS[index]);
         const npc = { character, marker, trigger, bubble, spots, isVisitTarget };
         setEmotion(npc, "curious");
         trigger.addEventListener("click", () => talk(npc));
