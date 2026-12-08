@@ -1250,14 +1250,59 @@ textarea:focus-visible {
   object-fit: contain;
 }
 
-.home-intro {
+.home-speech {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  width: min(450px, 60%);
+  margin: 0 auto -10px;
+  translate: 0 22px;
+  pointer-events: none;
+}
+
+.home-speech-art {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.home-speech-line {
+  position: absolute;
+  left: 11%;
+  right: 11%;
+  top: 12%;
+  bottom: 28%;
+  display: grid;
+  place-items: center;
   margin: 0;
-  color: #fff6ea;
-  font-size: 16px;
-  line-height: 1.45;
-  text-shadow:
-    0 1px 2px rgba(28, 14, 8, 0.9),
-    0 0 14px rgba(28, 14, 8, 0.65);
+  color: #4a2814;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
+  white-space: pre-line;
+}
+
+.home-speech-line.is-shown {
+  animation: home-speech-in 0.4s ease;
+}
+
+@keyframes home-speech-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.home-speech-source {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 /* キャラクターカード */
@@ -1588,14 +1633,14 @@ textarea:focus-visible {
   text-align: center;
 }
 
-.home-message {
-  margin: 4px 0 0;
-  text-align: center;
-  font-size: 18px;
-  line-height: 1.4;
-  text-shadow:
-    0 1px 2px rgba(28, 14, 8, 0.9),
-    0 0 14px rgba(28, 14, 8, 0.65);
+@media (max-height: 560px) {
+  .home-speech {
+    width: min(340px, 62%);
+  }
+
+  .home-speech-line {
+    font-size: 15px;
+  }
 }
 
 @container (max-height: 560px) {
@@ -1699,10 +1744,6 @@ textarea:focus-visible {
 }
 
 @media (orientation: landscape) and (max-height: 360px) {
-  .home-intro {
-    line-height: 1.25;
-  }
-
   .carousel-scene {
     --scene-top-padding: 4px;
     padding-block-end: 4px;
@@ -1737,6 +1778,7 @@ textarea:focus-visible {
 @media (prefers-reduced-motion: reduce) {
 
   .character-carousel,
+  .home-speech-line,
   .float-in,
   .meet-button,
   .landing-descend,
@@ -3022,11 +3064,11 @@ textarea:focus-visible {
 }
 
 .simpy-story {
-  background: #f4e3a4 url("../images/simpy-bg.png") center / cover no-repeat;
+  background: #f4e3a4 url("../images/simpy-home-bg.png") center / cover no-repeat;
 }
 
 .nasupy-story {
-  background: #d5e4f6 url("../images/nasupy-bg.png") center / cover no-repeat;
+  background: #d5e4f6 url("../images/nasupy-home-bg.png") center / cover no-repeat;
 }
 
 .chippy-story-back {
@@ -3283,7 +3325,7 @@ textarea:focus-visible {
 
 .nasupy-item {
   position: absolute;
-  width: 17%;
+  width: 26%;
   padding: 0;
   border: 0;
   background: transparent;
@@ -3294,32 +3336,32 @@ textarea:focus-visible {
 }
 
 .nasupy-item:nth-child(1) {
-  left: 12%;
+  left: 16%;
   top: 50%;
 }
 
 .nasupy-item:nth-child(2) {
-  left: 19%;
-  top: 28%;
+  left: 24%;
+  top: 30%;
 }
 
 .nasupy-item:nth-child(3) {
-  left: 38%;
-  top: 14%;
+  left: 40%;
+  top: 18%;
 }
 
 .nasupy-item:nth-child(4) {
-  left: 62%;
-  top: 14%;
+  left: 60%;
+  top: 18%;
 }
 
 .nasupy-item:nth-child(5) {
-  left: 81%;
-  top: 28%;
+  left: 76%;
+  top: 30%;
 }
 
 .nasupy-item:nth-child(6) {
-  left: 88%;
+  left: 84%;
   top: 50%;
 }
 
@@ -3445,8 +3487,8 @@ textarea:focus-visible {
 .nasupy-drag-ghost {
   position: fixed;
   z-index: 5000;
-  width: 108px;
-  height: 108px;
+  width: 168px;
+  height: 168px;
   object-fit: contain;
   pointer-events: none;
   transform: translate(-50%, -72%);

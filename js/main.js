@@ -2113,6 +2113,31 @@ document
 
 initCharacterCarousel(document.querySelector(".character-carousel"));
 
+const homeSpeechLines = [
+  "気になる地底人を一人選んで\n暮らしを見てみよう！",
+  "暮らしをのぞき終わると、\n友情ポイントがもらえるよ。",
+  "まずは気になる子を選んでみてね！",
+];
+const homeSpeechLine = document.getElementById("home-speech-line");
+
+function showHomeSpeechLine(index) {
+  if (!homeSpeechLine) return;
+  homeSpeechLine.textContent = homeSpeechLines[index];
+  homeSpeechLine.classList.remove("is-shown");
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  void homeSpeechLine.offsetWidth;
+  homeSpeechLine.classList.add("is-shown");
+}
+
+if (homeSpeechLine) {
+  let homeSpeechIndex = 0;
+  showHomeSpeechLine(homeSpeechIndex);
+  window.setInterval(() => {
+    homeSpeechIndex = (homeSpeechIndex + 1) % homeSpeechLines.length;
+    showHomeSpeechLine(homeSpeechIndex);
+  }, 4500);
+}
+
 storyViewContent?.addEventListener("click", (event) => {
   if (
     event.target.closest(
@@ -3943,6 +3968,8 @@ function armNasupyDrag(event) {
   if (!ghost) return;
   ghost.className = "nasupy-drag-ghost";
   ghost.alt = "";
+  ghost.style.width = `${image.getBoundingClientRect().width}px`;
+  ghost.style.height = "auto";
   document.body.append(ghost);
   nasupyDrag.ghost = ghost;
   positionNasupyGhost(ghost, event.clientX, event.clientY);

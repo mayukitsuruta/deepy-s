@@ -501,11 +501,13 @@
 
       <!-- ホーム画面コンテンツ -->
       <div id="home-view-content" data-asset-group="home">
-        <!-- ホームの説明 -->
-        <p class="home-intro">
-          気になる地底人を一人選んで暮らしを見てみよう！<br />
-          暮らしをのぞき終わると、友情ポイントがもらえるよ。
-        </p>
+        <div class="home-speech">
+          <img class="home-speech-art" data-src="./キャラクター背景/home-hukidasi.png" alt="" data-defer="home">
+          <p class="home-speech-line" id="home-speech-line" aria-hidden="true"></p>
+          <p class="home-speech-source">
+            気になる地底人を一人選んで暮らしを見てみよう！暮らしをのぞき終わると、友情ポイントがもらえるよ。まずは気になる子を選んでみてね！
+          </p>
+        </div>
 
         <!-- キャラクターカード -->
         <section class="character-carousel" aria-label="地底人を選ぶ" aria-roledescription="カルーセル">
@@ -604,8 +606,6 @@
           </button>
           <span class="carousel-status" role="status" aria-atomic="true"></span>
         </section>
-
-        <p class="home-message">まずは気になる子を選んでみてね！</p>
       </div>
 
       <div id="zukan-view-content" class="zukan-view" data-asset-group="zukan" hidden>
