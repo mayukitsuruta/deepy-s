@@ -2638,40 +2638,15 @@ function renderMelodyCards() {
     const tools = document.createElement("div");
     tools.className = "melody-card-tools";
 
-    const left = document.createElement("button");
-    left.type = "button";
-    left.dataset.move = "-1";
-    left.textContent = "前";
-    left.setAttribute("aria-label", "前の位置へ動かす");
-    left.disabled = index === 0 || melodyAwaitingNext;
-
     const play = document.createElement("button");
     play.type = "button";
     play.dataset.play = measure.id;
     play.textContent = "聴く";
     play.setAttribute("aria-label", `${index + 1}番目の小節を聴く`);
 
-    const right = document.createElement("button");
-    right.type = "button";
-    right.dataset.move = "1";
-    right.textContent = "次";
-    right.setAttribute("aria-label", "次の位置へ動かす");
-    right.disabled = index === melodyOrder.length - 1 || melodyAwaitingNext;
-
-    tools.append(left, play, right);
+    tools.append(play);
     card.append(slot, art, tools);
 
-    const move = (direction) => {
-      moveMeasure(measure.id, direction);
-    };
-    left.addEventListener("click", (event) => {
-      event.stopPropagation();
-      move(-1);
-    });
-    right.addEventListener("click", (event) => {
-      event.stopPropagation();
-      move(1);
-    });
     play.addEventListener("click", (event) => {
       event.stopPropagation();
       previewMeasure(measure);
@@ -2686,28 +2661,70 @@ function renderMelodyCards() {
     card.addEventListener("pointerdown", (event) => {
       if (event.button !== 0 || melodyAwaitingNext || melodyPhase !== "sort") return;
       if (event.target.closest("button")) return;
+      event.preventDefault();
+      const pointerId = event.pointerId;
       const originX = event.clientX;
       const originY = event.clientY;
       let dragging = false;
+      let ghost = null;
+      let finished = false;
+
+      const cardAt = (x, y) => {
+        const target = document.elementsFromPoint(x, y).find((element) => {
+          const slot = element.closest?.(".melody-card");
+          return slot && !slot.classList.contains("melody-drag-ghost");
+        });
+        const slot = target?.closest(".melody-card");
+        if (!slot || slot === card || !slot.dataset.id) return "";
+        return slot.dataset.id;
+      };
+      const paintOver = (id) => {
+        melodyStaffEl.querySelectorAll(".melody-card").forEach((item) => {
+          if (item.classList.contains("melody-drag-ghost")) return;
+          item.classList.toggle("is-over", Boolean(id) && item.dataset.id === id);
+        });
+      };
       const move = (ev) => {
-        if (Math.hypot(ev.clientX - originX, ev.clientY - originY) > 8) {
+        if (finished || ev.pointerId !== pointerId) return;
+        if (!dragging && Math.hypot(ev.clientX - originX, ev.clientY - originY) < 8) return;
+        if (!dragging) {
           dragging = true;
           card.classList.add("is-dragging");
+          ghost = card.cloneNode(true);
+          ghost.classList.add("melody-drag-ghost");
+          ghost.classList.remove("is-dragging");
+          ghost.style.pointerEvents = "none";
+          ghost.style.width = `${card.offsetWidth}px`;
+          document.body.append(ghost);
         }
+        ghost.style.left = `${ev.clientX}px`;
+        ghost.style.top = `${ev.clientY}px`;
+        paintOver(cardAt(ev.clientX, ev.clientY));
       };
       const finish = (ev) => {
+        if (finished || ev.pointerId !== pointerId) return;
+        finished = true;
         document.removeEventListener("pointermove", move);
         document.removeEventListener("pointerup", finish);
         document.removeEventListener("pointercancel", finish);
+        if (card.hasPointerCapture?.(pointerId)) card.releasePointerCapture(pointerId);
+        ghost?.remove();
+        ghost = null;
+        paintOver("");
         card.classList.remove("is-dragging");
         if (!dragging) return;
         suppressMelodyClick = true;
-        const hit = document.elementFromPoint(ev.clientX, ev.clientY);
-        const target = hit?.closest(".melody-card");
-        if (target && target.dataset.id && target.dataset.id !== measure.id) {
-          swapMeasures(measure.id, target.dataset.id);
-        }
+        const targetId = cardAt(ev.clientX, ev.clientY);
+        if (!targetId) return;
+        const toIndex = melodyOrder.findIndex((item) => item.id === targetId);
+        moveMeasureTo(measure.id, toIndex);
       };
+
+      try {
+        card.setPointerCapture(pointerId);
+      } catch {
+        /* 枠の外で離しても、document 側で受け取る */
+      }
       document.addEventListener("pointermove", move);
       document.addEventListener("pointerup", finish);
       document.addEventListener("pointercancel", finish);
@@ -2717,24 +2734,20 @@ function renderMelodyCards() {
   });
 }
 
-function moveMeasure(id, direction) {
+function moveMeasureTo(id, toIndex) {
   if (melodyAwaitingNext || melodyPhase !== "sort") return;
-  const index = melodyOrder.findIndex((item) => item.id === id);
-  const nextIndex = index + direction;
-  if (index < 0 || nextIndex < 0 || nextIndex >= melodyOrder.length) return;
+  const fromIndex = melodyOrder.findIndex((item) => item.id === id);
+  if (
+    fromIndex < 0 ||
+    toIndex < 0 ||
+    toIndex >= melodyOrder.length ||
+    fromIndex === toIndex
+  ) {
+    return;
+  }
   const next = [...melodyOrder];
-  [next[index], next[nextIndex]] = [next[nextIndex], next[index]];
-  melodyOrder = next;
-  renderMelodyCards();
-}
-
-function swapMeasures(fromId, toId) {
-  if (!fromId || fromId === toId || melodyAwaitingNext) return;
-  const fromIndex = melodyOrder.findIndex((item) => item.id === fromId);
-  const toIndex = melodyOrder.findIndex((item) => item.id === toId);
-  if (fromIndex < 0 || toIndex < 0) return;
-  const next = [...melodyOrder];
-  [next[fromIndex], next[toIndex]] = [next[toIndex], next[fromIndex]];
+  const [item] = next.splice(fromIndex, 1);
+  next.splice(toIndex, 0, item);
   melodyOrder = next;
   renderMelodyCards();
 }
