@@ -4807,7 +4807,7 @@ async function capturePhoto() {
   downloadPhotoLink.hidden = false;
   recordZukanDiscovery("photoTaken");
   setCameraMessage("", false);
-  photoSharing.show(cameraResult.src);
+  photoSharing.show(cameraResult.src, canvas);
   queueActivityReward("camera");
 }
 
@@ -5569,28 +5569,43 @@ async function requestSharedPhoto(url, init) {
   return body;
 }
 
-async function prepareSharedPhoto(source) {
+// このブラウザがWebPを作れるかを1回だけ調べる（iPhoneのSafariは作れない）
+const canEncodeWebp = (() => {
+  const test = document.createElement("canvas");
+  test.width = test.height = 1;
+  return test.toDataURL("image/webp").startsWith("data:image/webp");
+})();
+
+async function prepareSharedPhoto(source, sourceCanvas) {
   if (source.length <= MAX_DATA_URL_LENGTH && PHOTO_DATA.test(source))
     return source;
-  const image = new Image();
-  image.src = source;
-  await image.decode();
+  // 撮影したキャンバスがあれば、それをそのまま使う。
+  // Safariでは、data URLから作った画像を何度も描き直すと、途中から何も描かれず
+  // 真っ白になることがあるため、画像の読み直しはキャンバスがないときだけにする。
+  let drawSource = sourceCanvas;
+  if (!drawSource) {
+    const image = new Image();
+    image.src = source;
+    await image.decode();
+    drawSource = image;
+  }
+  const sourceWidth = drawSource.naturalWidth || drawSource.width;
+  const sourceHeight = drawSource.naturalHeight || drawSource.height;
   const canvas = document.createElement("canvas");
-  canvas.width = image.naturalWidth;
-  canvas.height = image.naturalHeight;
   const context = canvas.getContext("2d");
   // WebPは角丸写真の透明部分も保持する。元のPNGダウンロードは変更しない。
-  // iPhone（Safari）はWebPを作れず黙ってPNGを返すので、そのときはJPEGで小さくする。
-  for (const type of ["image/webp", "image/jpeg"]) {
+  // WebPを作れないブラウザ（iPhone）では、最初からJPEGで小さくする。
+  const types = canEncodeWebp ? ["image/webp", "image/jpeg"] : ["image/jpeg"];
+  for (const type of types) {
     for (const scale of [1, 0.8, 0.6]) {
-      canvas.width = Math.round(image.naturalWidth * scale);
-      canvas.height = Math.round(image.naturalHeight * scale);
+      canvas.width = Math.round(sourceWidth * scale);
+      canvas.height = Math.round(sourceHeight * scale);
       if (type === "image/jpeg") {
         // JPEGは透明にできないので、角丸の外側は白で塗る
         context.fillStyle = "#ffffff";
         context.fillRect(0, 0, canvas.width, canvas.height);
       }
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      context.drawImage(drawSource, 0, 0, canvas.width, canvas.height);
       for (const quality of [0.94, 0.85, 0.75]) {
         const data = canvas.toDataURL(type, quality);
         // 頼んだ形式で作れたかも確かめる（作れないとPNGが返ってくる）
@@ -5608,10 +5623,10 @@ async function prepareSharedPhoto(source) {
   );
 }
 
-async function createPhotoShare(source, signal) {
+async function createPhotoShare(source, signal, sourceCanvas) {
   const user = auth.currentUser;
   if (!user) throw new Error("通信を確認して、もう一度試してね。");
-  const dataUrl = await prepareSharedPhoto(source);
+  const dataUrl = await prepareSharedPhoto(source, sourceCanvas);
   const token = await user.getIdToken();
   signal.throwIfAborted();
   const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
@@ -5662,7 +5677,7 @@ function setupPhotoSharing() {
     downloadPhotoLink.focus({ preventScroll: true });
   });
 
-  async function show(source) {
+  async function show(source, sourceCanvas) {
     reset();
     panel.hidden = false;
     if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
@@ -5676,7 +5691,7 @@ function setupPhotoSharing() {
       const { default: qrcode } =
         await import("https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.mjs");
       if (signal.aborted) return;
-      const id = await createPhotoShare(source, signal);
+      const id = await createPhotoShare(source, signal, sourceCanvas);
       if (signal.aborted) return;
       const url = new URL("/api/photo", location.origin);
       url.searchParams.set("id", id);
