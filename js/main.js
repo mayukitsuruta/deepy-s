@@ -423,7 +423,6 @@ function updateDeepyIntroReady() {
   const ready = window.scrollY + window.innerHeight >= bottom - 28;
   deepyIntroButton.disabled = !ready;
   deepyIntroButton.classList.toggle("is-ready", ready);
-  if (ready && deepyCanHover.matches && deepyIntroButton.matches(":hover")) openDeepyIntro();
 }
 
 function updateDeepyDrift() {
@@ -465,6 +464,8 @@ function openDeepyIntro() {
     deepyIntro.classList.add("is-open");
   });
   deepyIntroButton.classList.add("is-playing");
+  // DEEPYを暗い膜より手前に出す（css/lp-deepy-intro.css）
+  document.body.classList.add("is-deepy-intro-open");
   if (wasHidden) deepyIntroDialog.focus();
 }
 
@@ -472,6 +473,7 @@ function closeDeepyIntro() {
   if (deepyIntro.hidden) return;
   deepyIntroButton.classList.remove("is-playing");
   deepyIntro.classList.remove("is-open");
+  document.body.classList.remove("is-deepy-intro-open");
   window.clearTimeout(deepyIntroHideTimer);
   deepyIntroHideTimer = window.setTimeout(() => {
     if (!deepyIntro.classList.contains("is-open")) deepyIntro.hidden = true;
@@ -479,9 +481,6 @@ function closeDeepyIntro() {
   deepyIntroButton.focus();
 }
 
-deepyIntroButton.addEventListener("pointerenter", () => {
-  if (deepyCanHover.matches) openDeepyIntro();
-});
 deepyIntroButton.addEventListener("click", openDeepyIntro);
 
 deepyIntro.addEventListener("click", (event) => {

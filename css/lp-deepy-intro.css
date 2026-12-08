@@ -1,0 +1,127 @@
+/* =========================================
+   LP：DEEPYの看板と、自己紹介の吹き出しの重なり順
+   ========================================= */
+
+/* ---- 看板（DEEPYのボタンの中にあるので、DEEPYと一緒に動く） ---- */
+.landing-sign {
+  position: absolute;
+  right: 86%;          /* DEEPYの画像の左側に出す。左右の位置はここで調整 */
+  bottom: 16%;         /* 上下の位置はここで調整 */
+  width: 28%;          /* 大きさ（DEEPYの幅に対する割合） */
+  aspect-ratio: 93 / 89;
+  background: url("../LP画像/lp-sign.png") center / contain no-repeat;
+  color: #fff6ea;
+  font-size: clamp(12px, 1.5vw, 18px);
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(60, 30, 10, 0.6);
+
+  /* DEEPYの画像より手前に出す（DEEPYが動いても看板が後ろに隠れないように） */
+  z-index: 1;
+
+  /* 一番下に着くまでは隠しておく */
+  opacity: 0;
+  scale: 0;
+  transform-origin: 50% 100%;   /* 地面から生えるように、下を軸に大きくする */
+  pointer-events: none;
+  transition:
+    opacity 0.2s ease,
+    scale 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);   /* 少し行き過ぎて戻る＝ポンと出る */
+}
+
+/* 文字は看板の板の部分（画像の上側約6割）に置く */
+.landing-sign > span {
+  position: absolute;
+  left: 4%;
+  right: 12%;
+  top: 6%;
+  height: 52%;
+  display: grid;
+  place-items: center;
+}
+
+/* 一番下に着くと main.js が .is-ready を付ける → 看板が出る */
+.landing-deepy.is-ready .landing-sign {
+  opacity: 1;
+  scale: 1;
+  pointer-events: auto;
+}
+
+/* スマホでは少し小さく */
+@media (max-width: 650px) {
+  .landing-sign {
+    width: 24%;
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-sign {
+    transition: none;
+  }
+}
+
+/* ---- 重なり順：DEEPY・吹き出し → 暗い膜 → 背景・テキスト ---- */
+
+/* 暗い膜を .landing-layout の中に作る。
+   .landing-layout は z-index: 1 のまとまりなので、その中で
+   本文（重なり指定なし） < 暗い膜（2） < DEEPY（.landing-rail の 3）の順になる */
+.landing-layout::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  background: rgba(22, 12, 8, 0.72);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.1s ease;
+}
+
+body.is-deepy-intro-open .landing-layout::after {
+  opacity: 1;
+}
+
+/* 元の暗い膜は透明にする（クリックで閉じる役目だけ残す）。
+   吹き出しは z-index: 40 のまま一番手前 */
+.deepy-intro .deepy-intro-backdrop {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-layout::after {
+    transition: none;
+  }
+}
+
+/* ---- 吹き出しの文章：デザインどおりの改行で、スクロールなしで収める ---- */
+
+/* 吹き出しの幅を基準に文字の大きさを決められるようにする（cqw = 吹き出しの幅の1%） */
+.deepy-intro .deepy-intro-dialog {
+  container-type: inline-size;
+  /* スマホでは吹き出しが画面より広い（148vw）ので、左右に同じだけはみ出させて真ん中に置く */
+  margin-inline: calc((100% - min(860px, 148vw)) / 2);
+}
+
+.deepy-intro .deepy-intro-copy {
+  /* 吹き出しの丸い部分の内側に収まる範囲（hukidasi.png に合わせた値） */
+  left: 23%;
+  right: 25%;
+  top: 31%;
+  bottom: 33%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: visible;     /* スクロールバーを出さない */
+  font-size: clamp(12px, 2.1cqw, 19px);   /* 一番長い行（24文字）が1行に収まる大きさ */
+  line-height: 1.35;
+  text-align: center;
+}
+
+.deepy-intro .deepy-intro-copy p {
+  margin: 0 0 0.9em;     /* 段落の間を1行分くらい空ける */
+}
+
+.deepy-intro .deepy-intro-copy p:last-child {
+  margin-bottom: 0;
+}
