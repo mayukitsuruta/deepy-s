@@ -110,6 +110,7 @@
   <link rel="stylesheet" href="./css/style.css" />
   <link rel="stylesheet" href="./css/sindan.css" />
   <link rel="stylesheet" href="./css/responsive-menu.css" />
+  <link rel="stylesheet" href="./css/shine-text.css" />
   <script src="./js/responsive-menu.js" defer></script>
 </head>
 
@@ -186,9 +187,9 @@
             </div>
           </div>
           <p class="landing-lead">
-            時は2127年。世界は少しずつ衰退の一途をたどっていた。<br />
+            <span class="shine-text">時は2127年。</span>世界は少しずつ衰退の一途をたどっていた。<br />
             世界中が宇宙へとビジネスを広げる中、<br />
-            日本が目を向けたのは、なんと「地底」だった！
+            日本が目を向けたのは、なんと<span class="shine-text" style="--shine-delay: 0.3s">「地底」</span>だった！
           </p>
         </header>
 
@@ -198,8 +199,8 @@
           <div class="landing-beat landing-beat-find">
             <p class="landing-copy">
               調査を進めると、かつて日本の調査員とピラミッドの<br />
-              遺跡を調査したことがあるという地底人を発見！<br />
-              私たちは彼らとの交流を始めることにした。
+              遺跡を調査したことがあるという<span class="shine-text">地底人を発見！</span><br />
+              私たちは彼らとの<span class="shine-text" style="--shine-delay: 0.3s">交流を始める</span>ことにした。
             </p>
             <div class="landing-pyramid-scene">
               <img class="float-in landing-mini-deepy" data-src="./LP画像/deepy-2.png" alt="" data-defer="landing">
@@ -210,8 +211,8 @@
           <div class="landing-beat landing-beat-exchange">
             <p class="landing-copy">
               新たな発展と改革のきっかけを求め、<br />
-              ついに地底人との交換留学を試験的に<br />
-              スタートすることに……！
+              ついに地底人との<span class="shine-text">交換留学</span>を試験的に<br />
+              <span class="shine-text" style="--shine-delay: 0.3s">スタート</span>することに……！
             </p>
             <div class="landing-cards">
               <img class="float-in landing-card landing-card-a" data-src="./LP画像/card-1.png" alt="地底人たちの写真カード" data-defer="landing">
@@ -221,7 +222,7 @@
 
           <div class="landing-finale">
             <p class="landing-cta-copy">
-              さあ、みんなも地底人のルームメイトとして<br />
+              さあ、みんなも<span class="shine-text">地底人のルームメイト</span>として<br />
               どんな仲間がいるのか地底を探索しに行こう！！
             </p>
             <button id="descend-login" class="landing-descend" type="button">
@@ -1402,6 +1403,7 @@
 
   <script type="module" src="./js/main.js"></script>
   <script type="module" src="./js/sindan/sindan.js"></script>
+  <script src="./js/shine-text.js" defer></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {

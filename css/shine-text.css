@@ -1,0 +1,37 @@
+/* LPのオレンジ文字：オレンジのまま、下から上へ光の帯が通り抜ける */
+.shine-text {
+  --shine-base: #ff8a1e;   /* 「地底に降りる」ボタンと同じオレンジ */
+  --shine-light: #fff6c8;  /* 光の帯の色 */
+
+  background-color: var(--shine-base);
+  background-image: linear-gradient(180deg,
+    var(--shine-base) 30%,
+    var(--shine-light) 43%,
+    var(--shine-base) 56%);
+  background-repeat: no-repeat;
+  background-size: 100% 1000%;
+  background-position: 0% 10%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+
+  /* .landing-copy の text-shadow が光を隠すので外し、同じ影を filter で付け直す */
+  text-shadow: none;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+
+  transition: background-position 0.8s linear;
+  transition-delay: var(--shine-delay, 0s);
+}
+
+/* 空のパート（茶色の文字・影なし）では影を付けない */
+.landing-lead .shine-text {
+  filter: none;
+}
+
+.shine-text.active {
+  background-position: 0% 110%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shine-text { transition: none; }
+}
