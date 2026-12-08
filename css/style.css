@@ -18,7 +18,7 @@
 .first-view {
   position: relative;
   background-color: #2a160e;
-  background-image: url("../LP画像/fv-bg.png");
+  background-image: url("../LP画像/fv-bg.webp");
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -573,7 +573,7 @@ body:has(#landing-screen:not([hidden])) {
   height: 100dvh;
   padding: 0;
   overflow: hidden;
-  background: #c4622c url("../LP画像/login-bg-2.png") center top / cover no-repeat;
+  background: #c4622c url("../LP画像/login-bg-2.webp") center top / cover no-repeat;
   color: #4a2c16;
 }
 
@@ -798,7 +798,7 @@ textarea:focus-visible {
 
 .home-screen.is-home {
   background-color: #2a1a10;
-  background-image: url("../images/home-bg.png");
+  background-image: url("../images/home-bg.webp");
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -1484,7 +1484,7 @@ textarea:focus-visible {
 
 .chippy {
   --card-color: #e9e9b2;
-  --card-bg: url("../キャラクター背景/home-chippy.png");
+  --card-bg: url("../キャラクター背景/home-chippy.webp");
   --card-bg-size: contain;
   --card-bg-position: center;
   --character-tilt: 7deg;
@@ -1495,7 +1495,7 @@ textarea:focus-visible {
 
 .simpy {
   --card-color: #ffd4d0;
-  --card-bg: url("../キャラクター背景/home-simpy.png");
+  --card-bg: url("../キャラクター背景/home-simpy.webp");
   --card-bg-size: contain;
   --card-bg-position: center;
   --character-tilt: -6deg;
@@ -1506,7 +1506,7 @@ textarea:focus-visible {
 
 .nasupy {
   --card-color: #e5d4f5;
-  --card-bg: url("../キャラクター背景/home-nasupy.png");
+  --card-bg: url("../キャラクター背景/home-nasupy.webp");
   --card-bg-size: contain;
   --card-bg-position: center;
   --character-tilt: 5deg;
@@ -1518,7 +1518,7 @@ textarea:focus-visible {
 
 .hitopy {
   --card-color: #f3e6d4;
-  --card-bg: url("../キャラクター背景/home-hitopy.png");
+  --card-bg: url("../キャラクター背景/home-hitopy.webp");
   --card-bg-size: contain;
   --card-bg-position: center;
   --character-tilt: 8deg;
@@ -2229,7 +2229,7 @@ textarea:focus-visible {
   display: block;
   padding: 0;
   overflow: hidden;
-  background: #c4622c url("../LP画像/login-bg-2.png") center top / cover no-repeat;
+  background: #c4622c url("../LP画像/login-bg-2.webp") center top / cover no-repeat;
   color: #4a2c16;
 }
 
@@ -2383,7 +2383,7 @@ textarea:focus-visible {
 .field-note:has(> .field-file) {
   padding: clamp(42px, 10dvh, 90px) 11.5% clamp(42px, 12dvh, 108px);
   border-radius: 0;
-  background: url("../images/zukan-detail-book.png") center / 100% 100% no-repeat;
+  background: url("../images/zukan-detail-book.webp") center / 100% 100% no-repeat;
   box-shadow: none;
 }
 
@@ -3060,15 +3060,15 @@ textarea:focus-visible {
 }
 
 .chippy-story {
-  background: #24160f url("../images/chippy-bg.png") center / cover no-repeat;
+  background: #24160f url("../images/chippy-bg.webp") center / cover no-repeat;
 }
 
 .simpy-story {
-  background: #f4e3a4 url("../images/simpy-home-bg.png") center / cover no-repeat;
+  background: #f4e3a4 url("../images/simpy-home-bg.webp") center / cover no-repeat;
 }
 
 .nasupy-story {
-  background: #d5e4f6 url("../images/nasupy-home-bg.png") center / cover no-repeat;
+  background: #d5e4f6 url("../images/nasupy-home-bg.webp") center / cover no-repeat;
 }
 
 .chippy-story-back {
@@ -3143,13 +3143,13 @@ textarea:focus-visible {
 }
 
 .hitopy-story {
-  background: #6a432c url("../images/hitopy-bg01.png") center / cover no-repeat;
+  background: #6a432c url("../images/hitopy-bg01.webp") center / cover no-repeat;
   cursor: pointer;
 }
 
 .hitopy-story.is-built {
   background-color: #f4e2c4;
-  background-image: url("../images/hitopy-bg02.png");
+  background-image: url("../images/hitopy-bg02.webp");
 }
 
 .hitopy-story-character {
@@ -3577,7 +3577,7 @@ textarea:focus-visible {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: url("../images/comment-bg.png") center / 100% 100% no-repeat;
+  background: url("../images/comment-bg.webp") center / 100% 100% no-repeat;
   filter: drop-shadow(0 10px 16px rgba(28, 14, 6, 0.32));
 }
 
@@ -3589,7 +3589,7 @@ textarea:focus-visible {
   display: inline-block;
   margin: 0;
   padding: 22px 36px 20px 42px;
-  background: url("../images/comment-bg-chippy.png") center / 100% 100% no-repeat;
+  background: url("../images/comment-bg-chippy.webp") center / 100% 100% no-repeat;
   color: #5a3208;
   font-size: 15px;
   font-weight: 800;
@@ -3598,16 +3598,16 @@ textarea:focus-visible {
 }
 
 .simpy-dialogue-name {
-  background-image: url("../images/comment-bg-simpy.png");
+  background-image: url("../images/comment-bg-simpy.webp");
 }
 
 .nasupy-dialogue-name {
-  background-image: url("../images/comment-bg-nasupy.png");
+  background-image: url("../images/comment-bg-nasupy.webp");
   color: #fff6ea;
 }
 
 .hitopy-dialogue-name {
-  background-image: url("../images/comment-bg-hitopy.png");
+  background-image: url("../images/comment-bg-hitopy.webp");
 }
 
 .chippy-dialogue-text {
@@ -4984,7 +4984,7 @@ textarea:focus-visible {
   height: 100dvh;
   min-height: 0;
   overflow: hidden;
-  background: #3b2418 url("../images/camera-bg.png") center / cover no-repeat;
+  background: #3b2418 url("../images/camera-bg.webp") center / cover no-repeat;
 }
 
 .camera-mode .home-header {
@@ -5414,7 +5414,7 @@ textarea:focus-visible {
   box-sizing: border-box;
   margin: 0 0 -12%;
   padding: 3% 4% 0;
-  background: url("../images/speechbubble.png") center / contain no-repeat;
+  background: url("../images/speechbubble.webp") center / contain no-repeat;
   color: #27afd0;
   font-size: 5.65cqi;
   line-height: 1.3;
@@ -6165,7 +6165,7 @@ textarea:focus-visible {
   box-shadow: none;
   border: solid #b78b60;
   border-width: 16px 17px 17px;
-  border-image: url("../images/wood-panel-frame.png") 16 17 17 stretch;
+  border-image: url("../images/wood-panel-frame.webp") 16 17 17 stretch;
 }
 
 .board-card::after {
@@ -6173,7 +6173,7 @@ textarea:focus-visible {
   position: absolute;
   inset: -16px -17px -17px;
   border: 1px solid transparent;
-  border-image: url("../images/board-vines.png") 172 220 212 248 / 55px 70px 68px 79px / 14px 18px 17px 26px stretch;
+  border-image: url("../images/board-vines.webp") 172 220 212 248 / 55px 70px 68px 79px / 14px 18px 17px 26px stretch;
   pointer-events: none;
 }
 
@@ -7938,7 +7938,7 @@ body:has(#space-map-wrapper.is-placing-house) * {
 .space-underground-mark {
   flex: none;
   block-size: calc(var(--underground-mark-size) * var(--underground-mark-scale));
-  background-image: url("../images/deepish.png");
+  background-image: url("../images/deepish.webp");
   background-repeat: no-repeat;
   filter: grayscale(1) contrast(2.6);
   mix-blend-mode: multiply;

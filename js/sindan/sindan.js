@@ -291,7 +291,7 @@ function renderDetails(result) {
 function renderGuide(top) {
   const guide = el("section", `diagnosis-guide is-${top.id}`);
   const zarpy = el("img", "diagnosis-guide-zarpy");
-  zarpy.src = "./地底人診断素材/sindan-zarpy.png";
+  zarpy.src = "./地底人診断素材/sindan-zarpy.webp";
   zarpy.alt = "";
   const bubble = el("p", "diagnosis-guide-bubble");
   bubble.append("診断お疲れ様っ！", el("br"), `${top.character.name}のところまで案内するね！`);

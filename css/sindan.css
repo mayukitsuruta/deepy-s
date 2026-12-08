@@ -8,7 +8,7 @@
   min-height: 100vh;
   min-height: 100dvh;
   background-color: #2a1a10;
-  background-image: url("../images/home-bg.png");
+  background-image: url("../images/home-bg.webp");
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -469,7 +469,7 @@
   height: 100%;
   container-type: size;
   overflow: hidden;
-  background: #e8a15c url("../地底人診断素材/sindan-bg.png") center / 100% 100% no-repeat;
+  background: #e8a15c url("../地底人診断素材/sindan-bg.webp") center / 100% 100% no-repeat;
 }
 
 .diagnosis-top-zarpy {
@@ -689,7 +689,7 @@
   min-height: 0;
   max-height: none;
   overflow-y: auto;
-  background: #f0a25b url("../地底人診断素材/sindan-bg.png") center / cover no-repeat;
+  background: #f0a25b url("../地底人診断素材/sindan-bg.webp") center / cover no-repeat;
 }
 
 .diagnosis-main:has(#diagnosis-result:not([hidden])) {
@@ -708,7 +708,7 @@
   margin: 0;
   border-style: solid;
   border-width: 0;
-  border-image-source: url("../地底人診断素材/sindan-paper.png");
+  border-image-source: url("../地底人診断素材/sindan-paper.webp");
   border-image-slice: 280 120 420 120 fill;
   border-image-width: calc(280px * var(--paper-scale)) calc(120px * var(--paper-scale))
     calc(420px * var(--paper-scale)) calc(120px * var(--paper-scale));
@@ -899,7 +899,7 @@
   aspect-ratio: 446 / 96;
   margin: 0 0 -8px;
   padding-bottom: 1.2%;
-  background: url("../地底人診断素材/sindan-comment.png") center / contain no-repeat;
+  background: url("../地底人診断素材/sindan-comment.webp") center / contain no-repeat;
   color: #4b2a14;
   font-size: 22px;
   font-weight: 400;

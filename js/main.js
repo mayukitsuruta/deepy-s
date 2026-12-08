@@ -386,8 +386,8 @@ document.getElementById("back-to-landing").addEventListener("click", () => {
 
 const descendButton = document.getElementById("descend-login");
 const descendButtonImage = descendButton.querySelector("img");
-const descendLoginSrc = "./LP画像/lp-button.png";
-const descendHomeSrc = "./LP画像/homeback-button.png";
+const descendLoginSrc = "./LP画像/lp-button.webp";
+const descendHomeSrc = "./LP画像/homeback-button.webp";
 let returnHomeFromLanding = false;
 
 function setDescendButton(fromHome) {
@@ -1336,9 +1336,9 @@ const chippyStoryLines = [
 ];
 
 const chippyItemArt = {
-  crystal: "./images/chippy-crystal.png",
-  flower: "./images/chippy-flower.png",
-  fruit: "./images/chippy-fruit.png",
+  crystal: "./images/chippy-crystal.webp",
+  flower: "./images/chippy-flower.webp",
+  fruit: "./images/chippy-fruit.webp",
 };
 
 const chippyDialogueText = document.getElementById("chippy-dialogue-text");
@@ -1495,9 +1495,9 @@ const zukanEntries = [
     id: "deepy",
     name: "DEEPY",
     kana: "ディーピー",
-    image: "./images/deepy.png",
-    fullImage: "./images/deepy-2.png",
-    signatureImage: "./images/deepy-sign.png",
+    image: "./images/deepy.webp",
+    fullImage: "./images/deepy-2.webp",
+    signatureImage: "./images/deepy-sign.webp",
     occupation: "地底の案内人",
     likes: "地上に関する本、文化",
     found: "地底に着いた日",
@@ -1510,11 +1510,11 @@ const zukanEntries = [
     id: "chippy",
     name: "CHIPPY",
     kana: "チッピー",
-    image: "./images/green.png",
+    image: "./images/green.webp",
     lockedImage: "./images/zukan-locked-chippy.webp",
     unlockField: "chippyCleared",
     unlockHint: "ホームで土にかくれたクリスタルを見つけよう。",
-    signatureImage: "./images/chippy-sign.png",
+    signatureImage: "./images/chippy-sign.webp",
     occupation: "土吸収員",
     likes: "きれいな鉱物。とくにクリスタル",
     found: "上層の道ぞい",
@@ -1527,11 +1527,11 @@ const zukanEntries = [
     id: "simpy",
     name: "SIMPY",
     kana: "シンピー",
-    image: "./images/pink.png",
+    image: "./images/pink.webp",
     lockedImage: "./images/zukan-locked-simpy.webp",
     unlockField: "simpyCleared",
     unlockHint: "ホームで聴いた音を順番にならべて、曲を完成させよう。",
-    signatureImage: "./images/simpy-sign.png",
+    signatureImage: "./images/simpy-sign.webp",
     occupation: "音の採集家",
     likes: "不思議な音、鈴、音楽、静かな場所、古い楽器",
     found: "音の多い中層",
@@ -1544,11 +1544,11 @@ const zukanEntries = [
     id: "nasupy",
     name: "NASUPY",
     kana: "ナスピー",
-    image: "./images/purple.png",
+    image: "./images/purple.webp",
     lockedImage: "./images/zukan-locked-nasupy.webp",
     unlockField: "nasupyCleared",
     unlockHint: "ホームの調合ゲームで、くすりを作ろう。",
-    signatureImage: "./images/nasupy-sign.png",
+    signatureImage: "./images/nasupy-sign.webp",
     occupation: "植物の医者",
     likes: "植物、激辛調理",
     found: "深層の植え込み",
@@ -1561,11 +1561,11 @@ const zukanEntries = [
     id: "hitopy",
     name: "HITOPY",
     kana: "ヒトピー",
-    image: "./images/white.png",
+    image: "./images/white.webp",
     lockedImage: "./images/zukan-locked-hitopy.webp",
     unlockField: "hitopyCleared",
     unlockHint: "ホームのリズムゲームで、家を完成させよう。",
-    signatureImage: "./images/hitopy-sign.png",
+    signatureImage: "./images/hitopy-sign.webp",
     occupation: "建築家",
     likes: "海、海洋生物",
     found: "まだうっていない",
@@ -1578,11 +1578,11 @@ const zukanEntries = [
     id: "stappy",
     name: "STAPPY",
     kana: "スタッピー",
-    image: "./images/stappy.png",
+    image: "./images/stappy.webp",
     lockedImage: "./images/zukan-locked-stappy.webp",
     unlockField: "photoTaken",
     unlockHint: "地底カメラで写真を1枚撮ろう。",
-    signatureImage: "./images/stappy-sign.png",
+    signatureImage: "./images/stappy-sign.webp",
     occupation: "カリスマ",
     likes: "光るもの、かわいいもの",
     personality:
@@ -1596,11 +1596,11 @@ const zukanEntries = [
     id: "zarpy",
     name: "ZARPY",
     kana: "ザーピー",
-    image: "./images/zarppy.png",
+    image: "./images/zarppy.webp",
     lockedImage: "./images/zukan-locked-zarpy.webp",
     unlockField: "diagnosisCompleted",
     unlockHint: "地底人診断に答えて、結果を見てみよう。",
-    signatureImage: "./images/zarpy-sign.png",
+    signatureImage: "./images/zarpy-sign.webp",
     occupation: "ザーファー",
     likes: "化石、ザーフボード",
     personality:
@@ -1666,11 +1666,11 @@ function renderZukanIndex() {
   sheet.className = "field-sticker-sheet";
   sheet.innerHTML = `
     <img class="field-album-item" data-item="crystal" src="${chippyItemArt.crystal}" alt="" />
-    <img class="field-album-item" data-item="mushroom" src="${nasupyArt("nasupy-item01.png")}" alt="" />
+    <img class="field-album-item" data-item="mushroom" src="${nasupyArt("nasupy-item01.webp")}" alt="" />
     <img class="field-album-item" data-item="flower" src="${chippyItemArt.flower}" alt="" />
     <img class="field-album-item" data-item="fruit" src="${chippyItemArt.fruit}" alt="" />
-    <img class="field-album-item" data-item="leaf" src="${nasupyArt("nasupy-item03.png")}" alt="" />
-    <img class="field-album-item" data-item="lamp" src="${nasupyArt("nasupy-item06.png")}" alt="" />
+    <img class="field-album-item" data-item="leaf" src="${nasupyArt("nasupy-item03.webp")}" alt="" />
+    <img class="field-album-item" data-item="lamp" src="${nasupyArt("nasupy-item06.webp")}" alt="" />
   `;
   const legacyClears = readLegacyFriendship().clears;
   zukanEntries.forEach((entry) => {
@@ -2087,7 +2087,7 @@ function startChippyGame() {
 
     const soilImage = document.createElement("img");
     soilImage.className = "chippy-mound-soil";
-    soilImage.src = "./images/chippy-soil.png";
+    soilImage.src = "./images/chippy-soil.webp";
     soilImage.alt = "";
 
     mound.append(itemImage, soilImage);
@@ -2215,9 +2215,9 @@ const MELODY_THEMES = [
     noteDur: 0.22,
     gap: 0.05,
     measures: [
-      { file: "sheet-music-flower01.png", notes: [523.25, 659.25, 783.99] },
-      { file: "sheet-music-flower02.png", notes: [880, 698.46, 523.25] },
-      { file: "sheet-music-flower03.png", notes: [587.33, 783.99, 659.25] },
+      { file: "sheet-music-flower01.webp", notes: [523.25, 659.25, 783.99] },
+      { file: "sheet-music-flower02.webp", notes: [880, 698.46, 523.25] },
+      { file: "sheet-music-flower03.webp", notes: [587.33, 783.99, 659.25] },
     ],
   },
   {
@@ -2228,9 +2228,9 @@ const MELODY_THEMES = [
     noteDur: 0.12,
     gap: 0.07,
     measures: [
-      { file: "sheet-music-fruit01.png", notes: [392, 493.88, 587.33] },
-      { file: "sheet-music-fruit02.png", notes: [587.33, 587.33, 349.23] },
-      { file: "sheet-music-fruit03.png", notes: [440, 554.37, 659.25] },
+      { file: "sheet-music-fruit01.webp", notes: [392, 493.88, 587.33] },
+      { file: "sheet-music-fruit02.webp", notes: [587.33, 587.33, 349.23] },
+      { file: "sheet-music-fruit03.webp", notes: [440, 554.37, 659.25] },
     ],
   },
   {
@@ -2242,11 +2242,11 @@ const MELODY_THEMES = [
     gap: 0.04,
     measures: [
       {
-        file: "sheet-music-jemstone01.png",
+        file: "sheet-music-jemstone01.webp",
         notes: [1318.51, 1567.98, 1975.53],
       },
-      { file: "sheet-music-jemstone02.png", notes: [987.77, 1174.66, 1479.98] },
-      { file: "sheet-music-jemstone03.png", notes: [1567.98, 1174.66, 987.77] },
+      { file: "sheet-music-jemstone02.webp", notes: [987.77, 1174.66, 1479.98] },
+      { file: "sheet-music-jemstone03.webp", notes: [1567.98, 1174.66, 987.77] },
     ],
   },
   {
@@ -2257,9 +2257,9 @@ const MELODY_THEMES = [
     noteDur: 0.34,
     gap: 0.06,
     measures: [
-      { file: "sheet-music-water01.png", notes: [261.63, 392, 523.25] },
-      { file: "sheet-music-water02.png", notes: [220, 329.63, 440] },
-      { file: "sheet-music-water03.png", notes: [349.23, 440, 523.25] },
+      { file: "sheet-music-water01.webp", notes: [261.63, 392, 523.25] },
+      { file: "sheet-music-water02.webp", notes: [220, 329.63, 440] },
+      { file: "sheet-music-water03.webp", notes: [349.23, 440, 523.25] },
     ],
   },
 ];
@@ -3460,8 +3460,8 @@ function spawnRhythmNote(spec) {
     button.classList.add("is-rock");
     const image = document.createElement("img");
     image.src = spec.good
-      ? "./images/hitopy-rock-hit.png"
-      : "./images/hitopy-rock-lose.png";
+      ? "./images/hitopy-rock-hit.webp"
+      : "./images/hitopy-rock-lose.webp";
     image.alt = "";
     image.draggable = false;
     const caption = document.createElement("span");
@@ -3625,8 +3625,8 @@ function setHitopyBuildingLook(building) {
   const character = hitopyStoryView?.querySelector(".hitopy-story-character");
   if (!character) return;
   character.src = building
-    ? "./images/hitopykentiku.png"
-    : "./images/white.png";
+    ? "./images/hitopykentiku.webp"
+    : "./images/white.webp";
 }
 
 function stopHitopyGame() {
@@ -3986,7 +3986,7 @@ function resetNasupyBoard() {
   clearNasupyDrag();
   nasupyLocked = false;
   nasupyFirstId = "";
-  setNasupyBowl("nasupy-bowl.png", "調合のボウル");
+  setNasupyBowl("nasupy-bowl.webp", "調合のボウル");
   nasupyItems?.querySelectorAll(".nasupy-item").forEach((item) => {
     item.classList.remove("is-used");
   });
@@ -4158,7 +4158,7 @@ function placeNasupyIngredient(id) {
   if (!nasupyFirstId) {
     nasupyFirstId = id;
     item.classList.add("is-used");
-    setNasupyBowl(`nasupy-item${id}-mix.png`, "材料が入ったボウル");
+    setNasupyBowl(`nasupy-item${id}-mix.webp`, "材料が入ったボウル");
     sayNasupy("ひとつ入った。もうひとつ、ボウルに入れてみて。");
     return;
   }
@@ -4170,7 +4170,7 @@ function placeNasupyIngredient(id) {
     (nasupyFirstId === "02" || nasupyFirstId === "03") &&
     (id === "02" || id === "03");
   if (!success) {
-    setNasupyBowl("nasupy-error.png", "調合失敗");
+    setNasupyBowl("nasupy-error.webp", "調合失敗");
     sayNasupy("これは新しい薬にならなかった。もう一度、ふたつ選んでみて。");
     queueNasupy(() => {
       if (!nasupyPlaying) return;
@@ -4180,11 +4180,11 @@ function placeNasupyIngredient(id) {
     return;
   }
 
-  setNasupyBowl("nasupy-thinking.png", "調合を考えている");
+  setNasupyBowl("nasupy-thinking.webp", "調合を考えている");
   sayNasupy("この組み合わせだ。少し、考えさせて。");
   queueNasupy(() => {
     if (!nasupyPlaying) return;
-    setNasupyBowl("nasupy-success.png", "新しい薬ができた");
+    setNasupyBowl("nasupy-success.webp", "新しい薬ができた");
     sayNasupy("できた。植物たちのための、新しい薬だよ。");
     queueNasupy(finishNasupyGame, 1200);
   }, 1500);
@@ -4319,7 +4319,7 @@ function buildNasupyItems() {
     button.dataset.item = ingredient.id;
     button.setAttribute("aria-label", ingredient.name);
     const image = document.createElement("img");
-    image.src = nasupyArt(`nasupy-item${ingredient.id}.png`);
+    image.src = nasupyArt(`nasupy-item${ingredient.id}.webp`);
     image.alt = "";
     image.draggable = true;
     button.append(image);
@@ -4971,13 +4971,13 @@ let activityRewardToken = 0;
 const storyRewardPending = new Set();
 const ACTIVITY_ITEM_HOSTS = {
   camera: {
-    character: "./images/stappy.png",
-    bubbleImage: "./images/stappy-hukidasi.png",
+    character: "./images/stappy.webp",
+    bubbleImage: "./images/stappy-hukidasi.webp",
     bubbleAlt: "ガチオモイデ！",
   },
   diagnosis: {
-    character: "./images/zarppy.png",
-    bubbleImage: "./images/zarpy-hukidasi.png",
+    character: "./images/zarppy.webp",
+    bubbleImage: "./images/zarpy-hukidasi.webp",
     bubbleAlt: "グットウェーブ！",
   },
 };

@@ -9,7 +9,7 @@
   bottom: 16%;         /* 上下の位置はここで調整 */
   width: 28%;          /* 大きさ（DEEPYの幅に対する割合） */
   aspect-ratio: 93 / 89;
-  background: url("../LP画像/lp-sign.png") center / contain no-repeat;
+  background: url("../LP画像/lp-sign.webp") center / contain no-repeat;
   color: #fff6ea;
   font-size: clamp(12px, 1.5vw, 18px);
   font-weight: 800;

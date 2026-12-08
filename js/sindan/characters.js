@@ -9,7 +9,7 @@ export const CHARACTERS = [
   {
     id: "chippy",
     name: "CHIPPY",
-    image: "./images/green.png",
+    image: "./images/green.webp",
     profile: {
       occupation: "土吸収員",
       likes: ["きれいに整った土", "土の収集", "仕事終わりの休憩"],
@@ -40,7 +40,7 @@ export const CHARACTERS = [
   {
     id: "simpy",
     name: "SIMPY",
-    image: "./images/pink.png",
+    image: "./images/pink.webp",
     profile: {
       occupation: "音の採集家",
       likes: ["不思議な音", "鈴", "音楽", "静かな場所", "古い楽器"],
@@ -74,7 +74,7 @@ export const CHARACTERS = [
   {
     id: "nasupy",
     name: "NASUPY",
-    image: "./images/purple.png",
+    image: "./images/purple.webp",
     profile: {
       occupation: "植物の医者",
       likes: ["植物", "とても辛い料理"],
@@ -110,7 +110,7 @@ export const CHARACTERS = [
   {
     id: "hitopy",
     name: "HITOPY",
-    image: "./images/white.png", // 診断では通常表示（シルエットにしない）
+    image: "./images/white.webp", // 診断では通常表示（シルエットにしない）
     profile: {
       occupation: "建築家",
       likes: ["海", "海の生き物"],
@@ -145,7 +145,7 @@ export const CHARACTERS = [
   {
     id: "deepy",
     name: "DEEPY",
-    image: "./images/deepy.png",
+    image: "./images/deepy.webp",
     profile: {
       occupation: "地上研究員、仲介人",
       likes: ["地上に関する本、文化"],
@@ -178,7 +178,7 @@ export const CHARACTERS = [
   {
     id: "zarpy",
     name: "ZARPY",
-    image: "./images/zarppy.png",
+    image: "./images/zarppy.webp",
     profile: {
       occupation: "ザーファー（砂でサーフィンをするサーファー）",
       likes: ["化石", "ザーフボード"],
@@ -210,7 +210,7 @@ export const CHARACTERS = [
   {
     id: "stappy",
     name: "STAPPY",
-    image: "./images/stappy.png",
+    image: "./images/stappy.webp",
     profile: {
       occupation: "カリスマ（ファッションデザイナー、インフルエンサー）",
       likes: ["光るもの", "かわいいもの"],

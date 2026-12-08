@@ -18,15 +18,15 @@ import { CHARACTERS } from "./sindan/characters.js";
 // 掲示板と NPC で使う感情アイコン
 // 投稿と NPC の返信に保存されている既存の ID は維持する。
 export const SPACE_EMOTIONS = [
-  { id: "happy", label: "喜ぶ", icon: "emotion-icon01.png" },
-  { id: "sad", label: "悲しい", icon: "emotion-icon02.png" },
-  { id: "neutral", label: "無表情", icon: "emotion-icon03.png" },
-  { id: "lonely", label: "寂しい", icon: "emotion-icon04.png" },
-  { id: "sleepy", label: "眠い", icon: "emotion-icon05.png" },
-  { id: "excited", label: "大笑い", icon: "emotion-icon06.png" },
-  { id: "troubled", label: "もう無理", icon: "emotion-icon07.png" },
-  { id: "curious", label: "疑問", icon: "emotion-icon08.png" },
-  { id: "surprised", label: "驚き", icon: "emotion-icon09.png" },
+  { id: "happy", label: "喜ぶ", icon: "emotion-icon01.webp" },
+  { id: "sad", label: "悲しい", icon: "emotion-icon02.webp" },
+  { id: "neutral", label: "無表情", icon: "emotion-icon03.webp" },
+  { id: "lonely", label: "寂しい", icon: "emotion-icon04.webp" },
+  { id: "sleepy", label: "眠い", icon: "emotion-icon05.webp" },
+  { id: "excited", label: "大笑い", icon: "emotion-icon06.webp" },
+  { id: "troubled", label: "もう無理", icon: "emotion-icon07.webp" },
+  { id: "curious", label: "疑問", icon: "emotion-icon08.webp" },
+  { id: "surprised", label: "驚き", icon: "emotion-icon09.webp" },
 ];
 
 export function getSpaceEmotion(id) {
@@ -36,7 +36,13 @@ export function getSpaceEmotion(id) {
 export function renderSpaceEmotion(emotion) {
   const icon = document.createElement("img");
   icon.className = "space-emotion-icon";
-  icon.src = `./images/emotions/${emotion.icon}`;
+  const src = `./images/emotions/${emotion.icon}`;
+  const space = document.getElementById("space-view-content");
+  if (space?.classList.contains("assets-ready")) icon.src = src;
+  else {
+    icon.dataset.src = src;
+    icon.dataset.defer = "space";
+  }
   icon.alt = emotion.label;
   icon.title = emotion.label;
   icon.draggable = false;
@@ -111,8 +117,8 @@ const NPC_ANSWER_EMOTIONS = {
 };
 
 const NPC_PORTRAITS = {
-  deepy: "./images/deepy-2.png",
-  chippy: "./images/chippy-home.png",
+  deepy: "./images/deepy-2.webp",
+  chippy: "./images/chippy-home.webp",
 };
 
 const NPC_FRIENDSHIP_DELTAS = {
@@ -1095,7 +1101,7 @@ export function createSpaceHousing({ onChange, canSave, ownerName = () => "私",
     const image = document.createElement("img");
     image.alt = "";
     image.draggable = false;
-    mountSpaceImage(image, `./images/${house.type}.png`);
+    mountSpaceImage(image, `./images/${house.type}.webp`);
     image.style.transform = house.flipped ? "scaleX(-1)" : "";
     container.append(label, image);
   }
@@ -1152,7 +1158,7 @@ export function createSpaceHousing({ onChange, canSave, ownerName = () => "私",
     previewEnter.disabled = Boolean(mode) || !getHouseInterior(house);
     byId("house-preview-empty").hidden = Boolean(house);
     if (house) {
-      preview.src = `./images/${house.type}.png`;
+      preview.src = `./images/${house.type}.webp`;
       preview.alt = HOUSE_TYPES.find((type) => type.id === house.type).name;
       preview.style.transform = house.flipped ? "scaleX(-1)" : "";
     } else {
@@ -1210,7 +1216,7 @@ export function createSpaceHousing({ onChange, canSave, ownerName = () => "私",
     const image = document.createElement("img");
     image.alt = "";
     image.draggable = false;
-    mountSpaceImage(image, `./images/${type.id}.png`);
+    mountSpaceImage(image, `./images/${type.id}.webp`);
     const name = document.createElement("strong");
     name.textContent = type.name;
     const description = document.createElement("span");
@@ -1306,9 +1312,9 @@ const AVATAR_PRESETS = {
   cream: { label: "クリーム", color: "#ecd9b5" },
   purple: { label: "パープル", color: "#b89fd9" },
   orange: { label: "オレンジ", color: "#f4ad7b" },
-  chippy: { label: "CHIPPY", color: "#9ed18b", src: "./images/green.png" },
-  simpy: { label: "SIMPY", color: "#f2a6b8", src: "./images/pink.png" },
-  nasupy: { label: "NASUPY", color: "#b89fd9", src: "./images/purple.png" },
+  chippy: { label: "CHIPPY", color: "#9ed18b", src: "./images/green.webp" },
+  simpy: { label: "SIMPY", color: "#f2a6b8", src: "./images/pink.webp" },
+  nasupy: { label: "NASUPY", color: "#b89fd9", src: "./images/purple.webp" },
 };
 const AVATAR_FILE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_AVATAR_FILE_SIZE = 10 * 1024 * 1024;
@@ -1388,22 +1394,22 @@ const SPACE_ITEM_SPOTS = [
 // 増減するときは Firestore の spaceGifts のアイテム ID も更新する。
 // layer があるアイテムだけ地層に出す。
 const SPACE_COLLECTIBLES = [
-  { id: "crystal", name: "きらめく結晶", image: "./images/chippy-crystal.png" },
-  { id: "soil", name: "ふかふかの土", image: "./images/chippy-soil.png", layer: 1 },
-  { id: "leaf", name: "まきひげの葉", image: "./調合ゲーム素材/nasupy-item03.png", layer: 1 },
-  { id: "stump", name: "小さな切り株", image: "./調合ゲーム素材/nasupy-item04.png", layer: 1 },
-  { id: "flower", name: "地底の花", image: "./images/chippy-flower.png", layer: 2 },
-  { id: "mushroom", name: "むらさききのこ", image: "./調合ゲーム素材/nasupy-item01.png", layer: 2 },
-  { id: "bucket", name: "くすりのバケツ", image: "./調合ゲーム素材/nasupy-item02.png", layer: 2 },
-  { id: "bottle", name: "とろけるビン", image: "./調合ゲーム素材/nasupy-item05.png", layer: 2 },
-  { id: "fruit", name: "地底の果実", image: "./images/chippy-fruit.png", layer: 3 },
-  { id: "lamp", name: "小さなランプ", image: "./調合ゲーム素材/nasupy-item06.png", layer: 3 },
+  { id: "crystal", name: "きらめく結晶", image: "./images/chippy-crystal.webp" },
+  { id: "soil", name: "ふかふかの土", image: "./images/chippy-soil.webp", layer: 1 },
+  { id: "leaf", name: "まきひげの葉", image: "./調合ゲーム素材/nasupy-item03.webp", layer: 1 },
+  { id: "stump", name: "小さな切り株", image: "./調合ゲーム素材/nasupy-item04.webp", layer: 1 },
+  { id: "flower", name: "地底の花", image: "./images/chippy-flower.webp", layer: 2 },
+  { id: "mushroom", name: "むらさききのこ", image: "./調合ゲーム素材/nasupy-item01.webp", layer: 2 },
+  { id: "bucket", name: "くすりのバケツ", image: "./調合ゲーム素材/nasupy-item02.webp", layer: 2 },
+  { id: "bottle", name: "とろけるビン", image: "./調合ゲーム素材/nasupy-item05.webp", layer: 2 },
+  { id: "fruit", name: "地底の果実", image: "./images/chippy-fruit.webp", layer: 3 },
+  { id: "lamp", name: "小さなランプ", image: "./調合ゲーム素材/nasupy-item06.webp", layer: 3 },
   { id: "amber-ore", name: "琥珀色の鉱石", image: "./images/space-amber-ore.webp", layer: 3 },
 ];
 // ストーリークリアでもらうアイテム。地層には出さず、アイテムボックスにだけ入る。
 const STORY_REWARD_ITEMS = [
-  { id: "water-melody", name: "水のメロディ", image: "./images/melody/sheet-music-water02.png" },
-  { id: "plant-medicine", name: "植物の薬", image: "./調合ゲーム素材/nasupy-success.png" },
+  { id: "water-melody", name: "水のメロディ", image: "./images/melody/sheet-music-water02.webp" },
+  { id: "plant-medicine", name: "植物の薬", image: "./調合ゲーム素材/nasupy-success.webp" },
 ];
 const ACTIVITY_REWARD_IDS = new Map([
   ["camera", ["flower", "lamp", "fruit"]],
@@ -1429,37 +1435,37 @@ export const STORY_CLEAR_REWARDS = {
   chippy: {
     itemId: "crystal",
     name: "きらめく結晶",
-    image: "./images/chippy-crystal.png",
-    character: "./images/green.png",
+    image: "./images/chippy-crystal.webp",
+    character: "./images/green.webp",
     bubble: "#4c7a34",
-    bubbleImage: "./images/chippy-hukidasi.png",
+    bubbleImage: "./images/chippy-hukidasi.webp",
     bubbleAlt: "クリア！",
   },
   simpy: {
     itemId: "water-melody",
     name: "水のメロディ",
-    image: "./images/melody/sheet-music-water02.png",
-    character: "./images/pink.png",
+    image: "./images/melody/sheet-music-water02.webp",
+    character: "./images/pink.webp",
     bubble: "#d45d7a",
-    bubbleImage: "./images/shimpy-hukidasi.png",
+    bubbleImage: "./images/shimpy-hukidasi.webp",
     bubbleAlt: "ギチギチ〜♪",
   },
   nasupy: {
     itemId: "plant-medicine",
     name: "植物の薬",
-    image: "./調合ゲーム素材/nasupy-success.png",
-    character: "./images/purple.png",
+    image: "./調合ゲーム素材/nasupy-success.webp",
+    character: "./images/purple.webp",
     bubble: "#7a3478",
-    bubbleImage: "./images/nasupy-hukidasi.png",
+    bubbleImage: "./images/nasupy-hukidasi.webp",
     bubbleAlt: "アリガトウ！",
   },
   hitopy: {
     itemId: "soil",
     name: "ふかふかの土",
-    image: "./images/chippy-soil.png",
-    character: "./images/white.png",
+    image: "./images/chippy-soil.webp",
+    character: "./images/white.webp",
     bubble: "#6a7eab",
-    bubbleImage: "./images/hitopy-hukidasi.png",
+    bubbleImage: "./images/hitopy-hukidasi.webp",
     bubbleAlt: "トンカントン！",
   },
 };
@@ -2079,7 +2085,7 @@ export function createSpaceView({
     residentProfileHouse.hidden = !house;
     if (house) {
       residentProfileDialog.dataset.layer = house.layer;
-      residentProfileHouse.src = `./images/${house.type}.png`;
+      residentProfileHouse.src = `./images/${house.type}.webp`;
       residentProfileHouse.classList.toggle("is-flipped", house.flipped);
     } else {
       delete residentProfileDialog.dataset.layer;

@@ -1,5 +1,15 @@
 const mobileMenu = window.matchMedia("(max-width: 650px)");
 
+function loadMobileMenuLogos() {
+  if (!mobileMenu.matches) return;
+  document.querySelectorAll(".menu-mobile-logo[data-src]").forEach((img) => {
+    if (!img.getAttribute("src")) img.src = img.dataset.src;
+  });
+}
+
+loadMobileMenuLogos();
+mobileMenu.addEventListener("change", loadMobileMenuLogos);
+
 document.querySelectorAll(".responsive-menu").forEach((menu) => {
   const toggle = menu.querySelector(".responsive-menu-toggle");
   const panel = document.getElementById(toggle.getAttribute("aria-controls"));
