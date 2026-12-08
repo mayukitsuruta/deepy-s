@@ -9478,6 +9478,11 @@ html.is-phone-landscape .character-carousel {
   touch-action: manipulation;
 }
 
+/* 交流スペースの右パネルは、開くと画面の半分くらいまで出す */
+html.is-phone-landscape .space-view {
+  --space-panel-width: calc(50vw - 2 * var(--space-panel-gutter) - var(--space-title-shift));
+}
+
 /* まだ開いていない画面の背景画像は、その画面を出すまで読み込まない */
 :is(
   #landing-screen,
