@@ -3254,7 +3254,7 @@ textarea:focus-visible {
   transform: translate(-50%, -50%);
   cursor: grab;
   pointer-events: auto;
-  touch-action: none;
+  touch-action: pinch-zoom;
 }
 
 .nasupy-item:nth-child(1) {
@@ -4677,7 +4677,7 @@ textarea:focus-visible {
   padding: 8px 8px 10px;
   cursor: grab;
   user-select: none;
-  touch-action: none;
+  touch-action: pinch-zoom;
 }
 
 .melody-card.is-playing,
@@ -9446,9 +9446,13 @@ html.is-phone-portrait body {
   background: #2a1a10;
 }
 
-/* 横画面のスマホでは、入力で画面が拡大してPCの1画面がずれないようにする */
+/* 横画面のスマホでは、入力の自動拡大で画面がずれないようにする。ピンチでの拡大は残す */
 html.is-phone-landscape :is(input, textarea, select) {
   font-size: 16px !important;
+}
+
+html.is-phone-landscape {
+  touch-action: pan-x pan-y pinch-zoom;
 }
 
 /* ホームは1画面に収める。固定背景はスマホで左上だけ見える原因になる */

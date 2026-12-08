@@ -2659,9 +2659,8 @@ function renderMelodyCards() {
       previewMeasure(measure);
     });
     card.addEventListener("pointerdown", (event) => {
-      if (event.button !== 0 || melodyAwaitingNext || melodyPhase !== "sort") return;
+      if (!event.isPrimary || event.button !== 0 || melodyAwaitingNext || melodyPhase !== "sort") return;
       if (event.target.closest("button")) return;
-      event.preventDefault();
       const pointerId = event.pointerId;
       const originX = event.clientX;
       const originY = event.clientY;
@@ -2684,11 +2683,27 @@ function renderMelodyCards() {
           item.classList.toggle("is-over", Boolean(id) && item.dataset.id === id);
         });
       };
+      const stop = () => {
+        document.removeEventListener("pointerdown", notePinch);
+        document.removeEventListener("pointermove", move);
+        document.removeEventListener("pointerup", finish);
+        document.removeEventListener("pointercancel", finish);
+        if (card.hasPointerCapture?.(pointerId)) card.releasePointerCapture(pointerId);
+      };
+      const notePinch = (ev) => {
+        if (finished || ev.pointerId === pointerId) return;
+        finish(ev, true);
+      };
       const move = (ev) => {
         if (finished || ev.pointerId !== pointerId) return;
         if (!dragging && Math.hypot(ev.clientX - originX, ev.clientY - originY) < 8) return;
         if (!dragging) {
           dragging = true;
+          try {
+            card.setPointerCapture(pointerId);
+          } catch {
+            /* 枠の外で離しても、document 側で受け取る */
+          }
           card.classList.add("is-dragging");
           ghost = card.cloneNode(true);
           ghost.classList.add("melody-drag-ghost");
@@ -2701,18 +2716,19 @@ function renderMelodyCards() {
         ghost.style.top = `${ev.clientY}px`;
         paintOver(cardAt(ev.clientX, ev.clientY));
       };
-      const finish = (ev) => {
-        if (finished || ev.pointerId !== pointerId) return;
+      const finish = (ev, cancelled = false) => {
+        if (finished) return;
+        if (!cancelled && ev.pointerId !== pointerId) return;
         finished = true;
-        document.removeEventListener("pointermove", move);
-        document.removeEventListener("pointerup", finish);
-        document.removeEventListener("pointercancel", finish);
-        if (card.hasPointerCapture?.(pointerId)) card.releasePointerCapture(pointerId);
+        stop();
         ghost?.remove();
         ghost = null;
         paintOver("");
         card.classList.remove("is-dragging");
-        if (!dragging) return;
+        if (!dragging || cancelled || ev.type === "pointercancel") {
+          if (dragging || cancelled) suppressMelodyClick = true;
+          return;
+        }
         suppressMelodyClick = true;
         const targetId = cardAt(ev.clientX, ev.clientY);
         if (!targetId) return;
@@ -2720,11 +2736,7 @@ function renderMelodyCards() {
         moveMeasureTo(measure.id, toIndex);
       };
 
-      try {
-        card.setPointerCapture(pointerId);
-      } catch {
-        /* 枠の外で離しても、document 側で受け取る */
-      }
+      document.addEventListener("pointerdown", notePinch);
       document.addEventListener("pointermove", move);
       document.addEventListener("pointerup", finish);
       document.addEventListener("pointercancel", finish);
@@ -3907,12 +3919,32 @@ function queueNasupy(action, delay) {
 }
 
 function clearNasupyDrag() {
+  document.removeEventListener("pointerdown", noteNasupyPinch);
   document.removeEventListener("pointermove", moveNasupyDrag);
   document.removeEventListener("pointerup", endNasupyDrag);
   document.removeEventListener("pointercancel", endNasupyDrag);
   nasupyDrag?.ghost?.remove();
   nasupyDrag = null;
   nasupyBowlSlot?.classList.remove("is-hot");
+}
+
+function noteNasupyPinch(event) {
+  if (!nasupyDrag || nasupyDrag.native || event.pointerId === nasupyDrag.pointerId) return;
+  clearNasupyDrag();
+}
+
+function armNasupyDrag(event) {
+  if (!nasupyDrag || nasupyDrag.armed || nasupyDrag.native) return;
+  nasupyDrag.armed = true;
+  if (event.pointerType !== "mouse") event.preventDefault();
+  const image = nasupyDrag.item.querySelector("img");
+  const ghost = image?.cloneNode(true);
+  if (!ghost) return;
+  ghost.className = "nasupy-drag-ghost";
+  ghost.alt = "";
+  document.body.append(ghost);
+  nasupyDrag.ghost = ghost;
+  positionNasupyGhost(ghost, event.clientX, event.clientY);
 }
 
 function setNasupyBowl(file, alt) {
@@ -4151,35 +4183,26 @@ function positionNasupyGhost(ghost, x, y) {
 
 function beginNasupyDrag(event) {
   if (nasupyLocked || !nasupyPlaying) return;
-  if (event.pointerType === "mouse" && event.button !== 0) return;
+  if (!event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) return;
   const item = event.currentTarget;
   if (item.classList.contains("is-used")) return;
-  if (event.pointerType !== "mouse") event.preventDefault();
   event.stopPropagation();
-  const image = item.querySelector("img");
-  const ghost = image?.cloneNode(true);
-  if (ghost) {
-    ghost.className = "nasupy-drag-ghost";
-    ghost.alt = "";
-    document.body.append(ghost);
-    positionNasupyGhost(ghost, event.clientX, event.clientY);
-  }
   nasupyDrag = {
     id: item.dataset.item,
-    ghost,
+    ghost: null,
     item,
     pointerId: event.pointerId,
     x: event.clientX,
     y: event.clientY,
+    originX: event.clientX,
+    originY: event.clientY,
     native: false,
+    armed: false,
   };
+  document.addEventListener("pointerdown", noteNasupyPinch);
   document.addEventListener("pointermove", moveNasupyDrag);
   document.addEventListener("pointerup", endNasupyDrag);
   document.addEventListener("pointercancel", endNasupyDrag);
-  nasupyBowlSlot?.classList.toggle(
-    "is-hot",
-    nasupyPointerHitsBowl(event.clientX, event.clientY),
-  );
 }
 
 function moveNasupyDrag(event) {
@@ -4189,6 +4212,10 @@ function moveNasupyDrag(event) {
     nasupyDrag.native
   )
     return;
+  if (!nasupyDrag.armed) {
+    if (Math.hypot(event.clientX - nasupyDrag.originX, event.clientY - nasupyDrag.originY) < 8) return;
+    armNasupyDrag(event);
+  }
   nasupyDrag.x = event.clientX;
   nasupyDrag.y = event.clientY;
   if (nasupyDrag.ghost)
@@ -4203,10 +4230,11 @@ function endNasupyDrag(event) {
   if (!nasupyDrag || nasupyDrag.native) return;
   if (event.pointerId !== undefined && event.pointerId !== nasupyDrag.pointerId)
     return;
+  const armed = nasupyDrag.armed;
   const x = event.clientX || nasupyDrag.x;
   const y = event.clientY || nasupyDrag.y;
   const id = nasupyDrag.id;
-  const dropped = nasupyPointerHitsBowl(x, y);
+  const dropped = armed && event.type !== "pointercancel" && nasupyPointerHitsBowl(x, y);
   clearNasupyDrag();
   if (dropped) placeNasupyIngredient(id);
 }

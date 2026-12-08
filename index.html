@@ -20,7 +20,7 @@
     }
 
     // スマホの横画面は、PCと同じ幅の画面を縮めて1画面に収める。
-    // 縮尺を固定しないと、ホームへ移ったときに左上だけが拡大表示される。
+    // 最初の大きさよりは縮小しない。指のピンチでは、いつでも拡大できる。
     (function () {
       const mobileViewport = "width=device-width, initial-scale=1.0, viewport-fit=cover";
       const designHeight = 900;
@@ -52,7 +52,7 @@
         const layoutWidth = Math.ceil(designHeight * (longSide / shortSide));
         const scale = (shortSide / designHeight).toFixed(5);
         applyViewport(
-          `width=${layoutWidth}, initial-scale=${scale}, minimum-scale=${scale}, maximum-scale=${scale}, viewport-fit=cover`,
+          `width=${layoutWidth}, initial-scale=${scale}, minimum-scale=${scale}, maximum-scale=5, viewport-fit=cover`,
           force,
         );
       }
