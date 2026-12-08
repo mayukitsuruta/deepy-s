@@ -396,13 +396,44 @@
         <div class="topbar-left" id="topbar-title-area"></div>
 
         <div class="topbar-right">
+          <div class="space-item-tools">
+            <button id="space-phrasebook-open" class="space-item-box-toggle" type="button" aria-haspopup="dialog"
+              aria-controls="space-phrasebook" aria-label="翻訳書">
+              <img data-src="images/translated-book-icon.svg" alt="" width="52" height="52" data-defer="home">
+            </button>
+            <button id="space-mailbox-open" class="space-item-box-toggle" type="button"
+              aria-haspopup="dialog" aria-controls="space-mailbox" aria-label="メールボックス">
+              <img data-src="images/mail-box-icon.svg" alt="" width="52" height="52" data-defer="home">
+              <span id="space-mail-unread" class="space-mail-unread" aria-hidden="true" hidden></span>
+            </button>
+            <button id="space-item-box-open" class="space-item-box-toggle" type="button" aria-haspopup="dialog"
+              aria-controls="space-item-box" aria-label="アイテムボックス">
+              <img data-src="images/treasure-box-icon.svg" alt="" width="66" height="52" data-defer="home">
+            </button>
+          </div>
+          <div class="friendship-pill">
+            <span class="star-icon" aria-hidden="true">
+              <img data-src="./images/star-icon.png" alt="" width="22" height="22" data-defer="home">
+            </span>
+            <span>友情ポイント
+              <strong><span id="friendship-value">0</span>%</strong></span>
+            <span id="friendship-save-status" class="friendship-save-status" role="status"></span>
+          </div>
           <div class="user-status-pill">
             <div class="user-info-badge">
               <span class="user-avatar" id="topbar-avatar"></span>
               <span class="user-name" id="home-nickname">ゲストさん</span>
             </div>
-            <button id="open-register" type="button">アカウント登録</button>
-            <button id="logout-button" type="button">体験を終了する</button>
+            <div class="topbar-account-actions">
+              <button id="open-register" type="button" title="アカウント登録">
+                <img class="topbar-account-icon" src="images/register-account-icon.svg" alt="" width="40" height="40" />
+                <span class="topbar-account-label">アカウント登録</span>
+              </button>
+              <button id="logout-button" type="button" title="体験を終了する">
+                <img class="topbar-account-icon" src="images/logout-icon.svg" alt="" width="40" height="40" />
+                <span class="topbar-account-label">体験を終了する</span>
+              </button>
+            </div>
             <div class="user-count-badge" title="オンライン人数">
               <span class="icon-inline" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
@@ -415,17 +446,58 @@
               <span id="online-count">--人</span>
             </div>
           </div>
-
-          <div class="friendship-pill">
-            <span class="star-icon" aria-hidden="true">
-              <img data-src="./images/star-icon.png" alt="" width="22" height="22" data-defer="home">
-            </span>
-            <span>友情ポイント
-              <strong><span id="friendship-value">0</span>%</strong></span>
-            <span id="friendship-save-status" class="friendship-save-status" role="status"></span>
-          </div>
         </div>
+        <p id="space-item-status" class="space-item-status" role="status"></p>
       </header>
+
+      <dialog id="space-phrasebook" class="house-picker space-phrasebook" aria-labelledby="space-phrasebook-title">
+        <header>
+          <h2 id="space-phrasebook-title">地底文字の翻訳書</h2>
+          <form method="dialog">
+            <button class="space-close-icon" aria-label="閉じる" autofocus></button>
+          </form>
+        </header>
+        <p id="space-phrasebook-hint">
+          記号の下に、予想した読み方を書き込んでみよう。
+        </p>
+        <div id="space-phrasebook-notes" class="space-phrasebook-notes">
+          <button id="space-phrasebook-answer-button" type="button" aria-label="答えを見る">
+            <img data-src="images/hinto.svg" alt="" width="43" height="39" data-defer="home">
+          </button>
+        </div>
+        <span id="space-phrasebook-answer-status" role="status"></span>
+        <p id="space-phrasebook-status" role="status"></p>
+      </dialog>
+
+      <dialog id="space-item-box" class="house-picker space-chest" aria-labelledby="space-item-box-title">
+        <div class="space-chest-lid">
+          <img class="space-post-art" data-src="images/treasure-box-icon.svg" alt="" data-defer="home">
+          <h2 id="space-item-box-title">アイテムボックス</h2>
+          <form method="dialog">
+            <button class="space-close-icon" type="submit" aria-label="閉じる" autofocus></button>
+          </form>
+        </div>
+        <div class="space-chest-tray">
+          <p id="space-gift-recipient" hidden></p>
+          <p id="space-item-box-empty">まだアイテムをひろっていません。</p>
+          <ol id="space-item-box-list" class="space-chest-slots" role="list"></ol>
+          <p id="space-gift-status" class="space-item-box-message" role="status"></p>
+        </div>
+      </dialog>
+
+      <dialog id="space-mailbox" class="house-picker space-item-box" aria-labelledby="space-mailbox-title">
+        <div class="house-picker-heading space-post-heading">
+          <img class="space-post-art" data-src="images/mail-box-icon.svg" alt="" data-defer="home">
+          <h2 id="space-mailbox-title">メールボックス</h2>
+          <form method="dialog">
+            <button class="space-close-icon" type="submit" aria-label="閉じる" autofocus></button>
+          </form>
+        </div>
+        <div class="space-post-sheet">
+          <p id="space-mail-status" class="space-item-box-message" role="status"></p>
+          <ul id="space-mail-list" class="space-item-box-list" tabindex="0" aria-label="届いたプレゼント" hidden></ul>
+        </div>
+      </dialog>
 
       <!-- ホーム画面コンテンツ -->
       <div id="home-view-content" data-asset-group="home">
@@ -808,22 +880,6 @@
             <path d="m9 5 7 7-7 7" />
           </svg>
         </button>
-        <div class="space-item-tools">
-          <button id="space-phrasebook-open" class="space-item-box-toggle" type="button" aria-haspopup="dialog"
-            aria-controls="space-phrasebook" aria-label="翻訳書">
-            <img data-src="images/translated-book-icon.svg" alt="" width="52" height="52" data-defer="space">
-          </button>
-          <button id="space-mailbox-open" class="space-item-box-toggle space-mailbox-toggle" type="button"
-            aria-haspopup="dialog" aria-controls="space-mailbox" aria-label="メールボックス">
-            <img data-src="images/mail-box-icon.svg" alt="" width="52" height="52" data-defer="space">
-            <span id="space-mail-unread" class="space-mail-unread" aria-hidden="true" hidden></span>
-          </button>
-          <button id="space-item-box-open" class="space-item-box-toggle" type="button" aria-haspopup="dialog"
-            aria-controls="space-item-box" aria-label="アイテムボックス">
-            <img data-src="images/treasure-box-icon.svg" alt="" width="66" height="52" data-defer="space">
-          </button>
-          <p id="space-item-status" class="space-item-status" role="status"></p>
-        </div>
         <!-- 中央エリア：地層マップエリア -->
         <div class="space-map-wrapper" id="space-map-wrapper">
           <div class="space-map-viewport" id="space-map-viewport" tabindex="0"
@@ -899,50 +955,6 @@
             </p>
           </div>
         </div>
-
-        <dialog id="space-phrasebook" class="house-picker space-phrasebook" aria-labelledby="space-phrasebook-title">
-          <header>
-            <h2 id="space-phrasebook-title">地底文字の翻訳書</h2>
-            <form method="dialog">
-              <button class="space-close-icon" aria-label="閉じる" autofocus></button>
-            </form>
-          </header>
-          <p id="space-phrasebook-hint">
-            記号の下に、予想した読み方を書き込んでみよう。
-          </p>
-          <div id="space-phrasebook-notes" class="space-phrasebook-notes"></div>
-          <p id="space-phrasebook-status" role="status"></p>
-        </dialog>
-
-        <dialog id="space-item-box" class="house-picker space-chest" aria-labelledby="space-item-box-title">
-          <div class="space-chest-lid">
-            <img class="space-post-art" data-src="images/treasure-box-icon.svg" alt="" data-defer="space">
-            <h2 id="space-item-box-title">アイテムボックス</h2>
-            <form method="dialog">
-              <button class="space-close-icon" type="submit" aria-label="閉じる" autofocus></button>
-            </form>
-          </div>
-          <div class="space-chest-tray">
-            <p id="space-gift-recipient" hidden></p>
-            <p id="space-item-box-empty">まだアイテムをひろっていません。</p>
-            <ol id="space-item-box-list" class="space-chest-slots" role="list"></ol>
-            <p id="space-gift-status" class="space-item-box-message" role="status"></p>
-          </div>
-        </dialog>
-
-        <dialog id="space-mailbox" class="house-picker space-item-box" aria-labelledby="space-mailbox-title">
-          <div class="house-picker-heading space-post-heading">
-            <img class="space-post-art" data-src="images/space-postbox.webp" alt="" data-defer="space">
-            <h2 id="space-mailbox-title">メールボックス</h2>
-            <form method="dialog">
-              <button class="space-close-icon" type="submit" aria-label="閉じる" autofocus></button>
-            </form>
-          </div>
-          <div class="space-post-sheet">
-            <p id="space-mail-status" class="space-item-box-message" role="status"></p>
-            <ul id="space-mail-list" class="space-item-box-list" tabindex="0" aria-label="届いたプレゼント" hidden></ul>
-          </div>
-        </dialog>
 
         <dialog id="house-picker" class="house-picker" aria-labelledby="house-picker-title">
           <div class="house-picker-heading">

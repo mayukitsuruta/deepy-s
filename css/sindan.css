@@ -680,11 +680,8 @@
   padding: 0;
 }
 
-@media (min-width: 651px) and (hover: hover) and (pointer: fine) {
-  html:not(.is-phone-landscape) .home-screen:has(#diagnosis-view-content:not([hidden]) #diagnosis-result:not([hidden])) .home-header {
-    flex: none;
-    padding: var(--home-header-inset-top) var(--home-header-inset-inline) 0;
-  }
+.home-screen:has(#diagnosis-view-content:not([hidden]) #diagnosis-result:not([hidden])) .home-header {
+  padding: var(--home-header-inset-top) var(--home-header-inset-inline) 0;
 }
 
 .diagnosis-view:has(#diagnosis-result:not([hidden])) {
@@ -1377,7 +1374,7 @@ html.is-phone-landscape .diagnosis-guide-button {
   }
 
   .diagnosis-top-catch {
-    top: 92px;
+    top: 118px;
     right: 2%;
     gap: 0.4em;
     font-size: 12px;
@@ -1394,66 +1391,8 @@ html.is-phone-landscape .diagnosis-guide-button {
 }
 
 @media (max-width: 650px) {
-  .home-screen:has(#diagnosis-view-content:not([hidden]) #diagnosis-start:not([hidden])) .home-header {
-    right: 15px;
-    left: 15px;
-  }
-
   .home-screen:has(#diagnosis-view-content:not([hidden]) #diagnosis-question:not([hidden])) .home-header {
-    padding: var(--home-header-inset-top) 15px 8px;
-  }
-}
-
-@media (max-width: 650px), (max-height: 540px) {
-  .home-screen:has(#diagnosis-view-content:not([hidden])) .topbar-left:empty {
-    display: none;
-  }
-
-  .home-screen:has(#diagnosis-view-content:not([hidden])) :is(.topbar-right, .user-status-pill) {
-    gap: 5px;
-    min-width: 0;
-  }
-
-  .home-screen:has(#diagnosis-view-content:not([hidden])) :is(.user-status-pill, .friendship-pill) {
-    padding: 4px 8px;
-    font-size: 12px;
-  }
-
-  .home-screen:has(#diagnosis-view-content:not([hidden])) .user-info-badge {
-    min-width: 0;
-    gap: 4px;
-  }
-
-  .home-screen:has(#diagnosis-view-content:not([hidden])) .user-avatar {
-    flex: none;
-    width: 20px;
-    height: 20px;
-  }
-
-  .home-screen:has(#diagnosis-view-content:not([hidden])) .user-avatar:empty {
-    display: none;
-  }
-
-  .home-screen:has(#diagnosis-view-content:not([hidden])) .user-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .home-screen:has(#diagnosis-view-content:not([hidden])) .user-count-badge {
-    padding-left: 5px;
-    white-space: nowrap;
-  }
-
-  .home-screen:has(#diagnosis-view-content:not([hidden])) .star-icon {
-    width: 18px;
-    height: 18px;
-  }
-
-  .home-screen:has(#diagnosis-view-content:not([hidden])) :is(#open-register, #logout-button) {
-    padding-inline: 6px;
-    font-size: 11px;
-    white-space: nowrap;
+    padding-bottom: 8px;
   }
 }
 

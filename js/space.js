@@ -16,14 +16,17 @@ import {
 import { CHARACTERS } from "./sindan/characters.js";
 
 // 掲示板と NPC で使う感情アイコン
-// TODO: 正式な感情アイコンができたら、ここで差し替える。投稿に保存する ID は維持する。
+// 投稿と NPC の返信に保存されている既存の ID は維持する。
 export const SPACE_EMOTIONS = [
-  { id: "happy", label: "嬉しい", icon: "😊" },
-  { id: "excited", label: "楽しい", icon: "😄" },
-  { id: "sad", label: "悲しい", icon: "😢" },
-  { id: "lonely", label: "寂しい", icon: "🥺" },
-  { id: "troubled", label: "困っている", icon: "😟" },
-  { id: "curious", label: "疑問", icon: "🤔" },
+  { id: "happy", label: "喜ぶ", icon: "emotion-icon01.png" },
+  { id: "sad", label: "悲しい", icon: "emotion-icon02.png" },
+  { id: "neutral", label: "無表情", icon: "emotion-icon03.png" },
+  { id: "lonely", label: "寂しい", icon: "emotion-icon04.png" },
+  { id: "sleepy", label: "眠い", icon: "emotion-icon05.png" },
+  { id: "excited", label: "大笑い", icon: "emotion-icon06.png" },
+  { id: "troubled", label: "もう無理", icon: "emotion-icon07.png" },
+  { id: "curious", label: "疑問", icon: "emotion-icon08.png" },
+  { id: "surprised", label: "驚き", icon: "emotion-icon09.png" },
 ];
 
 export function getSpaceEmotion(id) {
@@ -31,12 +34,12 @@ export function getSpaceEmotion(id) {
 }
 
 export function renderSpaceEmotion(emotion) {
-  const icon = document.createElement("span");
+  const icon = document.createElement("img");
   icon.className = "space-emotion-icon";
-  icon.setAttribute("role", "img");
-  icon.setAttribute("aria-label", emotion.label);
+  icon.src = `./images/emotions/${emotion.icon}`;
+  icon.alt = emotion.label;
   icon.title = emotion.label;
-  icon.textContent = emotion.icon;
+  icon.draggable = false;
   return icon;
 }
 
@@ -207,14 +210,14 @@ const UNDERGROUND_MARKS = {
   h: [187, 491, 110, 66],
   m: [459, 498, 55, 73],
   y: [748, 506, 47, 69],
-  r: [976, 507, 76, 80],
+  r: [976, 517, 76, 80],
   w: [177, 648, 72, 50],
   wo: [379, 647, 64, 50],
-  nasal: [563, 656, 76, 47],
-  voiced: [736, 650, 50, 39],
+  nasal: [579, 658, 76, 47],
+  voiced: [742, 659, 50, 39],
   semiVoiced: [910, 664, 49, 46],
   long: [410, 799, 52, 28],
-  small: [216, 765, 39, 86],
+  small: [175, 765, 49, 86],
 };
 const UNDERGROUND_VOWELS = ["a", "i", "u", "e", "o"];
 const UNDERGROUND_KANA_ROWS = [
@@ -226,6 +229,18 @@ const UNDERGROUND_SMALL_KANA = {
   ぁ: "あ", ぃ: "い", ぅ: "う", ぇ: "え", ぉ: "お",
   っ: "つ", ゃ: "や", ゅ: "ゆ", ょ: "よ", ゎ: "わ",
 };
+const PHRASEBOOK_READINGS = {
+  a: "あ", i: "い", u: "う", e: "え", o: "お",
+  wo: "を", nasal: "ん", voiced: "゛", semiVoiced: "゜",
+  long: "ー", small: "小文字",
+};
+const PHRASEBOOK_ROW_MARKS = ["k", "s", "t", "n", "h", "m", "y", "r"];
+const PHRASEBOOK_FIELDS = [
+  ["a", "i", "u", "e", "o"],
+  PHRASEBOOK_ROW_MARKS.slice(0, 6),
+  [...PHRASEBOOK_ROW_MARKS.slice(6), "w", "wo", "nasal"],
+  ["voiced", "semiVoiced", "long", "small"],
+].flatMap((ids, index) => ids.map((id) => ({ id, gridRow: index + 1 })));
 
 function undergroundMark(id) {
   const [x, y, width, height] = UNDERGROUND_MARKS[id];
@@ -277,23 +292,53 @@ function composeUndergroundLine(reading) {
   return line;
 }
 
-function initPhrasebook(view, getSession) {
-  const book = view.querySelector("#space-phrasebook");
+function initPhrasebook(getSession) {
+  const book = document.getElementById("space-phrasebook");
   const notes = book.querySelector("#space-phrasebook-notes");
   const status = book.querySelector("#space-phrasebook-status");
+  const answerButton = book.querySelector("#space-phrasebook-answer-button");
+  const answerStatus = book.querySelector("#space-phrasebook-answer-status");
+  let answerTimer;
 
-  view.querySelector("#space-phrasebook-open").addEventListener("click", () => {
+  function hideAnswers() {
+    clearTimeout(answerTimer);
+    notes.classList.remove("is-showing-answers");
+    answerStatus.textContent = "";
+  }
+
+  answerButton.addEventListener("click", () => {
+    clearTimeout(answerTimer);
+    notes.classList.add("is-showing-answers");
+    const readings = Array.from(notes.querySelectorAll(".space-phrasebook-answer"), (answer) => answer.textContent);
+    answerStatus.textContent = readings.join("、");
+    answerTimer = setTimeout(hideAnswers, 2000);
+  });
+  book.addEventListener("close", hideAnswers);
+
+  document.getElementById("space-phrasebook-open").addEventListener("click", () => {
     const { uid } = getSession();
     status.textContent = "";
-    notes.replaceChildren(...Object.keys(UNDERGROUND_MARKS).map((id, index) => {
+    const fields = PHRASEBOOK_FIELDS.map(({ id, gridRow }, index) => {
       const label = document.createElement("label");
+      label.style.gridRow = gridRow;
+      const symbol = document.createElement("span");
+      symbol.className = "space-phrasebook-symbol";
+      symbol.setAttribute("aria-hidden", "true");
       const mark = undergroundMark(id);
-      mark.setAttribute("aria-hidden", "true");
+      const row = UNDERGROUND_KANA_ROWS.find(([consonant]) => consonant === id);
+      const suffix = PHRASEBOOK_ROW_MARKS.includes(id) ? "行" : "";
+      const answer = document.createElement("span");
+      answer.className = "space-phrasebook-answer";
+      answer.textContent = PHRASEBOOK_READINGS[id] ?? row[1][0];
+      symbol.append(mark, answer);
+
+      const entry = document.createElement("span");
+      entry.className = "space-phrasebook-entry";
       const input = document.createElement("input");
       input.type = "text";
       input.autocomplete = "off";
       input.spellcheck = false;
-      input.setAttribute("aria-label", `記号${index + 1}の読み方メモ`);
+      input.setAttribute("aria-label", `記号${index + 1}の読み方メモ${suffix ? "（「行」の前）" : ""}`);
       const key = `deepys-phrasebook:${uid || "guest"}:${id}`;
       try {
         input.value = localStorage.getItem(key) || "";
@@ -308,9 +353,11 @@ function initPhrasebook(view, getSession) {
           status.textContent = "このブラウザではメモを保存できません。";
         }
       });
-      label.append(mark, input);
+      entry.append(input, suffix);
+      label.append(symbol, entry);
       return label;
-    }));
+    });
+    notes.replaceChildren(...fields, answerButton);
     book.showModal();
   });
   return book;
@@ -406,13 +453,12 @@ function createNpcBoardItem(post) {
   translate.className = "board-translate";
   translate.type = "button";
   translate.setAttribute("aria-controls", text.id);
-  translate.innerHTML = `
-    <svg class="translation-icon" viewBox="0 0 24 24" fill="none"
-      stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-      stroke-linejoin="round" aria-hidden="true">
-      <path d="M3 6h12M9 3v3m3 0c-.7 4.5-4 8-9 10m3-7c1 2.2 2.5 4 4.5 5.3M12 21l4.5-10L21 21m-7.6-3h6.2"/>
-    </svg>
-  `;
+  const icon = document.createElement("img");
+  icon.src = "./images/translate-icon.svg";
+  icon.alt = "";
+  icon.width = 22;
+  icon.height = 22;
+  translate.append(icon);
   const showText = createUndergroundTranslation(text, translate);
   showText(post.text, post.reading);
   meta.append(translate);
@@ -671,6 +717,7 @@ export function createSpaceNpcs(viewport, dialog, onFriendshipChange, openGift) 
         const trigger = document.createElement("button");
         trigger.type = "button";
         trigger.className = "space-npc";
+        trigger.dataset.character = character.id;
         const marker = document.createElement("div");
         marker.className = "space-npc-marker";
         marker.classList.toggle("is-visit-target", isVisitTarget);
@@ -682,11 +729,14 @@ export function createSpaceNpcs(viewport, dialog, onFriendshipChange, openGift) 
         bubble.className = "space-npc-bubble";
         bubble.style.backgroundImage = `url("./images/spcbbl-${character.id}.svg")`;
         bubble.setAttribute("aria-hidden", "true");
+        const artFrame = document.createElement("span");
+        artFrame.className = "space-npc-art";
         const art = document.createElement("img");
-        art.src = character.image;
+        art.src = character.id === "deepy" ? NPC_PORTRAITS.deepy : character.image;
         art.alt = "";
         art.draggable = false;
-        trigger.append(bubble, art);
+        artFrame.append(art);
+        trigger.append(bubble, artFrame);
         const spots = shuffled(NPC_SPAWN_POINTS[index]);
         const npc = { character, marker, trigger, bubble, spots, isVisitTarget };
         setEmotion(npc, "curious");
@@ -1434,19 +1484,19 @@ function spaceInventory(data) {
 }
 
 function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceProgressChange) {
-  const dialog = view.querySelector("#space-item-box");
-  const open = view.querySelector("#space-item-box-open");
-  const title = view.querySelector("#space-item-box-title");
-  const list = view.querySelector("#space-item-box-list");
-  const empty = view.querySelector("#space-item-box-empty");
-  const status = view.querySelector("#space-item-status");
-  const giftRecipient = view.querySelector("#space-gift-recipient");
-  const giftStatus = view.querySelector("#space-gift-status");
-  const mailbox = view.querySelector("#space-mailbox");
-  const mailOpen = view.querySelector("#space-mailbox-open");
-  const mailList = view.querySelector("#space-mail-list");
-  const mailStatus = view.querySelector("#space-mail-status");
-  const unread = view.querySelector("#space-mail-unread");
+  const dialog = document.getElementById("space-item-box");
+  const open = document.getElementById("space-item-box-open");
+  const title = dialog.querySelector("#space-item-box-title");
+  const list = dialog.querySelector("#space-item-box-list");
+  const empty = dialog.querySelector("#space-item-box-empty");
+  const status = document.getElementById("space-item-status");
+  const giftRecipient = dialog.querySelector("#space-gift-recipient");
+  const giftStatus = dialog.querySelector("#space-gift-status");
+  const mailbox = document.getElementById("space-mailbox");
+  const mailOpen = document.getElementById("space-mailbox-open");
+  const mailList = mailbox.querySelector("#space-mail-list");
+  const mailStatus = mailbox.querySelector("#space-mail-status");
+  const unread = document.getElementById("space-mail-unread");
   const layers = [...viewport.querySelectorAll(".stratum-layer")];
   const pending = new Map();
   let inventoryWrites = Promise.resolve();
@@ -2779,7 +2829,7 @@ export function createSpaceView({
     );
   }
 
-  const phrasebook = initPhrasebook(view, getSession);
+  const phrasebook = initPhrasebook(getSession);
   const spaceNpcs = createSpaceNpcs(
     spaceMapViewport,
     document.getElementById("space-npc-dialog"),

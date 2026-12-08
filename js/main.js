@@ -595,7 +595,9 @@ function showAccountActions(user) {
   const registered = Boolean(user && !user.isAnonymous);
   openRegister.hidden = registered;
   deleteAccountButton.hidden = !registered;
-  logoutButton.textContent = registered ? "ログアウト" : "体験を終了する";
+  const logoutLabel = registered ? "ログアウト" : "体験を終了する";
+  logoutButton.querySelector(".topbar-account-label").textContent = logoutLabel;
+  logoutButton.title = logoutLabel;
 }
 
 function clearProfileCache() {
