@@ -20,12 +20,22 @@
     }
 
     // スマホの横画面は、PCと同じ幅の画面を縮めて1画面に収める。
+    // 縮尺を固定しないと、ホームへ移ったときに左上だけが拡大表示される。
     (function () {
-      const viewport = document.querySelector('meta[name="viewport"]');
       const mobileViewport = "width=device-width, initial-scale=1.0, viewport-fit=cover";
       const designHeight = 900;
 
-      function syncPhoneFrame() {
+      function applyViewport(content, force) {
+        const current = document.querySelector('meta[name="viewport"]');
+        if (!force && current && current.content === content) return;
+        const next = document.createElement("meta");
+        next.name = "viewport";
+        next.content = content;
+        if (current) current.replaceWith(next);
+        else document.head.prepend(next);
+      }
+
+      function syncPhoneFrame(force) {
         const shortSide = Math.min(screen.width, screen.height);
         const phone =
           shortSide > 0 &&
@@ -34,22 +44,25 @@
         const landscape = matchMedia("(orientation: landscape)").matches;
         document.documentElement.classList.toggle("is-phone-portrait", phone && !landscape);
         document.documentElement.classList.toggle("is-phone-landscape", phone && landscape);
-        if (!viewport) return;
         if (!phone || !landscape) {
-          if (viewport.content !== mobileViewport) viewport.content = mobileViewport;
+          applyViewport(mobileViewport, force);
           return;
         }
         const longSide = Math.max(screen.width, screen.height);
         const layoutWidth = Math.ceil(designHeight * (longSide / shortSide));
-        const desktopViewport = `width=${layoutWidth}, viewport-fit=cover`;
-        if (viewport.content !== desktopViewport) viewport.content = desktopViewport;
+        const scale = (shortSide / designHeight).toFixed(5);
+        applyViewport(
+          `width=${layoutWidth}, initial-scale=${scale}, minimum-scale=${scale}, maximum-scale=${scale}, viewport-fit=cover`,
+          force,
+        );
       }
 
+      window.syncPhoneFrame = syncPhoneFrame;
       syncPhoneFrame();
-      matchMedia("(orientation: landscape)").addEventListener("change", syncPhoneFrame);
+      matchMedia("(orientation: landscape)").addEventListener("change", () => syncPhoneFrame(true));
       window.addEventListener("orientationchange", () => {
-        window.setTimeout(syncPhoneFrame, 60);
-        window.setTimeout(syncPhoneFrame, 280);
+        window.setTimeout(() => syncPhoneFrame(true), 60);
+        window.setTimeout(() => syncPhoneFrame(true), 280);
       });
     })();
 
@@ -157,13 +170,13 @@
   </section>
 
   <!-- ランディング -->
-  <section id="landing-screen" class="screen landing-screen" hidden>
-    <img class="landing-bg" src="./LP画像/lp-bg 4.png" alt="" />
+  <section id="landing-screen" class="screen landing-screen" data-asset-group="landing" hidden>
+    <img class="landing-bg" data-src="./LP画像/lp-bg 4.png" alt="" data-defer="landing">
     <div class="landing-layout">
       <div class="landing-main">
         <header class="landing-sky">
           <div class="landing-hero">
-            <img class="landing-logo" src="./images/Deepy's-logo.png" alt="Hello Deepy’s 地底のルームメイト" />
+            <img class="landing-logo" data-src="./images/Deepy's-logo.png" alt="Hello Deepy’s 地底のルームメイト" data-defer="landing">
             <div class="scroll-hint" aria-hidden="true">
               <p class="scroll-hint-label">scroll</p>
               <div class="scroll-hint-track">
@@ -189,8 +202,8 @@
               私たちは彼らとの交流を始めることにした。
             </p>
             <div class="landing-pyramid-scene">
-              <img class="float-in landing-mini-deepy" src="./LP画像/deepy-2.png" alt="" />
-              <img class="float-in landing-pyramid" src="./LP画像/pyramid 2.png" alt="調査メモのようなピラミッド" />
+              <img class="float-in landing-mini-deepy" data-src="./LP画像/deepy-2.png" alt="" data-defer="landing">
+              <img class="float-in landing-pyramid" data-src="./LP画像/pyramid 2.png" alt="調査メモのようなピラミッド" data-defer="landing">
             </div>
           </div>
 
@@ -201,8 +214,8 @@
               スタートすることに……！
             </p>
             <div class="landing-cards">
-              <img class="float-in landing-card landing-card-a" src="./LP画像/card-1.png" alt="地底人たちの写真カード" />
-              <img class="float-in landing-card landing-card-b" src="./LP画像/card-2.png" alt="DEEPYの写真カード" />
+              <img class="float-in landing-card landing-card-a" data-src="./LP画像/card-1.png" alt="地底人たちの写真カード" data-defer="landing">
+              <img class="float-in landing-card landing-card-b" data-src="./LP画像/card-2.png" alt="DEEPYの写真カード" data-defer="landing">
             </div>
           </div>
 
@@ -212,14 +225,14 @@
               どんな仲間がいるのか地底を探索しに行こう！！
             </p>
             <button id="descend-login" class="landing-descend" type="button">
-              <img src="./LP画像/lp-button.png" alt="地底に降りる" />
+              <img data-src="./LP画像/lp-button.png" alt="地底に降りる" data-defer="landing">
             </button>
           </div>
         </div>
       </div>
       <div class="landing-rail">
         <button id="open-deepy-intro" class="landing-deepy" type="button" disabled>
-          <img src="./LP画像/deepy-lp.png" alt="DEEPYのあいさつを聞く" />
+          <img data-src="./LP画像/deepy-lp.png" alt="DEEPYのあいさつを聞く" data-defer="landing">
         </button>
       </div>
     </div>
@@ -228,7 +241,7 @@
   <div id="deepy-intro" class="deepy-intro" hidden>
     <button class="deepy-intro-backdrop" type="button" data-close-intro aria-label="とじる"></button>
     <div class="deepy-intro-dialog" role="dialog" aria-modal="true" aria-labelledby="deepy-intro-title" tabindex="-1">
-      <img src="./LP画像/hukidasi.png" alt="" />
+      <img data-src="./LP画像/hukidasi.png" alt="" data-defer="landing">
       <div class="deepy-intro-copy">
         <p id="deepy-intro-title">初めまして！わたしはDEEPY！</p>
         <p>今回は、地上人のみなさんを地底の交流プログラムへご案内します！</p>
@@ -249,9 +262,9 @@
   </div>
 
   <!-- ログイン・ゲスト参加 -->
-  <section id="login-screen" class="screen login-screen" hidden>
+  <section id="login-screen" class="screen login-screen" data-asset-group="login" hidden>
     <div class="login-stage">
-      <img class="login-art" src="./LP画像/login-bg.png" alt="" />
+      <img class="login-art" data-src="./LP画像/login-bg.png" alt="" data-defer="login">
       <div class="login-board">
         <div class="login-heading-wrap">
           <h2 id="login-heading" tabindex="-1">地底の世界へようこそ！</h2>
@@ -274,9 +287,9 @@
   </section>
 
   <!-- ④ ゲストのニックネーム入力画面 -->
-  <section id="guest-screen" class="screen guest-screen" hidden>
+  <section id="guest-screen" class="screen guest-screen" data-asset-group="login" hidden>
     <div class="login-stage">
-      <img class="login-art" src="./LP画像/login-bg.png" alt="" />
+      <img class="login-art" data-src="./LP画像/login-bg.png" alt="" data-defer="login">
       <div class="login-board">
         <div class="login-heading-wrap">
           <h2>あなたのお名前は？</h2>
@@ -291,12 +304,12 @@
   </section>
 
   <!-- ⑤ 地底ホーム画面 -->
-  <section id="home-screen" class="screen home-screen is-home" hidden>
+  <section id="home-screen" class="screen home-screen is-home" data-asset-group="home" hidden>
     <!-- 左側メニュー -->
     <aside class="home-sidebar responsive-menu">
       <div class="sidebar-logo">
-        <img loading="lazy" class="sidebar-logo-image responsive-menu-logo" src="./images/Deepy's-logo.png"
-          alt="DEEPY’s" />
+        <img class="sidebar-logo-image responsive-menu-logo" data-src="./images/Deepy's-logo.png"
+          alt="DEEPY’s" data-defer="home">
       </div>
       <button class="responsive-menu-toggle" type="button" aria-label="メニュー" aria-expanded="false"
         aria-controls="home-menu-panel">
@@ -368,7 +381,7 @@
           <p class="deepy-speech">
             ようこそ<br />ディーピーズの<br />世界へ！
           </p>
-          <img loading="lazy" class="deepy-menu" src="./images/deepy.png" alt="DEEPY" />
+          <img class="deepy-menu" data-src="./images/deepy.png" alt="DEEPY" data-defer="home">
         </div>
 
         <button id="delete-account" class="sidebar-account-action" type="button" hidden>
@@ -406,7 +419,7 @@
 
           <div class="friendship-pill">
             <span class="star-icon" aria-hidden="true">
-              <img src="./images/star-icon.png" alt="" width="22" height="22" />
+              <img data-src="./images/star-icon.png" alt="" width="22" height="22" data-defer="home">
             </span>
             <span>友情ポイント
               <strong><span id="friendship-value">0</span>%</strong></span>
@@ -416,7 +429,7 @@
       </header>
 
       <!-- ホーム画面コンテンツ -->
-      <div id="home-view-content">
+      <div id="home-view-content" data-asset-group="home">
         <!-- ホームの説明 -->
         <p class="home-intro">
           気になる地底人を一人選んで暮らしを見てみよう！<br />
@@ -435,7 +448,7 @@
             <div class="carousel-ring">
               <article class="character-card chippy">
                 <div class="character-portrait">
-                  <img loading="lazy" src="./images/chippy-home.png" alt="" />
+                  <img data-src="./images/chippy-home.png" alt="" data-defer="home">
                 </div>
                 <div class="character-info">
                   <p class="character-kana">チッピー</p>
@@ -455,7 +468,7 @@
 
               <article class="character-card simpy">
                 <div class="character-portrait">
-                  <img loading="lazy" src="./images/pink.png" alt="" />
+                  <img data-src="./images/pink.png" alt="" data-defer="home">
                 </div>
                 <div class="character-info">
                   <p class="character-kana">シンピー</p>
@@ -474,7 +487,7 @@
 
               <article class="character-card nasupy">
                 <div class="character-portrait">
-                  <img loading="lazy" src="./images/nasupy-home.png" alt="" />
+                  <img data-src="./images/nasupy-home.png" alt="" data-defer="home">
                 </div>
                 <div class="character-info">
                   <p class="character-kana">ナスピー</p>
@@ -495,7 +508,7 @@
 
               <article class="character-card hitopy">
                 <div class="character-portrait">
-                  <img loading="lazy" src="./images/white.png" alt="" />
+                  <img data-src="./images/white.png" alt="" data-defer="home">
                 </div>
                 <div class="character-info">
                   <p class="character-kana">ヒトピー</p>
@@ -524,20 +537,20 @@
         <p class="home-message">まずは気になる子を選んでみてね！</p>
       </div>
 
-      <div id="zukan-view-content" class="zukan-view" hidden>
+      <div id="zukan-view-content" class="zukan-view" data-asset-group="zukan" hidden>
         <div class="field-note" id="zukan-note"></div>
       </div>
 
-      <div id="diagnosis-view-content" class="diagnosis-view" hidden>
+      <div id="diagnosis-view-content" class="diagnosis-view" data-asset-group="diagnosis" hidden>
         <div class="diagnosis-main">
           <section id="diagnosis-start" class="diagnosis-screen diagnosis-top">
-            <img class="diagnosis-top-zarpy" src="./地底人診断素材/sindan-zarpy.png" alt="" />
+            <img class="diagnosis-top-zarpy" data-src="./地底人診断素材/sindan-zarpy.png" alt="" data-defer="diagnosis">
             <div class="diagnosis-top-center">
               <h1 class="diagnosis-top-title" tabindex="-1" data-focus>
-                <img src="./地底人診断素材/sindan-title.svg" alt="Hello Deepy's 地底人診断" />
+                <img data-src="./地底人診断素材/sindan-title.svg" alt="Hello Deepy's 地底人診断" data-defer="diagnosis">
               </h1>
               <button id="diagnosis-start-button" class="diagnosis-top-button" type="button">
-                <img src="./地底人診断素材/sindan-button.svg" alt="診断する" />
+                <img data-src="./地底人診断素材/sindan-button.svg" alt="診断する" data-defer="diagnosis">
               </button>
             </div>
             <p class="diagnosis-top-catch">
@@ -562,11 +575,11 @@
         </div>
       </div>
 
-      <div id="story-view-content" class="chippy-story" hidden>
+      <div id="story-view-content" class="chippy-story" data-asset-group="chippy" hidden>
         <button id="chippy-story-back" class="chippy-story-back" type="button" aria-label="ホームに戻る">
-          <img src="./images/homeback.svg" alt="" />
+          <img data-src="./images/homeback.svg" alt="" data-defer="chippy">
         </button>
-        <img loading="lazy" class="chippy-story-character" src="./images/green.png" alt="CHIPPY" />
+        <img class="chippy-story-character" data-src="./images/green.png" alt="CHIPPY" data-defer="chippy">
         <div id="chippy-game" class="chippy-game" hidden></div>
         <div class="chippy-dialogue" id="chippy-dialogue">
           <p class="chippy-dialogue-name">CHIPPY</p>
@@ -597,11 +610,11 @@
         </section>
       </div>
 
-      <div id="simpy-story-view" class="chippy-story simpy-story" hidden>
+      <div id="simpy-story-view" class="chippy-story simpy-story" data-asset-group="simpy" hidden>
         <button id="simpy-story-back" class="chippy-story-back" type="button" aria-label="ホームに戻る">
-          <img src="./images/homeback.svg" alt="" />
+          <img data-src="./images/homeback.svg" alt="" data-defer="simpy">
         </button>
-        <img loading="lazy" class="chippy-story-character simpy-story-character" src="./images/pink.png" alt="SIMPY" />
+        <img class="chippy-story-character simpy-story-character" data-src="./images/pink.png" alt="SIMPY" data-defer="simpy">
         <div class="chippy-dialogue" id="simpy-dialogue">
           <p class="chippy-dialogue-name simpy-dialogue-name">SIMPY</p>
           <p class="chippy-dialogue-text" id="simpy-dialogue-text" aria-live="polite"></p>
@@ -645,22 +658,22 @@
         </section>
       </div>
 
-      <div id="nasupy-story-view" class="chippy-story nasupy-story" hidden>
+      <div id="nasupy-story-view" class="chippy-story nasupy-story" data-asset-group="nasupy" hidden>
         <button id="nasupy-story-back" class="chippy-story-back" type="button" aria-label="ホームに戻る">
-          <img src="./images/homeback.svg" alt="" />
+          <img data-src="./images/homeback.svg" alt="" data-defer="nasupy">
         </button>
-        <img loading="lazy" class="chippy-story-character nasupy-story-character" src="./images/purple.png"
-          alt="NASUPY" />
+        <img class="chippy-story-character nasupy-story-character" data-src="./images/purple.png"
+          alt="NASUPY" data-defer="nasupy">
         <div id="nasupy-game" class="nasupy-game" hidden>
           <button id="nasupy-hint-open" class="nasupy-hint" type="button" aria-haspopup="dialog"
             aria-controls="nasupy-hint-dialog" aria-label="ヒントを見る">
-            <img src="./調合ゲーム素材/hinto.svg" alt="" draggable="false" />
+            <img data-src="./調合ゲーム素材/hinto.svg" alt="" draggable="false" data-defer="nasupy">
           </button>
           <div class="nasupy-stage">
             <div class="nasupy-items" id="nasupy-items"></div>
             <div class="nasupy-bowl-slot" id="nasupy-bowl-slot">
-              <img id="nasupy-bowl-image" class="nasupy-bowl-image" src="./調合ゲーム素材/nasupy-bowl.png" alt="調合のボウル"
-                draggable="false" />
+              <img id="nasupy-bowl-image" class="nasupy-bowl-image" data-src="./調合ゲーム素材/nasupy-bowl.png" alt="調合のボウル"
+                draggable="false" data-defer="nasupy">
             </div>
           </div>
         </div>
@@ -668,12 +681,12 @@
           <div class="nasupy-hint-card">
             <h2 id="nasupy-hint-title">正解の組み合わせ</h2>
             <div class="nasupy-hint-items">
-              <img src="./調合ゲーム素材/nasupy-item02.png" alt="くすりのバケツ" />
-              <img src="./調合ゲーム素材/nasupy-item03.png" alt="まきひげの葉" />
-              <img src="./調合ゲーム素材/nasupy-item05.png" alt="とろけるビン" />
+              <img data-src="./調合ゲーム素材/nasupy-item02.png" alt="くすりのバケツ" data-defer="nasupy">
+              <img data-src="./調合ゲーム素材/nasupy-item03.png" alt="まきひげの葉" data-defer="nasupy">
+              <img data-src="./調合ゲーム素材/nasupy-item05.png" alt="とろけるビン" data-defer="nasupy">
             </div>
             <button id="nasupy-hint-close" class="nasupy-hint-close" type="button" aria-label="閉じる">
-              <img src="./images/close.svg" alt="" />
+              <img data-src="./images/close.svg" alt="" data-defer="nasupy">
             </button>
           </div>
         </dialog>
@@ -706,12 +719,12 @@
         </section>
       </div>
 
-      <div id="hitopy-story-view" class="chippy-story hitopy-story" hidden>
+      <div id="hitopy-story-view" class="chippy-story hitopy-story" data-asset-group="hitopy" hidden>
         <button id="hitopy-story-back" class="chippy-story-back" type="button" aria-label="ホームに戻る">
-          <img src="./images/homeback.svg" alt="" />
+          <img data-src="./images/homeback.svg" alt="" data-defer="hitopy">
         </button>
-        <img loading="lazy" class="chippy-story-character hitopy-story-character" src="./images/white.png"
-          alt="HITOPY" />
+        <img class="chippy-story-character hitopy-story-character" data-src="./images/white.png"
+          alt="HITOPY" data-defer="hitopy">
         <div id="hitopy-game" class="hitopy-game" hidden>
           <div id="hitopy-rhythm-play" class="rhythm-play" hidden>
             <div class="rhythm-hud">
@@ -760,7 +773,7 @@
         </section>
       </div>
 
-      <div id="story-item-reward" class="story-item-reward" hidden role="dialog" aria-modal="true"
+      <div id="story-item-reward" class="story-item-reward" data-asset-group="reward" hidden role="dialog" aria-modal="true"
         aria-labelledby="story-item-reward-name">
         <div class="story-item-reward-stage">
           <div class="story-item-reward-figure">
@@ -768,12 +781,12 @@
             <img id="story-item-reward-character" class="story-item-reward-character" alt="" />
           </div>
           <div class="story-item-reward-card">
-            <img class="story-item-reward-bg" src="./images/itemget-bg.png" alt="" />
+            <img class="story-item-reward-bg" data-src="./images/itemget-bg.png" alt="" data-defer="reward">
             <img id="story-item-reward-item" class="story-item-reward-item" alt="" />
             <div class="story-item-reward-copy">
               <p id="story-item-reward-name"></p>
               <p class="story-item-reward-points">
-                <span class="story-item-reward-points-label">友情ポイント<img src="./images/star-icon.png" alt="" /></span>
+                <span class="story-item-reward-points-label">友情ポイント<img data-src="./images/star-icon.png" alt="" data-defer="reward"></span>
                 <span class="story-item-reward-points-value"><strong
                     id="story-item-reward-percent">20%</strong>プレゼント</span>
               </p>
@@ -781,14 +794,14 @@
             </div>
             <button id="story-item-reward-close" class="story-item-reward-close" type="button"
               aria-label="閉じてストーリーを終える">
-              <img src="./images/close.svg" alt="" />
+              <img data-src="./images/close.svg" alt="" data-defer="reward">
             </button>
           </div>
         </div>
       </div>
 
       <!-- 交流スペース画面コンテンツ -->
-      <div id="space-view-content" class="space-view" hidden>
+      <div id="space-view-content" class="space-view" data-asset-group="space" hidden>
         <button id="toggle-space-panel" class="space-panel-toggle" type="button" aria-controls="space-right-panel"
           aria-expanded="true" aria-label="右パネルを閉じる" title="右パネルを閉じる">
           <svg class="space-panel-toggle-icon" aria-hidden="true" width="36" height="36" viewBox="0 0 24 24" fill="none"
@@ -799,16 +812,16 @@
         <div class="space-item-tools">
           <button id="space-phrasebook-open" class="space-item-box-toggle" type="button" aria-haspopup="dialog"
             aria-controls="space-phrasebook" aria-label="翻訳書">
-            <img src="images/translated-book-icon.svg" alt="" width="52" height="52" />
+            <img data-src="images/translated-book-icon.svg" alt="" width="52" height="52" data-defer="space">
           </button>
           <button id="space-mailbox-open" class="space-item-box-toggle space-mailbox-toggle" type="button"
             aria-haspopup="dialog" aria-controls="space-mailbox" aria-label="メールボックス">
-            <img src="images/mail-box-icon.svg" alt="" width="52" height="52" />
+            <img data-src="images/mail-box-icon.svg" alt="" width="52" height="52" data-defer="space">
             <span id="space-mail-unread" class="space-mail-unread" aria-hidden="true" hidden></span>
           </button>
           <button id="space-item-box-open" class="space-item-box-toggle" type="button" aria-haspopup="dialog"
             aria-controls="space-item-box" aria-label="アイテムボックス">
-            <img src="images/treasure-box-icon.svg" alt="" width="66" height="52" />
+            <img data-src="images/treasure-box-icon.svg" alt="" width="66" height="52" data-defer="space">
           </button>
           <p id="space-item-status" class="space-item-status" role="status"></p>
         </div>
@@ -843,15 +856,15 @@
           <div class="house-map-controls">
             <div class="house-toolbar" role="group" aria-label="家の操作">
               <button id="house-add" class="house-tool" type="button">
-                <img src="./images/house-tool-choose.png" alt="" draggable="false" />
+                <img data-src="./images/house-tool-choose.png" alt="" draggable="false" data-defer="space">
                 <span id="house-add-label" class="house-tool-label">家を作る</span>
               </button>
               <button id="house-move" class="house-tool" type="button" disabled>
-                <img src="./images/house-tool-move.png" alt="" draggable="false" />
+                <img data-src="./images/house-tool-move.png" alt="" draggable="false" data-defer="space">
                 <span class="house-tool-label">移動</span>
               </button>
               <button id="house-remove" class="house-tool" type="button" disabled>
-                <img src="./images/house-tool-store.png" alt="" draggable="false" />
+                <img data-src="./images/house-tool-store.png" alt="" draggable="false" data-defer="space">
                 <span class="house-tool-label">家をしまう</span>
               </button>
               <div class="house-toolbar-extra">
@@ -904,7 +917,7 @@
 
         <dialog id="space-item-box" class="house-picker space-chest" aria-labelledby="space-item-box-title">
           <div class="space-chest-lid">
-            <img class="space-post-art" src="images/treasure-box-icon.svg" alt="" />
+            <img class="space-post-art" data-src="images/treasure-box-icon.svg" alt="" data-defer="space">
             <h2 id="space-item-box-title">アイテムボックス</h2>
             <form method="dialog">
               <button class="space-close-icon" type="submit" aria-label="閉じる" autofocus></button>
@@ -920,7 +933,7 @@
 
         <dialog id="space-mailbox" class="house-picker space-item-box" aria-labelledby="space-mailbox-title">
           <div class="house-picker-heading space-post-heading">
-            <img class="space-post-art" src="images/space-postbox.webp" alt="" />
+            <img class="space-post-art" data-src="images/space-postbox.webp" alt="" data-defer="space">
             <h2 id="space-mailbox-title">メールボックス</h2>
             <form method="dialog">
               <button class="space-close-icon" type="submit" aria-label="閉じる" autofocus></button>
@@ -936,7 +949,7 @@
           <div class="house-picker-heading">
             <h2 id="house-picker-title">どの家にしよう？</h2>
             <button id="house-picker-close" class="space-dialog-close" type="button" aria-label="家の選択を閉じる">
-              <img class="space-dialog-close-art" src="images/messagewindow-close.svg" alt="" width="27" height="26" />
+              <img class="space-dialog-close-art" data-src="images/messagewindow-close.svg" alt="" width="27" height="26" data-defer="space">
             </button>
           </div>
           <p id="house-picker-description">
@@ -958,17 +971,17 @@
             </h2>
             <button id="space-npc-gift" class="space-npc-gift" type="button" aria-haspopup="dialog"
               aria-controls="space-item-box">
-              <img src="images/give-gift-icon.svg" alt="" width="147" height="144" />
+              <img data-src="images/give-gift-icon.svg" alt="" width="147" height="144" data-defer="space">
               <span>プレゼントを贈る</span>
             </button>
             <div class="space-npc-controls">
               <button id="space-npc-translate" class="space-npc-translate" type="button" aria-controls="space-npc-line"
                 aria-label="翻訳" hidden>
-                <img src="images/translate-icon.svg" alt="" width="500" height="500" />
+                <img data-src="images/translate-icon.svg" alt="" width="500" height="500" data-defer="space">
               </button>
               <form method="dialog">
                 <button class="space-npc-close space-dialog-close" type="submit" aria-label="閉じる" title="閉じる" autofocus>
-                  <img class="space-dialog-close-art" src="images/messagewindow-close.svg" alt="" width="27" height="26" />
+                  <img class="space-dialog-close-art" data-src="images/messagewindow-close.svg" alt="" width="27" height="26" data-defer="space">
                 </button>
               </form>
             </div>
@@ -979,7 +992,7 @@
                 <div class="space-npc-result" role="status" aria-atomic="true">
                   <strong id="space-npc-result-title" class="space-npc-result-title"></strong>
                   <p class="space-npc-result-points">
-                    <span>友情ポイント<img src="./images/star-icon.png" alt="" /></span>
+                    <span>友情ポイント<img data-src="./images/star-icon.png" alt="" data-defer="space"></span>
                     <strong id="space-npc-friendship-status"></strong>
                   </p>
                 </div>
@@ -1015,11 +1028,11 @@
           <footer class="resident-profile-links">
             <button id="resident-profile-visit" type="button" aria-haspopup="dialog" aria-controls="house-interior"
               hidden>
-              <img src="images/visit-house-icon.svg" alt="" width="54" height="54" />
+              <img data-src="images/visit-house-icon.svg" alt="" width="54" height="54" data-defer="space">
               おうちを見に行く
             </button>
             <button id="resident-profile-gift" type="button" aria-haspopup="dialog" aria-controls="space-item-box">
-              <img src="images/present-icon.svg" alt="" width="54" height="54" />
+              <img data-src="images/present-icon.svg" alt="" width="54" height="54" data-defer="space">
               プレゼントを贈る
             </button>
           </footer>
@@ -1053,7 +1066,7 @@
           <section class="panel-card my-house-card">
             <div class="card-header">
               <h3 class="card-title">
-                <img src="./images/house-title.svg" alt="私の家" width="261" height="114" />
+                <img data-src="./images/house-title.svg" alt="私の家" width="261" height="114" data-defer="space">
               </h3>
             </div>
 
@@ -1082,7 +1095,7 @@
           <section class="panel-card profile-card">
             <div class="card-header">
               <h3 class="card-title">
-                <img src="./images/profile-title.svg" alt="プロフィール" width="330" height="115" />
+                <img data-src="./images/profile-title.svg" alt="プロフィール" width="330" height="115" data-defer="space">
               </h3>
               <button id="toggle-profile-edit" class="icon-btn" type="button" title="プロフィールを編集" aria-label="プロフィールを編集"
                 aria-controls="profile-edit-form" aria-expanded="false">
@@ -1164,7 +1177,7 @@
           <section class="panel-card board-card">
             <div class="card-header">
               <h3 class="card-title">
-                <img src="./images/board-title.svg" alt="掲示板" width="294" height="124" />
+                <img data-src="./images/board-title.svg" alt="掲示板" width="294" height="124" data-defer="space">
               </h3>
               <button id="toggle-board-more" class="text-link-btn" type="button" aria-controls="board-list"
                 aria-expanded="false">
@@ -1212,7 +1225,7 @@
       </div>
 
       <!-- カメラ画面 -->
-      <section id="camera-view-content" class="camera-view" hidden>
+      <section id="camera-view-content" class="camera-view" data-asset-group="camera" hidden>
         <div class="camera-stage-wrap">
           <div id="camera-countdown" class="camera-countdown is-three" role="timer" aria-label="撮影タイマー"
             aria-live="polite" aria-atomic="true">
@@ -1220,33 +1233,33 @@
           </div>
           <div class="camera-stage" id="camera-stage">
             <video id="camera-video" autoplay muted playsinline aria-label="カメラのプレビュー" hidden></video>
-            <img loading="lazy" class="camera-overlay camera-frame" data-frame-image="frame-1"
-              src="./images/frame-1.PNG" alt="" />
-            <img loading="lazy" class="camera-overlay camera-frame" data-frame-image="frame-2"
-              src="./images/frame-2.PNG" alt="" hidden />
-            <img loading="lazy" class="camera-overlay camera-frame" data-frame-image="frame-3"
-              src="./images/frame-3.PNG" alt="" hidden />
-            <img loading="lazy" class="camera-overlay camera-frame" data-frame-image="frame-4"
-              src="./images/frame-4.PNG" alt="" hidden />
+            <img class="camera-overlay camera-frame" data-frame-image="frame-1"
+              data-src="./images/frame-1.PNG" alt="" data-defer="camera">
+            <img class="camera-overlay camera-frame" data-frame-image="frame-2"
+              data-src="./images/frame-2.PNG" alt="" hidden data-defer="camera">
+            <img class="camera-overlay camera-frame" data-frame-image="frame-3"
+              data-src="./images/frame-3.PNG" alt="" hidden data-defer="camera">
+            <img class="camera-overlay camera-frame" data-frame-image="frame-4"
+              data-src="./images/frame-4.PNG" alt="" hidden data-defer="camera">
             <img id="camera-result" class="camera-result" alt="撮影した写真" hidden />
           </div>
           <div class="camera-options">
             <div class="camera-frame-picker" role="group" aria-label="フレームを選択">
               <button class="frame-choice active" type="button" data-frame="frame-1" aria-label="フレーム1を選択"
                 aria-pressed="true">
-                <img loading="lazy" src="./images/frame-1.PNG" alt="" />
+                <img data-src="./images/frame-1.PNG" alt="" data-defer="camera">
               </button>
               <button class="frame-choice" type="button" data-frame="frame-2" aria-label="フレーム2を選択"
                 aria-pressed="false">
-                <img loading="lazy" src="./images/frame-2.PNG" alt="" />
+                <img data-src="./images/frame-2.PNG" alt="" data-defer="camera">
               </button>
               <button class="frame-choice" type="button" data-frame="frame-3" aria-label="フレーム3を選択"
                 aria-pressed="false">
-                <img loading="lazy" src="./images/frame-3.PNG" alt="" />
+                <img data-src="./images/frame-3.PNG" alt="" data-defer="camera">
               </button>
               <button class="frame-choice" type="button" data-frame="frame-4" aria-label="フレーム4を選択"
                 aria-pressed="false">
-                <img loading="lazy" src="./images/frame-4.PNG" alt="" />
+                <img data-src="./images/frame-4.PNG" alt="" data-defer="camera">
               </button>
             </div>
             <div class="camera-corner-control">
@@ -1262,7 +1275,7 @@
               STOP
             </button>
             <button id="take-photo" class="camera-button camera-shutter" type="button" aria-label="START 撮影タイマーを開始・再開">
-              <img src="./images/camera.svg" width="68" height="56" alt="" />
+              <img data-src="./images/camera.svg" width="68" height="56" alt="" data-defer="camera">
               START
             </button>
             <button id="reset-photo" class="camera-button" type="button" aria-label="RESET 撮影をリセット">
@@ -1278,7 +1291,7 @@
           <p class="camera-guide-speech">
             <span>３秒後に撮影スタート！<br />イイ顔しちゃって☆</span>
           </p>
-          <img class="camera-guide-character" src="./images/stappy-camera.png" width="316" height="306" alt="" />
+          <img class="camera-guide-character" data-src="./images/stappy-camera.png" width="316" height="306" alt="" data-defer="camera">
         </div>
       </section>
     </main>
@@ -1296,7 +1309,7 @@
     </div>
 
     <button id="activity-claim" class="activity-claim" type="button" hidden>
-      <img src="./images/treasure-box-icon.svg" alt="" />
+      <img data-src="./images/treasure-box-icon.svg" alt="" data-defer="camera">
       <span id="activity-claim-count" class="activity-claim-count" hidden></span>
     </button>
     <p id="activity-claim-note" class="activity-claim-note" hidden></p>
@@ -1312,9 +1325,9 @@
   </section>
 
   <!-- アカウント登録ポップアップ -->
-  <div id="register-modal" class="modal" hidden>
+  <div id="register-modal" class="modal" data-asset-group="login" hidden>
     <div class="login-stage">
-      <img class="login-art" src="./LP画像/login-bg.png" alt="" />
+      <img class="login-art" data-src="./LP画像/login-bg.png" alt="" data-defer="login">
       <div class="modal-content login-board" role="dialog" aria-modal="true" aria-labelledby="register-title">
         <button id="close-register" class="modal-close" type="button" aria-label="閉じる">
           ×
@@ -1361,9 +1374,9 @@
   </div>
 
   <!-- ログイン画面 -->
-  <section id="signin-screen" class="screen signin-screen" hidden>
+  <section id="signin-screen" class="screen signin-screen" data-asset-group="login" hidden>
     <div class="login-stage">
-      <img class="login-art" src="./LP画像/login-bg.png" alt="" />
+      <img class="login-art" data-src="./LP画像/login-bg.png" alt="" data-defer="login">
       <div class="login-board">
         <div class="login-heading-wrap">
           <h2>おかえりなさい！</h2>

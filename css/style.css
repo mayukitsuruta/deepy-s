@@ -9449,3 +9449,108 @@ html.is-phone-portrait body {
 html.is-phone-landscape :is(input, textarea, select) {
   font-size: 16px !important;
 }
+
+/* ホームは1画面に収める。固定背景はスマホで左上だけ見える原因になる */
+html.is-phone-landscape body:has(#home-screen:not([hidden])) {
+  height: 100%;
+  overflow: hidden;
+}
+
+html.is-phone-landscape #home-screen:not([hidden]) {
+  width: 100%;
+  max-width: 100%;
+  height: 100dvh;
+  min-height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
+html.is-phone-landscape .home-screen.is-home {
+  background-attachment: scroll;
+}
+
+html.is-phone-landscape .character-carousel {
+  touch-action: manipulation;
+}
+
+/* まだ開いていない画面の背景画像は、その画面を出すまで読み込まない */
+:is(
+  #landing-screen,
+  #login-screen,
+  #guest-screen,
+  #signin-screen,
+  #register-modal
+):not(.assets-ready),
+:is(
+  #landing-screen,
+  #login-screen,
+  #guest-screen,
+  #signin-screen,
+  #register-modal
+):not(.assets-ready) *,
+:is(
+  #landing-screen,
+  #login-screen,
+  #guest-screen,
+  #signin-screen,
+  #register-modal
+):not(.assets-ready) *::before,
+:is(
+  #landing-screen,
+  #login-screen,
+  #guest-screen,
+  #signin-screen,
+  #register-modal
+):not(.assets-ready) *::after,
+#home-screen:not(.assets-ready),
+:is(
+  #home-view-content,
+  #zukan-view-content,
+  #diagnosis-view-content,
+  #story-view-content,
+  #simpy-story-view,
+  #nasupy-story-view,
+  #hitopy-story-view,
+  #space-view-content,
+  #camera-view-content,
+  #story-item-reward
+):not(.assets-ready),
+:is(
+  #home-view-content,
+  #zukan-view-content,
+  #diagnosis-view-content,
+  #story-view-content,
+  #simpy-story-view,
+  #nasupy-story-view,
+  #hitopy-story-view,
+  #space-view-content,
+  #camera-view-content,
+  #story-item-reward
+):not(.assets-ready) *,
+:is(
+  #home-view-content,
+  #zukan-view-content,
+  #diagnosis-view-content,
+  #story-view-content,
+  #simpy-story-view,
+  #nasupy-story-view,
+  #hitopy-story-view,
+  #space-view-content,
+  #camera-view-content,
+  #story-item-reward
+):not(.assets-ready) *::before,
+:is(
+  #home-view-content,
+  #zukan-view-content,
+  #diagnosis-view-content,
+  #story-view-content,
+  #simpy-story-view,
+  #nasupy-story-view,
+  #hitopy-story-view,
+  #space-view-content,
+  #camera-view-content,
+  #story-item-reward
+):not(.assets-ready) *::after {
+  background-image: none !important;
+  border-image-source: none !important;
+}

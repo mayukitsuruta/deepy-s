@@ -268,6 +268,7 @@ function finishDescent() {
       descentScreen.setAttribute("aria-busy", "false");
       descentActive = false;
       descentStartedAt = 0;
+      if (!homeScreen.hidden) settlePhoneViewport();
       resolve();
     }, descentTimings().leave);
   });
@@ -322,7 +323,34 @@ const registerNicknameArea = document.getElementById("register-nickname-area");
 const registerNickname = document.getElementById("register-nickname");
 
 // 画面の切り替え
+const loadedAssetGroups = new Set();
+
+// 開いた画面の画像だけ読む。ストーリーや図鑑は、その画面に入るまで読み込まない。
+function loadAssetGroup(group) {
+  if (!group || loadedAssetGroups.has(group)) return;
+  loadedAssetGroups.add(group);
+  document.querySelectorAll(`[data-asset-group="${group}"]`).forEach((element) => {
+    element.classList.add("assets-ready");
+  });
+  document.querySelectorAll(`img[data-defer="${group}"]`).forEach((img) => {
+    if (img.getAttribute("src") || !img.dataset.src) return;
+    img.src = img.dataset.src;
+  });
+}
+
+function settlePhoneViewport() {
+  if (!document.documentElement.classList.contains("is-phone-landscape")) return;
+  window.scrollTo(0, 0);
+  window.syncPhoneFrame?.(true);
+  requestAnimationFrame(() => {
+    window.scrollTo(0, 0);
+    window.syncPhoneFrame?.(true);
+  });
+}
+
 function showScreen(screen) {
+  const group = screen?.dataset.assetGroup;
+  if (group) loadAssetGroup(group);
   firstView.hidden = true;
   landingScreen.hidden = true;
   loginScreen.hidden = true;
@@ -332,6 +360,7 @@ function showScreen(screen) {
 
   screen.hidden = false;
   window.scrollTo(0, 0);
+  if (screen === homeScreen) settlePhoneViewport();
   if (typeof updateDeepyOnScroll === "function") updateDeepyOnScroll();
 }
 
@@ -916,6 +945,7 @@ openRegister.addEventListener("click", () => {
   registerNickname.required = false;
 
   registerMessage.textContent = "";
+  loadAssetGroup("login");
   registerModal.hidden = false;
 
   document.getElementById("register-email").focus();
@@ -930,6 +960,7 @@ newRegisterButton.addEventListener("click", () => {
   registerNickname.required = true;
 
   registerMessage.textContent = "";
+  loadAssetGroup("login");
   registerModal.hidden = false;
 
   registerNickname.focus();
@@ -1201,6 +1232,9 @@ function renderActivityClaim() {
 
 // ホーム画面内のサブビュー切り替え（ホーム / 交流スペース）
 function switchUndergroundView(viewName, { visitCharacterId } = {}) {
+  if (viewName === "home" || viewName === "diagnosis") loadAssetGroup("home");
+  if (viewName === "story") loadAssetGroup(activeStoryId);
+  else if (viewName !== "home") loadAssetGroup(viewName);
   undergroundView = viewName;
   if (viewName !== "story" || activeStoryId !== "chippy") cancelChippyReveal();
   if (viewName !== "story") {
@@ -4914,6 +4948,7 @@ function showItemReward({
   source,
 }) {
   if (!storyItemReward) return false;
+  loadAssetGroup("reward");
   if (storyItemRewardBubble) {
     storyItemRewardBubble.src = bubbleImage;
     storyItemRewardBubble.alt = bubbleAlt || "";

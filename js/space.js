@@ -1028,14 +1028,24 @@ export function createSpaceHousing({ onChange, canSave, ownerName = () => "私",
     return element;
   }
 
+  function mountSpaceImage(image, src) {
+    const space = document.getElementById("space-view-content");
+    if (space?.classList.contains("assets-ready")) {
+      image.src = src;
+      return;
+    }
+    image.dataset.src = src;
+    image.dataset.defer = "space";
+  }
+
   function appendHouseArt(container, house, name) {
     const label = document.createElement("span");
     label.className = "house-nameplate";
     label.textContent = `${name}の家`;
     const image = document.createElement("img");
-    image.src = `./images/${house.type}.png`;
     image.alt = "";
     image.draggable = false;
+    mountSpaceImage(image, `./images/${house.type}.png`);
     image.style.transform = house.flipped ? "scaleX(-1)" : "";
     container.append(label, image);
   }
@@ -1148,8 +1158,9 @@ export function createSpaceHousing({ onChange, canSave, ownerName = () => "私",
     option.className = "house-type-option";
     option.dataset.houseType = type.id;
     const image = document.createElement("img");
-    image.src = `./images/${type.id}.png`;
     image.alt = "";
+    image.draggable = false;
+    mountSpaceImage(image, `./images/${type.id}.png`);
     const name = document.createElement("strong");
     name.textContent = type.name;
     const description = document.createElement("span");
@@ -1470,11 +1481,16 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
     return job;
   }
 
-  function itemImage(item) {
+  function itemImage(item, defer = false) {
     const image = document.createElement("img");
-    image.src = item.image;
     image.alt = "";
     image.draggable = false;
+    if (defer) {
+      image.dataset.src = item.image;
+      image.dataset.defer = "space";
+    } else {
+      image.src = item.image;
+    }
     return image;
   }
 
@@ -1486,7 +1502,7 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
     button.hidden = true;
     button.setAttribute("aria-label", `${item.name}をひろう`);
     button.title = `${item.name}をひろう`;
-    button.append(itemImage(item));
+    button.append(itemImage(item, true));
     button.addEventListener("click", () => pickup(item, button));
     layers[item.layer - 1].append(button);
     const offset = index % 4;
