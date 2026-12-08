@@ -1,6 +1,6 @@
 const photoShares = "https://firestore.googleapis.com/v1/projects/deepy-s/databases/(default)/documents/photoShares";
 const photoId = /^[a-f0-9]{32}$/;
-const photoData = /^data:image\/(png|webp);base64,([A-Za-z0-9+/]+={0,2})$/;
+const photoData = /^data:image\/(png|webp|jpeg);base64,([A-Za-z0-9+/]+={0,2})$/;
 const headers = {
   "Cache-Control": "private, no-store",
   "Referrer-Policy": "no-referrer",

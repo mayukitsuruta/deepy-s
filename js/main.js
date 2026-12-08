@@ -4473,6 +4473,8 @@ let cameraRequest = null;
 let photoCountdownTimeout = null;
 let photoCountdownDeadline = 0;
 let photoCountdownRemaining = PHOTO_COUNTDOWN_MS;
+// スマホの共有メニュー（写真に保存）に渡す、撮影した写真のファイル
+let photoFile = null;
 let selectedFrame = "frame-1";
 let roundedPhotoCorners = false;
 const photoSharing = setupPhotoSharing();
@@ -4513,6 +4515,7 @@ togglePhotoCornersButton.addEventListener("click", () => {
 
 function resetPhotoResult() {
   photoSharing.reset();
+  photoFile = null;
   cameraResult.hidden = true;
   cameraResult.removeAttribute("src");
   downloadPhotoLink.hidden = true;
@@ -4520,6 +4523,28 @@ function resetPhotoResult() {
   if (itemRewardSource === "camera") hideStoryItemReward();
   setCameraMessage("", false);
 }
+
+// スマホ（タッチ操作の端末）では <a download> で保存できないことがある
+// （特にiPhoneのホーム画面に追加したアプリ）。共有メニューを開いて「画像を保存」できるようにする。
+// PCは今までどおり、リンクのダウンロードをそのまま使う。
+downloadPhotoLink.addEventListener("click", async (event) => {
+  if (!window.matchMedia("(pointer: coarse)").matches) return;
+  event.preventDefault();
+  if (photoFile && navigator.canShare?.({ files: [photoFile] })) {
+    try {
+      await navigator.share({ files: [photoFile] });
+    } catch (error) {
+      // 共有メニューを閉じただけ（AbortError）のときは何も出さない
+      if (error.name !== "AbortError") {
+        setCameraMessage("保存できませんでした。写真を長押しして保存してね。");
+      }
+    }
+    return;
+  }
+  setCameraMessage(
+    "お使いのスマホのバージョンでは保存ボタンが使えません。写真を長押しして保存してね。",
+  );
+});
 
 function releaseCameraStream() {
   cameraStream?.getTracks().forEach((track) => track.stop());
@@ -4773,6 +4798,11 @@ async function capturePhoto() {
   context.drawImage(selectedImage, 0, 0, canvas.width, canvas.height);
   cameraResult.src = canvas.toDataURL("image/png");
   downloadPhotoLink.href = cameraResult.src;
+  // 共有メニューはボタンを押した瞬間に開く必要があるので、ファイルは先に作っておく
+  photoFile = null;
+  canvas.toBlob((blob) => {
+    if (blob) photoFile = new File([blob], "deepys-photo.png", { type: "image/png" });
+  }, "image/png");
   cameraResult.hidden = false;
   downloadPhotoLink.hidden = false;
   recordZukanDiscovery("photoTaken");
@@ -5498,14 +5528,35 @@ const photoShareOptions = db.app.options;
 const photoShareEndpoint = `https://firestore.googleapis.com/v1/projects/${photoShareOptions.projectId}/databases/(default)/documents/photoShares`;
 const MAX_DATA_URL_LENGTH = 900000;
 const SHARE_LIFETIME_MS = 24 * 60 * 60 * 1000;
-const PHOTO_DATA = /^data:image\/(png|webp);base64,[A-Za-z0-9+/]+=*$/;
+const PHOTO_DATA = /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/]+=*$/;
+
+// 古いiPhoneには AbortSignal.any / AbortSignal.timeout がないので、同じ動きを自前で用意する
+function timeoutSignal(ms) {
+  if (AbortSignal.timeout) return AbortSignal.timeout(ms);
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(new DOMException("Timeout", "TimeoutError")), ms);
+  return controller.signal;
+}
+
+function anySignal(signals) {
+  if (AbortSignal.any) return AbortSignal.any(signals);
+  const controller = new AbortController();
+  for (const signal of signals) {
+    if (signal.aborted) {
+      controller.abort(signal.reason);
+      break;
+    }
+    signal.addEventListener("abort", () => controller.abort(signal.reason), { once: true });
+  }
+  return controller.signal;
+}
 
 async function requestSharedPhoto(url, init) {
   const response = await fetch(url, {
     ...init,
     cache: "no-store",
     referrerPolicy: "no-referrer",
-    signal: AbortSignal.any([init.signal, AbortSignal.timeout(20000)]),
+    signal: anySignal([init.signal, timeoutSignal(20000)]),
   });
   const body = await response.json();
   if (!response.ok) {
@@ -5529,14 +5580,27 @@ async function prepareSharedPhoto(source) {
   canvas.height = image.naturalHeight;
   const context = canvas.getContext("2d");
   // WebPは角丸写真の透明部分も保持する。元のPNGダウンロードは変更しない。
-  for (const scale of [1, 0.8, 0.6]) {
-    canvas.width = Math.round(image.naturalWidth * scale);
-    canvas.height = Math.round(image.naturalHeight * scale);
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    for (const quality of [0.94, 0.85, 0.75]) {
-      const data = canvas.toDataURL("image/webp", quality);
-      if (data.length <= MAX_DATA_URL_LENGTH && PHOTO_DATA.test(data))
-        return data;
+  // iPhone（Safari）はWebPを作れず黙ってPNGを返すので、そのときはJPEGで小さくする。
+  for (const type of ["image/webp", "image/jpeg"]) {
+    for (const scale of [1, 0.8, 0.6]) {
+      canvas.width = Math.round(image.naturalWidth * scale);
+      canvas.height = Math.round(image.naturalHeight * scale);
+      if (type === "image/jpeg") {
+        // JPEGは透明にできないので、角丸の外側は白で塗る
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+      }
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      for (const quality of [0.94, 0.85, 0.75]) {
+        const data = canvas.toDataURL(type, quality);
+        // 頼んだ形式で作れたかも確かめる（作れないとPNGが返ってくる）
+        if (
+          data.startsWith(`data:${type};`) &&
+          data.length <= MAX_DATA_URL_LENGTH &&
+          PHOTO_DATA.test(data)
+        )
+          return data;
+      }
     }
   }
   throw new Error(
