@@ -343,7 +343,7 @@ function openRequestedEntry() {
 
 function openLanding(fromHome) {
   returnHomeFromLanding = fromHome;
-  descendButton.textContent = fromHome ? "ホームに戻る" : descendLoginLabel;
+  setDescendButton(fromHome);
   showScreen(landingScreen);
 }
 
@@ -356,13 +356,20 @@ document.getElementById("back-to-landing").addEventListener("click", () => {
 });
 
 const descendButton = document.getElementById("descend-login");
-const descendLoginLabel = descendButton.textContent;
+const descendButtonImage = descendButton.querySelector("img");
+const descendLoginSrc = "./LP画像/lp-button.png";
+const descendHomeSrc = "./LP画像/homeback-button.png";
 let returnHomeFromLanding = false;
+
+function setDescendButton(fromHome) {
+  descendButtonImage.src = fromHome ? descendHomeSrc : descendLoginSrc;
+  descendButtonImage.alt = fromHome ? "ホームに戻る" : "地底に降りる";
+}
 
 descendButton.addEventListener("click", () => {
   if (returnHomeFromLanding) {
     returnHomeFromLanding = false;
-    descendButton.textContent = descendLoginLabel;
+    setDescendButton(false);
     showScreen(homeScreen);
     return;
   }

@@ -539,25 +539,29 @@ body:has(#landing-screen:not([hidden])) {
   left: 0;
   display: block;
   align-self: center;
+  width: min(86vw, 460px);
   margin: 0;
   border: 0;
-  border-radius: 999px;
-  padding: clamp(20px, 2.6vw, 32px) clamp(48px, 8vw, 96px);
-  background: #ff8a1e;
-  color: #fff;
-  font: inherit;
-  font-size: clamp(28px, 4.4vw, 52px);
+  padding: 0;
+  background: transparent;
+  line-height: 0;
   cursor: pointer;
-  box-shadow: 0 8px 0 #d86a0d;
+  transition: translate 0.18s ease;
+}
+
+.landing-descend img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .landing-descend:hover {
-  translate: 0 -2px;
+  translate: 0 -4px;
 }
 
 .landing-descend:focus-visible {
   outline: 3px solid #fff6ea;
-  outline-offset: 3px;
+  outline-offset: 4px;
 }
 
 /* 参加方法選択画面：壁の上に看板を重ねる */
@@ -9342,7 +9346,7 @@ html.is-descending .descent-screen {
   }
 
   .landing-descend:active {
-    translate: 0 -2px;
+    filter: brightness(1.08);
   }
 
   .login-board button:active {
