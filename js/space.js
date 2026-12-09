@@ -69,21 +69,78 @@ function withNpcAuthor({ characterId, ...post }) {
   return { ...post, nickname: character.name, image: character.image };
 }
 
-// 返信の抽選は投稿時に一度だけ行い、選んだ返信の ID を投稿と一緒に保存する。
-const NPC_BOARD_REPLY_CHANCE = 0.3;
+// 返信するかは投稿時に一度だけ抽選し、当たった場合は感情に対応する返信 ID を保存する。
+// 保存済みの投稿にも新しい文面を表示するため、既存の返信 ID は引き継ぐ。
+const NPC_BOARD_REPLY_CHANCE = 0.8;
 const NPC_BOARD_REPLIES = [
-  { id: "happy-deepy", emotion: "happy", characterId: "deepy", text: "いいことがあったんだね。こっちまでうれしくなったよ！" },
-  { id: "excited-simpy", emotion: "excited", characterId: "simpy", text: "その楽しさ、音にしたらどんな音かな？", reading: "そのたのしさ、おとにしたらどんなおとかな？" },
-  { id: "sad-deepy", emotion: "sad", characterId: "deepy", text: "ここで少し休んでいってね。話したくなったら聞くよ。" },
-  { id: "lonely-simpy", emotion: "lonely", characterId: "simpy", text: "よかったら、いっしょに音を探しに行こう。", reading: "よかったら、いっしょにおとをさがしにいこう。" },
-  { id: "troubled-hitopy", emotion: "troubled", characterId: "hitopy", text: "手が足りないなら、手伝うよ。", reading: "てがたりないなら、てつだうよ。" },
-  { id: "curious-deepy", emotion: "curious", characterId: "deepy", text: "おもしろそう。ぼくもいっしょに考えてみたいな。" },
+  {
+    id: "happy-deepy",
+    emotion: "happy",
+    characterId: "stappy",
+    text: "えー！なんかいいことあった感じ？めっちゃいいじゃん☆ うれしい日はキラキラ度も上がるから、今日のあなた、最高に輝いてるよ！",
+    reading: "えー！なんかいいことあったかんじ？めっちゃいいじゃん☆ うれしいひはきらきらどもあがるから、きょうのあなた、さいこうにかがやいてるよ！",
+  },
+  {
+    id: "excited-simpy",
+    emotion: "excited",
+    characterId: "zarpy",
+    text: "あはは！その笑い、ザーフィンの大波くらいデカいね！聞いてるだけでこっちまで楽しくなってきた！",
+    reading: "あはは！そのわらい、ざーふぃんのおおなみくらいでかいね！きいてるだけでこっちまでたのしくなってきた！",
+  },
+  {
+    id: "surprised-zarpy",
+    emotion: "surprised",
+    characterId: "zarpy",
+    text: "えっ、ほんとに!? 砂の波がいきなり来たときくらいびっくりした！それ、もっとくわしく聞かせて！",
+    reading: "えっ、ほんとに!? すなのなみがいきなりきたときくらいびっくりした！それ、もっとくわしくきかせて！",
+  },
+  {
+    id: "sad-deepy",
+    emotion: "sad",
+    characterId: "nasupy",
+    text: "そっか、つらかったね。植物にも、しおれてしまう日があるんだ。ゆっくりお水をあげるみたいに、今日は自分をいたわってあげてね。",
+    reading: "そっか、つらかったね。しょくぶつにも、しおれてしまうひがあるんだ。ゆっくりおみずをあげるみたいに、きょうはじぶんをいたわってあげてね。",
+  },
+  {
+    id: "troubled-hitopy",
+    emotion: "troubled",
+    characterId: "nasupy",
+    text: "がんばりすぎちゃったんだね。葉っぱも、休む時間がないと元気に育たないんだよ。今日はここまでにして、ゆっくり休もう。",
+    reading: "がんばりすぎちゃったんだね。はっぱも、やすむじかんがないとげんきにそだたないんだよ。きょうはここまでにして、ゆっくりやすもう。",
+  },
+  {
+    id: "lonely-simpy",
+    emotion: "lonely",
+    characterId: "deepy",
+    text: "さみしいときは、いつでも地底に遊びに来てね！わたしたちはずっとここにいるよ。またたくさんお話ししよう！",
+  },
+  {
+    id: "neutral-simpy",
+    emotion: "neutral",
+    characterId: "simpy",
+    text: "……なにもない日も、わるくないよね。静かにしてると、小さな音が聞こえてくるんだ。今日はどんな音がしてるかな。",
+    reading: "……なにもないひも、わるくないよね。しずかにしてると、ちいさなおとがきこえてくるんだ。きょうはどんなおとがしてるかな。",
+  },
+  {
+    id: "sleepy-chippy",
+    emotion: "sleepy",
+    characterId: "chippy",
+    text: "眠いときは、休むのも大事な仕事。今日の分はもう十分がんばったはず。しっかり寝て、また明日。",
+    reading: "ねむいときは、やすむのもだいじなしごと。きょうのぶんはもうじゅうぶんがんばったはず。しっかりねて、またあした。",
+  },
+  {
+    id: "curious-deepy",
+    emotion: "curious",
+    characterId: "hitopy",
+    text: "いい疑問だね。家を建てるときも、まず「どうしてだろう？」から考えるんだ。あせらず、ひとつずつ考えてみよう。",
+    reading: "いいぎもんだね。いえをたてるときも、まず「どうしてだろう？」からかんがえるんだ。あせらず、ひとつずつかんがえてみよう。",
+  },
 ].map(withNpcAuthor);
 
 function chooseNpcBoardReply(emotion) {
-  const replies = NPC_BOARD_REPLIES.filter((reply) => reply.emotion === emotion);
-  if (!replies.length || Math.random() >= NPC_BOARD_REPLY_CHANCE) return null;
-  return replies[Math.floor(Math.random() * replies.length)].id;
+  const reply = NPC_BOARD_REPLIES.find((reply) => reply.emotion === emotion);
+  if (!reply || Math.random() >= NPC_BOARD_REPLY_CHANCE) return null;
+  return reply.id;
 }
 
 // NPC の配置と会話データ
@@ -268,7 +325,7 @@ function composeUndergroundLine(reading) {
     .replace(/[ァ-ヶ]/g, (letter) => String.fromCharCode(letter.charCodeAt(0) - 0x60));
 
   for (const letter of kana) {
-    if (/^[、。！？!?\s]$/u.test(letter)) {
+    if (/^[、。！？!?.☆「」\s]$/u.test(letter)) {
       line.append(letter);
       continue;
     }
@@ -1021,10 +1078,16 @@ export function createSpaceHousing({ onChange, canSave, ownerName = () => "私",
     const horizontalGap = 8 * zoom;
     const verticalGap = 10 * zoom;
     grounds.forEach((ground) => {
-      const bubbles = Array.from(ground.querySelectorAll(".house-speech"));
-      bubbles.forEach((bubble) => bubble.style.setProperty("--speech-lift", "0px"));
+      const placements = Array.from(ground.querySelectorAll(".house-speech"), (bubble) => ({
+        bubble,
+        nameOffset: bubble.parentElement.querySelector(".house-nameplate").offsetWidth / 2,
+      }));
+      placements.forEach(({ bubble, nameOffset }) => {
+        bubble.style.setProperty("--speech-name-offset", `${nameOffset}px`);
+        bubble.style.setProperty("--speech-lift", "0px");
+      });
       const occupied = [];
-      bubbles.forEach((bubble) => {
+      placements.forEach(({ bubble }) => {
         const rect = bubble.getBoundingClientRect();
         if (!rect.width) return;
         let top = rect.top;
@@ -1047,6 +1110,7 @@ export function createSpaceHousing({ onChange, canSave, ownerName = () => "私",
   }
 
   new ResizeObserver(arrangeSpeechBubbles).observe(viewport);
+  document.fonts.ready.then(arrangeSpeechBubbles);
 
   // Background tabs can suspend timers; re-check the 24-hour cutoff when returning.
   document.addEventListener("visibilitychange", () => {
@@ -1502,7 +1566,7 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
   const mailOpen = document.getElementById("space-mailbox-open");
   const mailList = mailbox.querySelector("#space-mail-list");
   const mailStatus = mailbox.querySelector("#space-mail-status");
-  const unread = document.getElementById("space-mail-unread");
+  const mailCount = document.getElementById("space-mail-count");
   const layers = [...viewport.querySelectorAll(".stratum-layer")];
   const pending = new Map();
   let inventoryWrites = Promise.resolve();
@@ -1639,11 +1703,16 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
     if (dialog.open) renderBox();
   }
 
-  function showPickupStatus(message) {
+  function showPickupStatus(message, item) {
     if (view.hidden) return;
     const notice = document.createElement("span");
     notice.className = "space-item-notice";
-    notice.textContent = message;
+    if (item) {
+      const image = itemImage(item);
+      image.alt = item.name;
+      notice.append(image);
+    }
+    notice.append(message);
     notice.addEventListener("animationend", () => notice.remove(), { once: true });
     status.replaceChildren(notice);
   }
@@ -1665,10 +1734,10 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
           spaceInventory: [...spaceInventory(data), item.id],
         };
       });
-      if (result) {
-        showPickupStatus(result.spaceInventory
-          ? `${item.name}をひろいました！`
-          : "このアイテムはもうすぐまた見つかるよ。");
+      if (result?.spaceInventory) {
+        showPickupStatus("をひろいました！", item);
+      } else if (result) {
+        showPickupStatus("このアイテムはもうすぐまた見つかるよ。");
       }
     } catch (error) {
       console.error("アイテムの保存エラー:", error);
@@ -1735,9 +1804,10 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
   }
 
   function renderMail() {
-    const unclaimed = mail.some((letter) => !letter.claimedAt);
-    unread.hidden = !unclaimed;
-    mailOpen.setAttribute("aria-label", unclaimed ? "メールボックス（未受取あり）" : "メールボックス");
+    const unclaimedCount = mail.filter((letter) => !letter.claimedAt).length;
+    mailCount.hidden = unclaimedCount === 0;
+    mailCount.textContent = unclaimedCount ? String(unclaimedCount) : "";
+    mailOpen.setAttribute("aria-label", unclaimedCount ? `メールボックス（未受取${unclaimedCount}件）` : "メールボックス");
     if (!mailbox.open) return;
     mailStatus.textContent = mailMessage || (mail.length ? "" : "届いたプレゼントはまだありません。");
     mailList.hidden = mail.length === 0;
@@ -2547,7 +2617,11 @@ export function createSpaceView({
         ...(npcReplyId ? { npcReplyId } : {}),
         createdAt: serverTimestamp(),
       });
-      if (version === getSession().version) boardPostForm.reset();
+      if (version === getSession().version) {
+        boardPostForm.reset();
+        boardList.scrollTop = 0;
+        boardList.scrollIntoView({ block: "nearest" });
+      }
     } catch (error) {
       console.error("掲示板投稿エラー:", error);
       if (version === getSession().version) alert("投稿に失敗しました。もう一度試してね。");
