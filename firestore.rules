@@ -85,7 +85,7 @@ service cloud.firestore {
       function validItem(itemId) {
         return itemId in ["crystal", "soil", "leaf", "stump",
           "flower", "mushroom", "bucket", "bottle",
-          "fruit", "lamp", "amber-ore",
+          "fruit", "lamp",
           "water-melody", "plant-medicine"];
       }
 
@@ -93,7 +93,7 @@ service cloud.firestore {
         let path = /databases/$(database)/documents/users/$(request.auth.uid);
         let beforeProfile = get(path).data;
         let afterProfile = getAfter(path).data;
-        let before = inventory(beforeProfile);
+        let before = inventory(beforeProfile).removeAll(["star", "amber-ore"]);
         let after = inventory(afterProfile);
         return beforeProfile.get("spaceGiftOperation", "") != giftId
           && afterProfile.spaceGiftOperation == giftId
@@ -133,7 +133,7 @@ service cloud.firestore {
       allow read: if isRecipient();
       allow create: if registered() && (giftId.matches("npc:.*") ? validNpcGift() : validGift());
       allow update: if isRecipient() && resource.data.claimedAt == null
-        && resource.data.itemId != "star"
+        && validItem(resource.data.itemId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["claimedAt"])
         && request.resource.data.claimedAt == request.time
         && changedInventory(resource.data.itemId, 1);

@@ -50,6 +50,11 @@ export function renderSpaceEmotion(emotion) {
 }
 
 // 掲示板で表示する地底人の試作用の投稿。
+const BOARD_AVATAR_IMAGES = {
+  hitopy: "./images/hitopykentiku.webp",
+  stappy: "./images/stappy-icon.png",
+};
+
 const NPC_BOARD_POSTS = [
   {
     id: "deepy-clouds",
@@ -66,7 +71,7 @@ const NPC_BOARD_POSTS = [
 
 function withNpcAuthor({ characterId, ...post }) {
   const character = CHARACTERS.find(({ id }) => id === characterId);
-  return { ...post, nickname: character.name, image: character.image };
+  return { ...post, characterId, nickname: character.name, image: BOARD_AVATAR_IMAGES[characterId] ?? character.image };
 }
 
 // 返信するかは投稿時に一度だけ抽選し、当たった場合は感情に対応する返信 ID を保存する。
@@ -475,6 +480,8 @@ function createBoardItem(post, characterImage) {
   const avatar = document.createElement("div");
   avatar.className = "board-avatar";
   if (characterImage) {
+    avatar.classList.add("field-portrait");
+    item.dataset.character = post.characterId;
     const image = document.createElement("img");
     image.src = characterImage;
     image.alt = "";
@@ -1379,6 +1386,10 @@ const AVATAR_PRESETS = {
   chippy: { label: "CHIPPY", color: "#9ed18b", src: "./images/green.webp" },
   simpy: { label: "SIMPY", color: "#f2a6b8", src: "./images/pink.webp" },
   nasupy: { label: "NASUPY", color: "#b89fd9", src: "./images/purple.webp" },
+  hitopy: { label: "HITOPY", color: "#ecd9b5", src: "./images/white.webp" },
+  stappy: { label: "STAPPY", color: "#9ed8e5", src: "./images/stappy.webp" },
+  zarpy: { label: "ZARPY", color: "#f4d889", src: "./images/zarppy.webp" },
+  deepy: { label: "DEEPY", color: "#f4ad7b", src: "./images/deepy-2.webp" },
 };
 const AVATAR_FILE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_AVATAR_FILE_SIZE = 10 * 1024 * 1024;
@@ -1418,22 +1429,29 @@ export function renderAvatar(container, { avatar, avatarImage }, size) {
     return;
   }
 
-  if (container.firstElementChild?.getAttribute("src") === source) return;
+  if (container.querySelector("img")?.getAttribute("src") === source) return;
   const image = new Image(size, size);
-  image.className = "avatar-image";
-  if (!uploaded) image.classList.add("avatar-image-preset");
   image.alt = "";
   image.addEventListener(
     "error",
     () => {
-      if (container.firstElementChild === image) {
+      if (container.contains(image)) {
         container.innerHTML = getAvatarSvg(preset.color, size);
       }
     },
     { once: true },
   );
   image.src = source;
-  container.replaceChildren(image);
+  if (uploaded) {
+    image.className = "avatar-image";
+    container.replaceChildren(image);
+  } else {
+    const frame = document.createElement("span");
+    frame.className = "avatar-image-preset";
+    frame.dataset.character = avatar;
+    frame.append(image);
+    container.replaceChildren(frame);
+  }
 }
 
 // 日本時間の日付が変わると、次に交流スペースを訪れた際にもう一度抽選する。
@@ -1468,7 +1486,6 @@ const SPACE_COLLECTIBLES = [
   { id: "bottle", name: "とろけるビン", image: "./調合ゲーム素材/nasupy-item05.webp", layer: 2 },
   { id: "fruit", name: "地底の果実", image: "./images/chippy-fruit.webp", layer: 3 },
   { id: "lamp", name: "小さなランプ", image: "./調合ゲーム素材/nasupy-item06.webp", layer: 3 },
-  { id: "amber-ore", name: "琥珀色の鉱石", image: "./images/space-amber-ore.webp", layer: 3 },
 ];
 // ストーリークリアでもらうアイテム。地層には出さず、アイテムボックスにだけ入る。
 const STORY_REWARD_ITEMS = [
@@ -1477,7 +1494,7 @@ const STORY_REWARD_ITEMS = [
 ];
 const ACTIVITY_REWARD_IDS = new Map([
   ["camera", ["flower", "lamp", "fruit"]],
-  ["diagnosis", ["leaf", "mushroom", "amber-ore"]],
+  ["diagnosis", ["leaf", "mushroom"]],
 ]);
 const SPACE_ITEMS_BY_ID = new Map(
   [...SPACE_COLLECTIBLES, ...STORY_REWARD_ITEMS].map((item) => [item.id, item]),
@@ -1550,7 +1567,7 @@ function itemIds(value) {
 
 function spaceInventory(data) {
   const inventory = Array.isArray(data.spaceInventory) ? data.spaceInventory : data.spaceItems;
-  return itemIds(inventory).filter((id) => id !== "star");
+  return itemIds(inventory).filter((id) => id !== "star" && id !== "amber-ore");
 }
 
 function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceProgressChange) {
@@ -1981,7 +1998,7 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
     },
     rollRandomItem: rollActivityRewardItem,
     saveItems(items) {
-      const ids = items.map((item) => item.id).filter(Boolean);
+      const ids = items.map((item) => item.id).filter((id) => SPACE_ITEMS_BY_ID.has(id));
       if (!ids.length) return Promise.resolve(false);
       return changeInventory(getSession(), (data) => ({
         spaceInventory: [...spaceInventory(data), ...ids],
