@@ -5357,12 +5357,12 @@ let activityRewardToken = 0;
 const storyRewardPending = new Set();
 const ACTIVITY_ITEM_HOSTS = {
   camera: {
-    character: "./images/stappy.webp",
+    character: "./images/stappy-icon.png",
     bubbleImage: "./images/stappy-hukidasi.webp",
     bubbleAlt: "ガチオモイデ！",
   },
   diagnosis: {
-    character: "./images/zarppy.webp",
+    character: "./地底人診断素材/sindan-zarpy.webp",
     bubbleImage: "./images/zarpy-hukidasi.webp",
     bubbleAlt: "グットウェーブ！",
   },
@@ -5381,7 +5381,7 @@ function hideStoryItemReward() {
   itemRewardSource = null;
   homeScreen?.classList.remove("is-story-reward", "is-activity-reward");
   storyItemReward?.classList.remove("is-item-only");
-  storyItemRewardClose?.setAttribute("aria-label", "閉じてストーリーを終える");
+  storyItemRewardClose?.setAttribute("aria-label", "OK、閉じてストーリーを終える");
   if (storyItemReward) storyItemReward.hidden = true;
   document.getElementById("activity-claim-total")?.close();
 }
@@ -5425,7 +5425,7 @@ function showItemReward({
   storyItemReward.classList.toggle("is-item-only", !showFriendship);
   storyItemRewardClose?.setAttribute(
     "aria-label",
-    showFriendship ? "閉じてストーリーを終える" : "閉じる",
+    showFriendship ? "OK、閉じてストーリーを終える" : "OK、閉じる",
   );
   storyRewardCloseAction = onClose;
   itemRewardSource = source;
@@ -5531,7 +5531,7 @@ function claimActivityRewards() {
   if (items.length > 1) openActivityTotal(items);
   if (storyItemRewardStatus) {
     storyItemRewardStatus.textContent =
-      "交流スペースのアイテムボックスに保存中…";
+      "アイテムボックスに保存中…";
   }
   const finish = (savedToBox) => {
     if (
@@ -5543,7 +5543,7 @@ function claimActivityRewards() {
       return;
     }
     storyItemRewardStatus.textContent = savedToBox
-      ? "交流スペースのアイテムボックスに入ったよ。"
+      ? "アイテムボックスに入ったよ。"
       : "アイテムを保存できませんでした。接続を確認して、もう一度遊んでね。";
   };
   const restore = () => {
@@ -5598,7 +5598,7 @@ function presentActivityReward(source) {
   if (!opened) return false;
   if (storyItemRewardStatus) {
     storyItemRewardStatus.textContent =
-      "交流スペースのアイテムボックスに保存中…";
+      "アイテムボックスに保存中…";
   }
   const finish = (savedToBox) => {
     if (
@@ -5610,7 +5610,7 @@ function presentActivityReward(source) {
       return;
     }
     storyItemRewardStatus.textContent = savedToBox
-      ? "交流スペースのアイテムボックスに入ったよ。"
+      ? "アイテムボックスに入ったよ。"
       : "アイテムを保存できませんでした。接続を確認して、もう一度遊んでね。";
   };
   Promise.resolve(saved).then(finish, (error) => {

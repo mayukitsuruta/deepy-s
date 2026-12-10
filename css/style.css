@@ -3894,15 +3894,15 @@ textarea:focus-visible {
 
 .story-item-reward-stage {
   position: relative;
-  width: min(46vw, 440px);
-  height: min(84vh, 700px);
+  width: min(100%, 46vw, 48vh, 350px);
+  aspect-ratio: 668 / 991;
   pointer-events: none;
 }
 
 .story-item-reward-figure {
   position: absolute;
   z-index: 2;
-  right: 94%;
+  right: 82%;
   bottom: 0;
   width: max-content;
   max-width: min(280px, 30vw);
@@ -3942,8 +3942,8 @@ textarea:focus-visible {
   z-index: 1;
   width: 100%;
   height: 100%;
-  aspect-ratio: 668 / 991;
-  filter: drop-shadow(4px 10px 16px rgba(20, 10, 6, 0.35));
+  container-type: inline-size;
+  filter: drop-shadow(2px 4px 5px rgba(40, 24, 12, 0.22));
   pointer-events: auto;
 }
 
@@ -3951,14 +3951,14 @@ textarea:focus-visible {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: fill;
+  filter: drop-shadow(0 0 0 #fff4e6) drop-shadow(0 0 0 #fff4e6);
 }
 
 .story-item-reward-item {
   position: absolute;
   left: 50%;
-  top: 25%;
-  width: 48%;
+  top: 14%;
+  width: 64%;
   height: auto;
   aspect-ratio: 1;
   object-fit: contain;
@@ -3968,9 +3968,12 @@ textarea:focus-visible {
 
 .story-item-reward-copy {
   position: absolute;
-  left: 11%;
-  right: 11%;
-  top: 54%;
+  inset: 53% 5% 20%;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: 0.35em;
+  overflow-y: auto;
   color: #5a3418;
   text-align: center;
 }
@@ -3980,30 +3983,32 @@ textarea:focus-visible {
 }
 
 #story-item-reward-name {
-  font-size: clamp(16px, 2.5vh, 26px);
-  line-height: 1.35;
-  letter-spacing: 0.04em;
+  font-size: clamp(15px, 6.6cqw, 24px);
+  line-height: 1.2;
 }
 
 .story-item-reward-points {
   display: grid;
   justify-items: center;
-  gap: 0.15em;
-  margin-top: 0.45em !important;
-  font-size: clamp(15px, 2.2vh, 22px);
-  line-height: 1.3;
+  font-size: clamp(13px, 5.4cqw, 19px);
+  line-height: 1.1;
 }
 
 .story-item-reward-points img {
-  width: 1.15em;
-  height: 1.15em;
-  margin-left: 0.2em;
-  vertical-align: -0.18em;
+  width: 2.4em;
+  height: 2.4em;
+  margin-left: 0.03em;
+  vertical-align: middle;
+  transform: rotate(12deg);
 }
 
 .story-item-reward-points strong {
-  font-size: 1.45em;
+  font-size: 1.8em;
   letter-spacing: 0.02em;
+}
+
+.story-item-reward-points-value {
+  margin-top: -0.35em;
 }
 
 .home-screen.is-activity-reward .story-item-reward {
@@ -4011,17 +4016,19 @@ textarea:focus-visible {
   background: rgba(26, 17, 12, 0.72);
 }
 
-@media (max-width: 760px) {
-  .story-item-reward.is-item-only .story-item-reward-stage {
-    align-items: center;
-    height: min(78vh, 620px);
-    max-height: none;
-  }
-}
-
 .story-item-reward.is-item-only,
 .story-item-reward.is-item-only .story-item-reward-stage {
   pointer-events: auto;
+}
+
+.story-item-reward.is-item-only .story-item-reward-item {
+  top: 21%;
+  width: 52%;
+}
+
+.story-item-reward.is-item-only .story-item-reward-copy {
+  top: 56%;
+  justify-content: flex-start;
 }
 
 .story-item-reward.is-item-only .story-item-reward-points {
@@ -4029,9 +4036,8 @@ textarea:focus-visible {
 }
 
 .story-item-reward-status {
-  margin-top: 0.4em !important;
   color: #8a3a22;
-  font-size: 13px;
+  font-size: clamp(12px, 4.2cqw, 15px);
   line-height: 1.4;
 }
 
@@ -4042,21 +4048,18 @@ textarea:focus-visible {
 .story-item-reward-close {
   position: absolute;
   left: 50%;
-  bottom: 10.5%;
-  width: 18%;
-  aspect-ratio: 1;
+  bottom: 4.5%;
+  width: 42%;
+  height: 9%;
+  min-height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
-  background: transparent;
+  border-radius: 999px;
+  background: #F7931E;
+  color: #fff;
+  font: 800 clamp(16px, 8cqw, 28px) / 1 sans-serif;
   transform: translateX(-50%);
   cursor: pointer;
-}
-
-.story-item-reward-close img {
-  display: block;
-  width: 100%;
-  height: auto;
 }
 
 .story-item-reward-close:hover {
@@ -4074,12 +4077,11 @@ textarea:focus-visible {
   }
 
   .story-item-reward-stage {
-    width: min(58vw, 280px);
-    height: min(72vh, 520px);
+    width: min(58vw, 48vh, 250px);
   }
 
   .story-item-reward-figure {
-    right: 86%;
+    right: 78%;
     width: max-content;
     max-width: 34%;
     height: auto;
@@ -4099,21 +4101,6 @@ textarea:focus-visible {
     height: auto;
     max-width: min(34vw, 150px);
     max-height: 34vh;
-  }
-
-  .story-item-reward-card {
-    width: 100%;
-    height: 100%;
-    max-width: none;
-    max-height: none;
-  }
-
-  #story-item-reward-name {
-    font-size: 13px;
-  }
-
-  .story-item-reward-points {
-    font-size: 12px;
   }
 }
 
@@ -6071,8 +6058,8 @@ button.melody-card {
 }
 
 .tag {
-  background: #efe3d2;
-  color: #552A0C;
+  background: #ffe9d7;
+  color: #ff9138;
   border-radius: 999px;
   padding: 3px 10px;
   font-size: 11px;
@@ -6439,10 +6426,6 @@ button.melody-card {
   max-height: 400px;
 }
 
-.board-player-posts {
-  display: contents;
-}
-
 .board-item {
   display: flex;
   gap: 8px;
@@ -6450,9 +6433,7 @@ button.melody-card {
   border-bottom: 1px solid #ece0d0;
 }
 
-.board-list>.board-item:last-child,
-.board-list>.board-item:has(+ .board-player-posts:last-child:empty),
-.board-list>.board-player-posts:last-child>.board-item:last-child {
+.board-list>.board-item:last-child {
   border-bottom: none;
 }
 
@@ -8562,7 +8543,7 @@ body:has(#space-map-wrapper.is-placing-house) * {
 
 .resident-profile-body .tag {
   padding: 4px 10px;
-  background: #f2e4d0;
+  background: #ffe9d7;
   font-size: 12px;
 }
 

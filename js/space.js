@@ -49,25 +49,52 @@ export function renderSpaceEmotion(emotion) {
   return icon;
 }
 
-// 掲示板で表示する地底人の試作用の投稿。
 const BOARD_AVATAR_IMAGES = {
   hitopy: "./images/hitopykentiku.webp",
   stappy: "./images/stappy-icon.png",
 };
 
-const NPC_BOARD_POSTS = [
+// 日本時間の毎日同じ時刻に、各枠の最新の投稿を表示する。
+const NPC_BOARD_SCHEDULE = [
   {
-    id: "deepy-clouds",
-    characterId: "deepy",
-    text: "地上の雲は綿じゃないって教えてもらった。じゃあ、あの白くてふわふわしたものは何だろう？",
+    hour: 0,
+    characterId: "stappy",
+    text: "やっぴー！夜中まで起きてるスタッピーだぞ！！深夜テンションさらに上げてこ〜！",
+    reading: "やっぴー！よなかまでおきてるすたっぴーだぞ！！しんやてんしょんさらにあげてこー！",
   },
   {
-    id: "hitopy-wheels",
+    hour: 6,
+    characterId: "deepy",
+    text: "おはよう！私たち地底人は朝の3時から起きてるんだけど、地上の人たちは6時くらいに起きるんだったよね！",
+  },
+  {
+    hour: 9,
+    characterId: "stappy",
+    text: "今日も鉱石がまぶいね〜！みんな今日も鉱石より輝いてこ〜！！",
+    reading: "きょうもこうせきがまぶいねー！みんなきょうもこうせきよりかがやいてこー！！",
+  },
+  {
+    hour: 12,
     characterId: "hitopy",
-    text: "地上で丸い車輪を見た。重い木も、あれなら運べそうだ。",
-    reading: "ちじょうでまるいしゃりんをみた。おもいきも、あれならはこべそうだ。",
+    text: "お腹がすいたぞん、、、地上には美味しい料理というものがあるってきいたぞん。地底には料理がないから私も料理を食べてみたいぞん、、、",
+    reading: "おなかがすいたぞん、、、ちじょうにはおいしいりょうりというものがあるってきいたぞん。ちていにはりょうりがないからわたしもりょうりをたべてみたいぞん、、、",
+  },
+  {
+    hour: 15,
+    characterId: "deepy",
+    text: "地上では「おやつ時間」だよね！私たちは「ぼるか時間」っていう地上でいうおやつを食べる時間があるよ！",
+  },
+  {
+    hour: 18,
+    characterId: "hitopy",
+    text: "地上の人たちは仕事終わりぞん？？私たちは寝る時間ぞん！",
+    reading: "ちじょうのひとたちはしごとおわりぞん？？わたしたちはねるじかんぞん！",
   },
 ].map(withNpcAuthor);
+
+const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
 
 function withNpcAuthor({ characterId, ...post }) {
   const character = CHARACTERS.find(({ id }) => id === characterId);
@@ -460,11 +487,9 @@ function createUndergroundTranslation(line, button) {
 
 // 掲示板の表示
 // 相対時間のフォーマット
-function formatRelativeTime(timestamp) {
-  if (!timestamp || !timestamp.toDate) return "たった今";
-  const diffSec = Math.floor(
-    (Date.now() - timestamp.toDate().getTime()) / 1000,
-  );
+function formatRelativeTime(publishedAt) {
+  if (!Number.isFinite(publishedAt)) return "たった今";
+  const diffSec = Math.floor((Date.now() - publishedAt) / 1000);
   if (diffSec < 60) return "たった今";
   const diffMin = Math.floor(diffSec / 60);
   if (diffMin < 60) return `${diffMin}分前`;
@@ -472,6 +497,14 @@ function formatRelativeTime(timestamp) {
   if (diffHour < 24) return `${diffHour}時間前`;
   const diffDay = Math.floor(diffHour / 24);
   return `${diffDay}日前`;
+}
+
+function createBoardTime(publishedAt) {
+  const time = document.createElement("time");
+  time.className = "board-time";
+  if (Number.isFinite(publishedAt)) time.dateTime = new Date(publishedAt).toISOString();
+  time.textContent = formatRelativeTime(publishedAt);
+  return time;
 }
 
 function createBoardItem(post, characterImage) {
@@ -505,13 +538,16 @@ function createBoardItem(post, characterImage) {
   return { item, body, meta, text };
 }
 
-function createNpcBoardItem(post) {
+function createNpcBoardItem(post, publishedAt) {
   const { item, meta, text } = createBoardItem(post, post.image);
   item.classList.add("board-item-npc");
   const label = document.createElement("span");
   label.className = "board-npc-label";
   label.textContent = "地底人";
   meta.append(label);
+  if (publishedAt !== undefined) {
+    meta.append(createBoardTime(publishedAt));
+  }
   if (!post.reading) {
     text.textContent = post.text;
     return item;
@@ -537,10 +573,7 @@ function createNpcBoardItem(post) {
 
 function createPlayerBoardItem(post, userId, deletePost, replyItem) {
   const { item, body, meta, text } = createBoardItem(post);
-  const time = document.createElement("span");
-  time.className = "board-time";
-  time.textContent = formatRelativeTime(post.createdAt);
-  meta.append(time);
+  meta.append(createBoardTime(post.createdAt?.toMillis?.()));
 
   const emotion = getSpaceEmotion(post.emotion);
   if (emotion) text.append(renderSpaceEmotion(emotion), " ");
@@ -572,21 +605,53 @@ function createPlayerBoardItem(post, userId, deletePost, replyItem) {
 }
 
 export function createSpaceBoard(list, deletePost) {
-  const latest = document.createElement("div");
-  const older = document.createElement("div");
-  latest.className = older.className = "board-player-posts";
   const notice = document.createElement("p");
   notice.className = "board-empty";
   notice.textContent = "読み込み中...";
-  older.append(notice);
-  // 地底人の投稿はそのまま残し、ユーザーの投稿だけリアルタイムで差し替える。
-  list.replaceChildren(latest, ...NPC_BOARD_POSTS.map(createNpcBoardItem), older);
+  let playerRows = [];
+  let scheduledRows = [];
   let replyItems = new Map();
+  let timer;
+
+  function render() {
+    const rows = [...playerRows, ...scheduledRows].sort((a, b) => b.publishedAt - a.publishedAt);
+    list.replaceChildren(...rows.map(({ item }) => item));
+    if (!playerRows.length) list.append(notice);
+  }
+
+  function refreshSchedule() {
+    const now = Date.now();
+    const midnight = now - (now + 9 * HOUR_MS) % DAY_MS;
+    let changed = false;
+    scheduledRows = NPC_BOARD_SCHEDULE.map((post, index) => {
+      const today = midnight + post.hour * HOUR_MS;
+      const publishedAt = today <= now ? today : today - DAY_MS;
+      const cached = scheduledRows[index];
+      if (cached?.publishedAt === publishedAt) return cached;
+      changed = true;
+      const item = createNpcBoardItem({ ...post, id: `daily-${publishedAt}` }, publishedAt);
+      return { publishedAt, item };
+    });
+    if (changed) render();
+    for (const time of list.querySelectorAll(".board-time[datetime]")) {
+      const label = formatRelativeTime(Date.parse(time.dateTime));
+      if (time.textContent !== label) time.textContent = label;
+    }
+    const next = now - now % MINUTE_MS + MINUTE_MS;
+    clearTimeout(timer);
+    timer = setTimeout(refreshSchedule, Math.max(0, next - Date.now()));
+  }
+
+  function onVisibilityChange() {
+    if (!document.hidden) refreshSchedule();
+  }
+  refreshSchedule();
+  document.addEventListener("visibilitychange", onVisibilityChange);
 
   return {
     renderPlayers(posts, userId) {
       const nextReplyItems = new Map();
-      const [first, ...rest] = posts.map((post) => {
+      playerRows = posts.map((post) => {
         const reply = NPC_BOARD_REPLIES.find(
           ({ id, emotion }) => id === post.npcReplyId && emotion === post.emotion,
         );
@@ -599,18 +664,24 @@ export function createSpaceBoard(list, deletePost) {
           replyItem.classList.add("board-reply");
           nextReplyItems.set(post.id, { id: reply.id, item: replyItem });
         }
-        return createPlayerBoardItem(post, userId, deletePost, replyItem);
+        return {
+          publishedAt: post.createdAt?.toMillis?.() ?? 0,
+          item: createPlayerBoardItem(post, userId, deletePost, replyItem),
+        };
       });
       replyItems = nextReplyItems;
-      latest.replaceChildren(...(first ? [first] : []));
       notice.textContent = "ユーザーの投稿はまだありません。最初のメッセージを書いてみよう！";
-      older.replaceChildren(...(first ? rest : [notice]));
+      render();
     },
     showLoadError() {
       replyItems.clear();
-      latest.replaceChildren();
+      playerRows = [];
       notice.textContent = "ユーザーの投稿を読み込めませんでした。";
-      older.replaceChildren(notice);
+      render();
+    },
+    dispose() {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     },
   };
 }
@@ -2555,11 +2626,13 @@ export function createSpaceView({
       limit(20),
     );
 
-    unsubscribeBoard = onSnapshot(
+    const stopListening = onSnapshot(
       postsQuery,
       (snapshot) => {
         const posts = [];
-        snapshot.forEach((docSnap) => posts.push({ ...docSnap.data(), id: docSnap.id }));
+        snapshot.forEach((docSnap) => {
+          posts.push({ ...docSnap.data({ serverTimestamps: "estimate" }), id: docSnap.id });
+        });
         board.renderPlayers(posts, getSession().uid);
         renderBoardAvatars();
       },
@@ -2568,6 +2641,10 @@ export function createSpaceView({
         board.showLoadError();
       },
     );
+    unsubscribeBoard = () => {
+      stopListening();
+      board.dispose();
+    };
   }
 
   function renderBoardAvatars() {
