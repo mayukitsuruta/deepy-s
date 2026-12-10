@@ -760,10 +760,12 @@
           </div>
         </div>
         <div id="melody-play" class="simpy-melody" hidden>
-          <p id="melody-round" class="melody-round"></p>
-          <p id="melody-status" class="melody-status" aria-live="polite"></p>
+          <div class="melody-copy">
+            <p id="melody-round" class="melody-round"></p>
+            <p class="melody-hint">小節を聴いて、最初の並びと同じになるようにスライドして入れ替えてね。</p>
+            <p id="melody-status" class="melody-status" aria-live="polite"></p>
+          </div>
           <div id="melody-staff" class="melody-staff"></div>
-          <p class="melody-hint">ブロックをドラッグして、聴いた順番の番号にならべてね。</p>
           <div class="melody-actions">
             <button id="melody-listen" class="melody-secondary" type="button">
               はじめの音を聴く

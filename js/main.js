@@ -2272,7 +2272,7 @@ const simpyStoryLines = [
 const MELODY_THEMES = [
   {
     id: "flower",
-    title: "花のしらべ",
+    title: "花の音色",
     wave: "triangle",
     gain: 0.08,
     noteDur: 0.22,
@@ -2285,7 +2285,7 @@ const MELODY_THEMES = [
   },
   {
     id: "fruit",
-    title: "果実のしらべ",
+    title: "果実の音色",
     wave: "square",
     gain: 0.04,
     noteDur: 0.12,
@@ -2298,7 +2298,7 @@ const MELODY_THEMES = [
   },
   {
     id: "jemstone",
-    title: "宝石のしらべ",
+    title: "宝石の音色",
     wave: "sine",
     gain: 0.06,
     noteDur: 0.26,
@@ -2320,7 +2320,7 @@ const MELODY_THEMES = [
   },
   {
     id: "water",
-    title: "水のしらべ",
+    title: "水の音色",
     wave: "sine",
     gain: 0.08,
     noteDur: 0.34,
@@ -2334,6 +2334,12 @@ const MELODY_THEMES = [
 ];
 
 const MELODY_SCORE_MAX = 6000;
+const MELODY_ORB = {
+  white: "./音楽ゲーム素材/Ellipsewhite.png",
+  pink: "./音楽ゲーム素材/pink.png",
+  speaker: "./音楽ゲーム素材/speaker.png",
+  ear: "./音楽ゲーム素材/mimiicon.png",
+};
 
 const simpyDialogueText = document.getElementById("simpy-dialogue-text");
 const simpyDialogueNext = document.getElementById("simpy-dialogue-next");
@@ -2690,20 +2696,204 @@ function scheduleMeasure(measure, when) {
   return cursor;
 }
 
-function renderListenGhosts(activeIndex) {
+function melodyNumber(index) {
+  return String(index + 1).padStart(2, "0");
+}
+
+function setMelodyInstruction(mode) {
+  const hint = melodyPlayEl?.querySelector(".melody-hint");
+  if (!hint) return;
+  hint.textContent =
+    mode === "listen"
+      ? "耳のマークをタップすると、その順番の音が鳴るよ。"
+      : "小節を聴いて、最初の並びと同じになるようにスライドして入れ替えてね。";
+}
+
+function melodyOrbBackgrounds() {
+  const white = document.createElement("img");
+  white.className = "melody-orb-bg is-white";
+  white.alt = "";
+  white.draggable = false;
+  white.src = MELODY_ORB.white;
+  const pink = document.createElement("img");
+  pink.className = "melody-orb-bg is-pink";
+  pink.alt = "";
+  pink.draggable = false;
+  pink.src = MELODY_ORB.pink;
+  return [white, pink];
+}
+
+function placeMelodyGhost(ghost, event) {
+  const view = window.visualViewport;
+  ghost.style.left = `${event.clientX + (view?.offsetLeft || 0)}px`;
+  ghost.style.top = `${event.clientY + (view?.offsetTop || 0)}px`;
+}
+
+function melodyDropTarget(x, y, ignore) {
+  if (!melodyStaffEl) return "";
+  const cards = [...melodyStaffEl.querySelectorAll(".melody-card")].filter(
+    (slot) =>
+      slot !== ignore &&
+      !slot.classList.contains("melody-drag-ghost") &&
+      slot.dataset.id,
+  );
+  let best = "";
+  let bestDist = Infinity;
+  cards.forEach((slot) => {
+    const rect = slot.getBoundingClientRect();
+    const pad = 28;
+    const inside =
+      x >= rect.left - pad &&
+      x <= rect.right + pad &&
+      y >= rect.top - pad &&
+      y <= rect.bottom + pad;
+    if (!inside) return;
+    const dist = Math.hypot(
+      x - (rect.left + rect.width / 2),
+      y - (rect.top + rect.height / 2),
+    );
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = slot.dataset.id;
+    }
+  });
+  return best;
+}
+
+function paintMelodyTargets(activeId) {
   if (!melodyStaffEl) return;
+  melodyStaffEl.querySelectorAll(".melody-card").forEach((card) => {
+    if (card.classList.contains("melody-drag-ghost")) return;
+    card.classList.toggle(
+      "is-over",
+      Boolean(activeId) && card.dataset.id === activeId,
+    );
+  });
+}
+
+function bindMelodyDrag(card, measure) {
+  card.addEventListener("contextmenu", (event) => event.preventDefault());
+  card.addEventListener("pointerdown", (event) => {
+    if (
+      !event.isPrimary ||
+      event.button !== 0 ||
+      melodyAwaitingNext ||
+      melodyPhase !== "sort"
+    )
+      return;
+    if (event.target.closest("button")) return;
+    const pointerId = event.pointerId;
+    const originX = event.clientX;
+    const originY = event.clientY;
+    let lastX = originX;
+    let lastY = originY;
+    let dragging = false;
+    let ghost = null;
+    let finished = false;
+
+    const blockTouch = (ev) => {
+      if (dragging) ev.preventDefault();
+    };
+    const stop = () => {
+      document.removeEventListener("pointermove", move);
+      document.removeEventListener("pointerup", finish);
+      document.removeEventListener("pointercancel", finish);
+      document.removeEventListener("touchmove", blockTouch);
+      if (card.hasPointerCapture?.(pointerId))
+        card.releasePointerCapture(pointerId);
+    };
+    const move = (ev) => {
+      if (finished || ev.pointerId !== pointerId) return;
+      lastX = ev.clientX;
+      lastY = ev.clientY;
+      if (
+        !dragging &&
+        Math.hypot(ev.clientX - originX, ev.clientY - originY) < 12
+      )
+        return;
+      if (!dragging) {
+        dragging = true;
+        try {
+          card.setPointerCapture(pointerId);
+        } catch {
+          /* 枠の外でも document で受け取る */
+        }
+        card.classList.add("is-dragging");
+        const orb = card.querySelector(".melody-orb");
+        ghost = orb.cloneNode(true);
+        ghost.querySelector(".melody-speaker")?.remove();
+        ghost.classList.add("melody-drag-ghost");
+        ghost.style.pointerEvents = "none";
+        ghost.style.width = `${orb.offsetWidth}px`;
+        document.body.append(ghost);
+      }
+      if (ghost) placeMelodyGhost(ghost, ev);
+      paintMelodyTargets(melodyDropTarget(ev.clientX, ev.clientY, card));
+    };
+    const finish = (ev) => {
+      if (finished || ev.pointerId !== pointerId) return;
+      finished = true;
+      stop();
+      ghost?.remove();
+      ghost = null;
+      const dropId = dragging ? melodyDropTarget(lastX, lastY, card) : "";
+      paintMelodyTargets("");
+      card.classList.remove("is-dragging");
+      if (!dragging) return;
+      suppressMelodyClick = true;
+      if (!dropId) return;
+      const toIndex = melodyOrder.findIndex((item) => item.id === dropId);
+      moveMeasureTo(measure.id, toIndex);
+    };
+
+    document.addEventListener("pointermove", move, { passive: false });
+    document.addEventListener("pointerup", finish);
+    document.addEventListener("pointercancel", finish);
+    document.addEventListener("touchmove", blockTouch, { passive: false });
+  });
+}
+
+function renderListenOrbs(activeIndex) {
+  if (!melodyStaffEl) return;
+  melodyStaffEl.classList.add("is-listen");
+  melodyStaffEl.classList.remove("is-sort");
   melodyStaffEl.replaceChildren();
-  for (let index = 0; index < 3; index += 1) {
-    const ghost = document.createElement("div");
-    ghost.className = "melody-ghost";
-    if (index === activeIndex) ghost.classList.add("is-active");
+  melodyTarget.forEach((measure, index) => {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "melody-card is-listen";
+    card.dataset.slot = String(index);
+    card.dataset.id = measure.id;
+    card.setAttribute("aria-label", `${index + 1}番目の音を聴く`);
+    if (index === activeIndex) card.classList.add("is-playing");
+
     const number = document.createElement("span");
-    number.textContent = String(index + 1);
-    const label = document.createElement("small");
-    label.textContent = "小節目";
-    ghost.append(number, label);
-    melodyStaffEl.append(ghost);
+    number.className = "melody-slot-no";
+    number.textContent = melodyNumber(index);
+
+    const orb = document.createElement("span");
+    orb.className = "melody-orb";
+    orb.append(...melodyOrbBackgrounds());
+    const ear = document.createElement("img");
+    ear.className = "melody-ear";
+    ear.alt = "";
+    ear.draggable = false;
+    ear.src = MELODY_ORB.ear;
+    orb.append(ear);
+    card.append(number, orb);
+    card.addEventListener("click", () => previewMeasure(measure));
+    melodyStaffEl.append(card);
+  });
+}
+
+function paintListenActive(index) {
+  if (!melodyStaffEl?.classList.contains("is-listen")) {
+    renderListenOrbs(index);
+    return;
   }
+  melodyStaffEl.querySelectorAll(".melody-card").forEach((card) => {
+    card.classList.toggle("is-playing", Number(card.dataset.slot) === index);
+  });
 }
 
 function markPlaying(id) {
@@ -2715,37 +2905,45 @@ function markPlaying(id) {
 
 function renderMelodyCards() {
   if (!melodyStaffEl) return;
+  melodyStaffEl.classList.add("is-sort");
+  melodyStaffEl.classList.remove("is-listen");
   melodyStaffEl.replaceChildren();
   melodyOrder.forEach((measure, index) => {
     const card = document.createElement("article");
     card.className = "melody-card";
     card.draggable = false;
     card.dataset.id = measure.id;
+    card.dataset.slot = String(index);
 
     const slot = document.createElement("p");
     slot.className = "melody-slot-no";
-    slot.textContent = `${index + 1}番目`;
+    slot.textContent = melodyNumber(index);
 
-    const art = document.createElement("div");
-    art.className = "melody-art";
+    const orb = document.createElement("div");
+    orb.className = "melody-orb";
+    orb.append(...melodyOrbBackgrounds());
+
     const image = document.createElement("img");
+    image.className = "melody-sheet";
     image.src = measure.image;
     image.alt = "";
     image.draggable = false;
-    art.append(image);
-
-    const tools = document.createElement("div");
-    tools.className = "melody-card-tools";
 
     const play = document.createElement("button");
     play.type = "button";
+    play.className = "melody-speaker";
     play.dataset.play = measure.id;
-    play.textContent = "聴く";
     play.setAttribute("aria-label", `${index + 1}番目の小節を聴く`);
+    const speaker = document.createElement("img");
+    speaker.src = MELODY_ORB.speaker;
+    speaker.alt = "";
+    speaker.draggable = false;
+    play.append(speaker);
 
-    tools.append(play);
-    card.append(slot, art, tools);
+    orb.append(image, play);
+    card.append(slot, orb);
 
+    play.addEventListener("pointerdown", (event) => event.stopPropagation());
     play.addEventListener("click", (event) => {
       event.stopPropagation();
       previewMeasure(measure);
@@ -2757,104 +2955,7 @@ function renderMelodyCards() {
       }
       previewMeasure(measure);
     });
-    card.addEventListener("pointerdown", (event) => {
-      if (
-        !event.isPrimary ||
-        event.button !== 0 ||
-        melodyAwaitingNext ||
-        melodyPhase !== "sort"
-      )
-        return;
-      if (event.target.closest("button")) return;
-      const pointerId = event.pointerId;
-      const originX = event.clientX;
-      const originY = event.clientY;
-      let dragging = false;
-      let ghost = null;
-      let finished = false;
-
-      const cardAt = (x, y) => {
-        const target = document.elementsFromPoint(x, y).find((element) => {
-          const slot = element.closest?.(".melody-card");
-          return slot && !slot.classList.contains("melody-drag-ghost");
-        });
-        const slot = target?.closest(".melody-card");
-        if (!slot || slot === card || !slot.dataset.id) return "";
-        return slot.dataset.id;
-      };
-      const paintOver = (id) => {
-        melodyStaffEl.querySelectorAll(".melody-card").forEach((item) => {
-          if (item.classList.contains("melody-drag-ghost")) return;
-          item.classList.toggle(
-            "is-over",
-            Boolean(id) && item.dataset.id === id,
-          );
-        });
-      };
-      const stop = () => {
-        document.removeEventListener("pointerdown", notePinch);
-        document.removeEventListener("pointermove", move);
-        document.removeEventListener("pointerup", finish);
-        document.removeEventListener("pointercancel", finish);
-        if (card.hasPointerCapture?.(pointerId))
-          card.releasePointerCapture(pointerId);
-      };
-      const notePinch = (ev) => {
-        if (finished || ev.pointerId === pointerId) return;
-        finish(ev, true);
-      };
-      const move = (ev) => {
-        if (finished || ev.pointerId !== pointerId) return;
-        if (
-          !dragging &&
-          Math.hypot(ev.clientX - originX, ev.clientY - originY) < 8
-        )
-          return;
-        if (!dragging) {
-          dragging = true;
-          try {
-            card.setPointerCapture(pointerId);
-          } catch {
-            /* 枠の外で離しても、document 側で受け取る */
-          }
-          card.classList.add("is-dragging");
-          ghost = card.cloneNode(true);
-          ghost.classList.add("melody-drag-ghost");
-          ghost.classList.remove("is-dragging");
-          ghost.style.pointerEvents = "none";
-          ghost.style.width = `${card.offsetWidth}px`;
-          document.body.append(ghost);
-        }
-        ghost.style.left = `${ev.clientX}px`;
-        ghost.style.top = `${ev.clientY}px`;
-        paintOver(cardAt(ev.clientX, ev.clientY));
-      };
-      const finish = (ev, cancelled = false) => {
-        if (finished) return;
-        if (!cancelled && ev.pointerId !== pointerId) return;
-        finished = true;
-        stop();
-        ghost?.remove();
-        ghost = null;
-        paintOver("");
-        card.classList.remove("is-dragging");
-        if (!dragging || cancelled || ev.type === "pointercancel") {
-          if (dragging || cancelled) suppressMelodyClick = true;
-          return;
-        }
-        suppressMelodyClick = true;
-        const targetId = cardAt(ev.clientX, ev.clientY);
-        if (!targetId) return;
-        const toIndex = melodyOrder.findIndex((item) => item.id === targetId);
-        moveMeasureTo(measure.id, toIndex);
-      };
-
-      document.addEventListener("pointerdown", notePinch);
-      document.addEventListener("pointermove", move);
-      document.addEventListener("pointerup", finish);
-      document.addEventListener("pointercancel", finish);
-    });
-
+    bindMelodyDrag(card, measure);
     melodyStaffEl.append(card);
   });
 }
@@ -2880,11 +2981,16 @@ function moveMeasureTo(id, toIndex) {
 function updateMelodyControls() {
   if (!melodyListenEl || !melodySubmitEl) return;
   const sorting = melodyPhase === "sort" && melodyRevealed;
+  const reviewing = melodyPhase === "listen" && melodyRevealed;
   melodyListenEl.disabled = melodyPlaying || melodyPhase === "done";
-  melodyListenEl.textContent = melodyRevealed
-    ? "もう一度聴く"
-    : "はじめの音を聴く";
+  melodyListenEl.textContent = reviewing
+    ? "並べ替えに戻る"
+    : melodyRevealed
+      ? "もう一度聴く"
+      : "はじめの音を聴く";
   melodySubmitEl.disabled = !sorting || melodyPlaying;
+  melodyPlayEl?.classList.toggle("is-listen", melodyPhase === "listen");
+  melodyPlayEl?.classList.toggle("is-sort", melodyPhase === "sort");
 }
 
 function renderMelodyScore() {
@@ -2895,11 +3001,13 @@ function renderMelodyScore() {
   }
 }
 
-async function playTargetSequence({ replay }) {
+async function playTargetSequence({ replay = false, stay = false } = {}) {
   silenceMelody();
   const token = melodyToken;
   melodyPlaying = true;
   melodyPhase = "listen";
+  renderListenOrbs(-1);
+  setMelodyInstruction("listen");
   updateMelodyControls();
   const ctx = simpyAudioContext();
   if (ctx?.state === "suspended") {
@@ -2918,7 +3026,6 @@ async function playTargetSequence({ replay }) {
     return;
   }
 
-  if (!melodyRevealed) renderListenGhosts(-1);
   if (melodyStatusEl) melodyStatusEl.textContent = "聴いてね。";
   const start = ctx.currentTime + 0.08;
   let cursor = start;
@@ -2933,8 +3040,8 @@ async function playTargetSequence({ replay }) {
       () => {
         if (token !== melodyToken) return;
         if (melodyStatusEl)
-          melodyStatusEl.textContent = `聴いてね。${mark.index + 1}小節目`;
-        if (!melodyRevealed) renderListenGhosts(mark.index);
+          melodyStatusEl.textContent = `聴いてね。${mark.index + 1}番`;
+        paintListenActive(mark.index);
       },
       Math.max(0, (mark.at - ctx.currentTime) * 1000),
     );
@@ -2951,24 +3058,34 @@ async function playTargetSequence({ replay }) {
   );
   if (!alive || token !== melodyToken) return;
   melodyPlaying = false;
+  paintListenActive(-1);
+  const first = !melodyRevealed;
   if (replay && melodyRevealed) melodyReplays += 1;
-  if (!melodyRevealed) {
+  if (first) {
     melodyRevealed = true;
     melodyOrder = shuffledDifferent(melodyTarget);
     roundStartedAt = Date.now();
   }
-  melodyPhase = "sort";
-  if (melodyStatusEl) {
-    melodyStatusEl.textContent =
-      "小節を聴いて、最初の並びと同じになるように入れ替えてね。";
+  if (melodyStatusEl) melodyStatusEl.textContent = "";
+  if (first && !stay) {
+    melodyPhase = "sort";
+    setMelodyInstruction("sort");
+    renderMelodyCards();
+  } else {
+    melodyPhase = "listen";
+    setMelodyInstruction("listen");
   }
-  renderMelodyCards();
   updateMelodyControls();
   renderMelodyScore();
 }
 
 function previewMeasure(measure) {
-  if (melodyPhase !== "sort" || melodyPlaying) return;
+  if (
+    !measure ||
+    melodyPlaying ||
+    (melodyPhase !== "sort" && melodyPhase !== "listen")
+  )
+    return;
   silenceMelody();
   const token = melodyToken;
   const ctx = simpyAudioContext();
@@ -3064,7 +3181,7 @@ function startStoryMelodyGame() {
   if (melodyPlayEl) melodyPlayEl.hidden = false;
   updateSimpyPrev();
   beginRound();
-}
+};;;
 
 function completeStoryMelody() {
   const already = isSimpyStoryCleared();
@@ -3334,7 +3451,15 @@ document.addEventListener("keydown", (event) => {
 
 melodyListenEl?.addEventListener("click", () => {
   if (melodyPlaying || !melodyTarget.length) return;
-  playTargetSequence({ replay: melodyRevealed });
+  if (melodyPhase === "listen" && melodyRevealed) {
+    melodyPhase = "sort";
+    if (melodyStatusEl) melodyStatusEl.textContent = "";
+    setMelodyInstruction("sort");
+    renderMelodyCards();
+    updateMelodyControls();
+    return;
+  }
+  playTargetSequence({ replay: melodyRevealed, stay: melodyRevealed });
 });
 melodySubmitEl?.addEventListener("click", submitMelodyOrder);
 simpyFinishHome?.addEventListener("click", (event) => {
