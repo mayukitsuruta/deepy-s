@@ -4319,6 +4319,16 @@ textarea:focus-visible {
   }
 }
 
+.camera-mode .activity-claim.is-by-timer,
+.camera-mode .activity-claim-note.is-by-timer {
+  right: auto;
+  translate: none;
+}
+
+.camera-mode .activity-claim.is-by-timer.is-ready {
+  animation-name: activity-claim-ready-phone;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .activity-claim.is-ready {
     animation: none;
@@ -5080,7 +5090,7 @@ button.melody-card {
   --camera-count-gap: 19px;
   /* 左のフレーム一覧から右のタイマーまでを中央に配置する。 */
   --camera-offset: calc((var(--camera-options-width) + var(--camera-options-gap) - var(--camera-count-size) - var(--camera-count-gap)) / 2);
-  --camera-guide-right: max(5.35cqi, calc((100% - 1440px) / 2 + 77px));
+  --camera-guide-right: 0px;
   --camera-shutter-size: clamp(76px, min(17.2dvh, 17.2cqi), 129px);
   position: relative;
   display: flex;
@@ -5460,8 +5470,8 @@ button.melody-card {
 
 .camera-guide {
   position: absolute;
-  right: var(--camera-guide-right);
-  bottom: max(24px, 5.2dvh);
+  right: 0;
+  bottom: 0;
   width: min(365px,
       25.4cqi,
       59dvh,

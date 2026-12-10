@@ -1234,7 +1234,12 @@ function renderActivityClaim() {
   if (!button || !count) return;
   const total = pendingActivityItems.length;
   const onRewardScreen = undergroundView === "camera";
-  button.hidden = !onRewardScreen && total === 0;
+  button.hidden = !onRewardScreen;
+  if (!onRewardScreen) {
+    const note = document.getElementById("activity-claim-note");
+    if (note) note.hidden = true;
+    document.getElementById("activity-claim-total")?.close();
+  }
   button.classList.toggle("is-ready", total > 0);
   button.setAttribute(
     "aria-label",
@@ -1244,6 +1249,7 @@ function renderActivityClaim() {
   );
   count.hidden = total === 0;
   count.textContent = String(total);
+  placeCameraActivityClaim();
 }
 
 // ホーム画面内のサブビュー切り替え（ホーム / 交流スペース）
@@ -4722,6 +4728,76 @@ const cameraResult = document.getElementById("camera-result");
 const cameraStage = document.getElementById("camera-stage");
 const cameraMessage = document.getElementById("camera-message");
 const cameraCountdown = document.getElementById("camera-countdown");
+
+function placeCameraActivityClaim() {
+  const button = document.getElementById("activity-claim");
+  const note = document.getElementById("activity-claim-note");
+  if (!button) return;
+  const besideTimer =
+    homeScreen.classList.contains("camera-mode") &&
+    window.matchMedia("(min-width: 851px)").matches &&
+    cameraCountdown;
+  button.classList.toggle("is-by-timer", Boolean(besideTimer));
+  note?.classList.toggle("is-by-timer", Boolean(besideTimer));
+  if (!besideTimer) {
+    button.style.left = "";
+    button.style.top = "";
+    button.style.right = "";
+    if (note) {
+      note.style.left = "";
+      note.style.top = "";
+      note.style.right = "";
+    }
+    return;
+  }
+  const timer = cameraCountdown.getBoundingClientRect();
+  const size = button.getBoundingClientRect().width || 86;
+  const gap = 32;
+  const left = timer.left + (timer.width - size) / 2;
+  const top = timer.bottom + gap;
+  button.style.right = "auto";
+  button.style.left = `${Math.round(left)}px`;
+  button.style.top = `${Math.round(top)}px`;
+  if (!note) return;
+  if (note.hidden) {
+    note.style.left = "";
+    note.style.top = "";
+    note.style.right = "";
+    return;
+  }
+  const noteBox = note.getBoundingClientRect();
+  note.style.right = "auto";
+  note.style.top = `${Math.round(top + (size - noteBox.height) / 2)}px`;
+  note.style.left = `${Math.round(left - noteBox.width - 12)}px`;
+}
+
+window.addEventListener("resize", placeCameraActivityClaim);
+
+const shutterSound = new Audio("./Camera-Film03/Camera-Film03-1.mp3");
+shutterSound.preload = "auto";
+
+function primeCameraShutter() {
+  shutterSound.volume = 0;
+  const started = shutterSound.play();
+  if (!started) return;
+  started
+    .then(() => {
+      shutterSound.pause();
+      shutterSound.currentTime = 0;
+      shutterSound.volume = 1;
+    })
+    .catch(() => {
+      shutterSound.volume = 1;
+    });
+}
+
+function playShutterSound() {
+  shutterSound.pause();
+  shutterSound.currentTime = 0;
+  shutterSound.volume = 1;
+  shutterSound.play().catch(() => {});
+}
+
 const takePhotoButton = document.getElementById("take-photo");
 const pausePhotoButton = document.getElementById("pause-photo");
 const resetPhotoButton = document.getElementById("reset-photo");
@@ -4969,6 +5045,7 @@ function startPhotoCountdown() {
 }
 
 takePhotoButton.addEventListener("click", async () => {
+  primeCameraShutter();
   resetPhotoResult();
   if (!cameraStream?.active && !(await startCamera())) return;
   startPhotoCountdown();
@@ -5062,6 +5139,7 @@ async function capturePhoto() {
   );
   context.restore();
 
+  playShutterSound();
   context.drawImage(selectedImage, 0, 0, canvas.width, canvas.height);
   cameraResult.src = canvas.toDataURL("image/png");
   downloadPhotoLink.href = cameraResult.src;
@@ -5378,6 +5456,7 @@ function showActivityClaimNote(message) {
   if (!note) return;
   note.textContent = message;
   note.hidden = false;
+  placeCameraActivityClaim();
   window.clearTimeout(activityClaimNoteTimer);
   activityClaimNoteTimer = window.setTimeout(() => {
     note.hidden = true;
