@@ -329,9 +329,11 @@ const loadedAssetGroups = new Set();
 function loadAssetGroup(group) {
   if (!group || loadedAssetGroups.has(group)) return;
   loadedAssetGroups.add(group);
-  document.querySelectorAll(`[data-asset-group="${group}"]`).forEach((element) => {
-    element.classList.add("assets-ready");
-  });
+  document
+    .querySelectorAll(`[data-asset-group="${group}"]`)
+    .forEach((element) => {
+      element.classList.add("assets-ready");
+    });
   document.querySelectorAll(`img[data-defer="${group}"]`).forEach((img) => {
     if (img.getAttribute("src") || !img.dataset.src) return;
     img.src = img.dataset.src;
@@ -339,7 +341,8 @@ function loadAssetGroup(group) {
 }
 
 function settlePhoneViewport() {
-  if (!document.documentElement.classList.contains("is-phone-landscape")) return;
+  if (!document.documentElement.classList.contains("is-phone-landscape"))
+    return;
   window.scrollTo(0, 0);
   window.syncPhoneFrame?.(true);
   requestAnimationFrame(() => {
@@ -546,7 +549,9 @@ function writeProfileCache(uid, data) {
     }
     if (key === "spaceItemRespawns" && value && typeof value === "object") {
       plain[key] = Object.fromEntries(
-        Object.entries(value).filter(([, deadline]) => Number.isFinite(deadline)),
+        Object.entries(value).filter(([, deadline]) =>
+          Number.isFinite(deadline),
+        ),
       );
       return;
     }
@@ -641,7 +646,7 @@ async function loadAccountProfile(user) {
     "ゲスト";
 
   if (nickname !== "ゲスト" && user.displayName !== nickname) {
-    updateProfile(user, { displayName: nickname }).catch(() => { });
+    updateProfile(user, { displayName: nickname }).catch(() => {});
   }
 
   return {
@@ -665,8 +670,11 @@ function prefetchProfile(user) {
   const revision = progressRevision;
   profilePrefetch = getDoc(doc(db, "users", user.uid))
     .then((snapshot) => {
-      if (version !== sessionVersion || revision !== progressRevision ||
-        auth.currentUser?.uid !== user.uid) {
+      if (
+        version !== sessionVersion ||
+        revision !== progressRevision ||
+        auth.currentUser?.uid !== user.uid
+      ) {
         return pendingGuestDocData;
       }
       if (snapshot.exists()) {
@@ -817,7 +825,7 @@ guestForm.addEventListener("submit", async (event) => {
 logoutButton.addEventListener("click", () => {
   const confirmed = confirm(
     "ログアウトしますか？\n" +
-    "ゲストのまま終了すると、進み具合は保存されません。",
+      "ゲストのまま終了すると、進み具合は保存されません。",
   );
 
   if (!confirmed) return;
@@ -844,14 +852,14 @@ logoutButton.addEventListener("click", () => {
     : user.isAnonymous
       ? user.delete()
       : presence
-        .catch((error) => {
-          console.warn("オンライン状態の更新に失敗:", error);
-        })
-        .then(() => signOut(auth));
+          .catch((error) => {
+            console.warn("オンライン状態の更新に失敗:", error);
+          })
+          .then(() => signOut(auth));
 
   ending.catch((error) => {
     console.error("ログアウトエラー:", error);
-    return signOut(auth).catch(() => { });
+    return signOut(auth).catch(() => {});
   });
 });
 
@@ -1025,15 +1033,15 @@ registerForm.addEventListener("submit", async (event) => {
       registerMode === "guest"
         ? { ...currentUserData, isOnline: true, lastActiveMs: Date.now() }
         : {
-          nickname,
-          avatar: "pink",
-          friendshipPoints: 0,
-          bio: "地底でのんびり暮らしてます。よろしくお願いします！",
-          tags: ["デザイン", "カフェ巡り", "音楽"],
-          houseLocation: "第3層・右下エリア",
-          isOnline: true,
-          lastActiveMs: Date.now(),
-        };
+            nickname,
+            avatar: "pink",
+            friendshipPoints: 0,
+            bio: "地底でのんびり暮らしてます。よろしくお願いします！",
+            tags: ["デザイン", "カフェ巡り", "音楽"],
+            houseLocation: "第3層・右下エリア",
+            isOnline: true,
+            lastActiveMs: Date.now(),
+          };
 
     await setDoc(
       doc(db, "users", user.uid),
@@ -1045,7 +1053,7 @@ registerForm.addEventListener("submit", async (event) => {
     );
     if (userData.nickname) {
       await updateProfile(user, { displayName: userData.nickname }).catch(
-        () => { },
+        () => {},
       );
     }
 
@@ -1194,7 +1202,9 @@ let activityClaimNoteTimer = 0;
 
 function loadPendingActivityItems() {
   try {
-    const saved = JSON.parse(sessionStorage.getItem(PENDING_ACTIVITY_KEY) || "[]");
+    const saved = JSON.parse(
+      sessionStorage.getItem(PENDING_ACTIVITY_KEY) || "[]",
+    );
     if (!Array.isArray(saved)) return [];
     return saved.flatMap((item) => {
       const source = item?.source;
@@ -1212,7 +1222,10 @@ function loadPendingActivityItems() {
 let pendingActivityItems = loadPendingActivityItems();
 
 function savePendingActivityItems() {
-  sessionStorage.setItem(PENDING_ACTIVITY_KEY, JSON.stringify(pendingActivityItems));
+  sessionStorage.setItem(
+    PENDING_ACTIVITY_KEY,
+    JSON.stringify(pendingActivityItems),
+  );
 }
 
 function renderActivityClaim() {
@@ -1225,7 +1238,9 @@ function renderActivityClaim() {
   button.classList.toggle("is-ready", total > 0);
   button.setAttribute(
     "aria-label",
-    total > 0 ? `たまっているアイテムを${total}個もらう` : "もらえるアイテムはまだない",
+    total > 0
+      ? `たまっているアイテムを${total}個もらう`
+      : "もらえるアイテムはまだない",
   );
   count.hidden = total === 0;
   count.textContent = String(total);
@@ -1370,11 +1385,13 @@ function storyClearStorageKey(field, uid = currentUserId) {
 }
 
 function readLegacyFriendship(uid = currentUserId) {
-  if (!uid || auth.currentUser?.uid !== uid || auth.currentUser.isAnonymous) return {};
+  if (!uid || auth.currentUser?.uid !== uid || auth.currentUser.isAnonymous)
+    return {};
   try {
     const clears = {};
     for (const field of STORY_CLEAR_FIELDS) {
-      if (localStorage.getItem(storyClearStorageKey(field, uid)) === "1") clears[field] = true;
+      if (localStorage.getItem(storyClearStorageKey(field, uid)) === "1")
+        clears[field] = true;
     }
     return { points: localStorage.getItem(`deepys-friendship:${uid}`), clears };
   } catch {
@@ -1409,7 +1426,9 @@ function applyFriendshipDelta(delta, { storyField, preview = false } = {}) {
   const uid = currentUserId;
   const version = sessionVersion;
   const sameSession = () =>
-    version === sessionVersion && uid === currentUserId && auth.currentUser?.uid === uid;
+    version === sessionVersion &&
+    uid === currentUserId &&
+    auth.currentUser?.uid === uid;
   const apply = (result) => {
     progressRevision += 1;
     Object.assign(currentUserData, result.fields);
@@ -1430,7 +1449,9 @@ function applyFriendshipDelta(delta, { storyField, preview = false } = {}) {
   };
 
   if (!progressCanBeSaved()) {
-    const change = apply(friendshipChange(currentUserData, {}, delta, storyField));
+    const change = apply(
+      friendshipChange(currentUserData, {}, delta, storyField),
+    );
     return { delta: change.delta, saved: Promise.resolve(change) };
   }
 
@@ -1444,7 +1465,10 @@ function applyFriendshipDelta(delta, { storyField, preview = false } = {}) {
     visibleDelta = syncFriendshipPill() - before;
   }
   const removePreview = () => {
-    if (pending) pendingFriendshipDeltas = pendingFriendshipDeltas.filter((change) => change !== pending);
+    if (pending)
+      pendingFriendshipDeltas = pendingFriendshipDeltas.filter(
+        (change) => change !== pending,
+      );
   };
 
   const write = friendshipWrites.then(async () => {
@@ -1454,36 +1478,46 @@ function applyFriendshipDelta(delta, { storyField, preview = false } = {}) {
     return runTransaction(db, async (transaction) => {
       const snapshot = await transaction.get(userRef);
       if (!sameSession()) return null;
-      const change = friendshipChange(snapshot.data() || {}, legacy, delta, storyField);
+      const change = friendshipChange(
+        snapshot.data() || {},
+        legacy,
+        delta,
+        storyField,
+      );
       transaction.set(userRef, change.fields, { merge: true });
       return change;
     });
   });
-  const saved = write.then((result) => {
-    removePreview();
-    return sameSession() && result ? apply(result) : null;
-  }, (error) => {
-    removePreview();
-    if (pending && sameSession()) {
-      syncFriendshipPill();
-      friendshipSaveStatus.textContent = "友情ポイントを保存できませんでした";
-    }
-    throw error;
-  });
+  const saved = write.then(
+    (result) => {
+      removePreview();
+      return sameSession() && result ? apply(result) : null;
+    },
+    (error) => {
+      removePreview();
+      if (pending && sameSession()) {
+        syncFriendshipPill();
+        friendshipSaveStatus.textContent = "友情ポイントを保存できませんでした";
+      }
+      throw error;
+    },
+  );
   friendshipWrites = saved.catch(() => {});
   return { delta: visibleDelta, saved };
 }
 
 function awardStoryFriendship(storyField, message, onSaved) {
   const version = sessionVersion;
-  applyFriendshipDelta(STORY_FRIENDSHIP_REWARD, { storyField }).saved
-    .then((result) => {
-      if (version === sessionVersion && result) onSaved?.(result.fields.friendshipPoints);
+  applyFriendshipDelta(STORY_FRIENDSHIP_REWARD, { storyField })
+    .saved.then((result) => {
+      if (version === sessionVersion && result)
+        onSaved?.(result.fields.friendshipPoints);
     })
     .catch((error) => {
       console.error("友情ポイントの保存エラー:", error);
       if (version === sessionVersion && message) {
-        message.textContent = "クリア！ 友情ポイントを保存できませんでした。接続を確認して、もう一度遊んでね。";
+        message.textContent =
+          "クリア！ 友情ポイントを保存できませんでした。接続を確認して、もう一度遊んでね。";
       }
     });
 }
@@ -1568,7 +1602,7 @@ const zukanEntries = [
     signatureImage: "./images/hitopy-sign.webp",
     occupation: "建築家",
     likes: "海、海洋生物",
-    found: "まだうっていない",
+    found: "建設現場",
     note: "地底に素敵な家を建てるのが夢。みんなの暮らしをつなぐ建築家。",
     tool: "ポケットに入った道具",
     surprise: "完成した家より、まだ建っていない家の話が好き。",
@@ -1608,8 +1642,7 @@ const zukanEntries = [
     note: "DEEPYの友達。地底でできる砂のサーフィンを仕事にしている。",
     tool: "ザーフボード",
     surprise: "地底に海はまだないので、砂の上でサーフィンをしている。",
-    memo:
-      "地上の海を、いつか地底にも作るのが夢。小さいころからDEEPYに地上の話を聞いていて、海が地上の7割を占めると知ってから、この遊びを考えた。",
+    memo: "地上の海を、いつか地底にも作るのが夢。小さいころからDEEPYに地上の話を聞いていて、海が地上の7割を占めると知ってから、この遊びを考えた。",
   },
 ];
 
@@ -1622,9 +1655,11 @@ function recordZukanDiscovery(field) {
   if (!progressCanBeSaved()) return;
 
   writeProfileCache(currentUserId, currentUserData);
-  setDoc(doc(db, "users", currentUserId), fields, { merge: true }).catch((error) => {
-    console.warn("図鑑の発見記録を保存できませんでした:", error);
-  });
+  setDoc(doc(db, "users", currentUserId), fields, { merge: true }).catch(
+    (error) => {
+      console.warn("図鑑の発見記録を保存できませんでした:", error);
+    },
+  );
 }
 
 diagnosisViewContent.addEventListener("deepys:diagnosis-completed", () => {
@@ -1633,7 +1668,9 @@ diagnosisViewContent.addEventListener("deepys:diagnosis-completed", () => {
 });
 
 diagnosisViewContent.addEventListener("deepys:diagnosis-visit", (event) => {
-  switchUndergroundView("space", { visitCharacterId: event.detail.characterId });
+  switchUndergroundView("space", {
+    visitCharacterId: event.detail.characterId,
+  });
 });
 
 function isZukanEntryUnlocked(entry, legacyClears) {
@@ -1680,8 +1717,11 @@ function renderZukanIndex() {
     button.className = "field-sticker";
     button.dataset.character = entry.id;
     button.classList.toggle("is-locked", !unlocked);
-    if (!unlocked) button.setAttribute("aria-label", `未発見。${entry.unlockHint}`);
-    const image = unlocked ? (entry.fullImage ?? entry.image) : entry.lockedImage;
+    if (!unlocked)
+      button.setAttribute("aria-label", `未発見。${entry.unlockHint}`);
+    const image = unlocked
+      ? (entry.fullImage ?? entry.image)
+      : entry.lockedImage;
     button.innerHTML = `
       <span class="field-full-art"><img src="${image}" alt="" /></span>
       <span class="field-sticker-label">
@@ -1771,12 +1811,16 @@ function renderZukanFile(entryId) {
         </header>
         <div class="field-file-notes">
           <dl class="field-facts">
-            ${facts.map(([label, value, className]) => `
+            ${facts
+              .map(
+                ([label, value, className]) => `
               <div${className ? ` class="${className}"` : ""}>
                 <dt>${label}</dt>
                 <dd>${value}</dd>
               </div>
-            `).join("")}
+            `,
+              )
+              .join("")}
           </dl>
         </div>
       </div>
@@ -1785,10 +1829,14 @@ function renderZukanFile(entryId) {
           <div class="field-full-art">
             <img src="${entry.fullImage ?? entry.image}" alt="${entry.name}の全身" />
           </div>
-          ${entry.signatureImage ? `
+          ${
+            entry.signatureImage
+              ? `
           <figcaption>
             <img class="field-signature" src="${entry.signatureImage}" alt="${entry.name}のサイン" />
-          </figcaption>` : ""}
+          </figcaption>`
+              : ""
+          }
         </figure>
       </div>
     `;
@@ -1957,12 +2005,16 @@ function showChippyClearScreen() {
   resetChippyGame();
   updateChippyPrev();
   switchUndergroundView("story");
-  if (beginStoryThanks("chippy", sayChippyThanks, () => {
-    chippyDialogue.hidden = true;
-    if (presentStoryReward("chippy", () => switchUndergroundView("home"))) return;
-    chippyClearPanel.hidden = false;
-    storyViewContent.classList.add("is-cleared");
-  })) return;
+  if (
+    beginStoryThanks("chippy", sayChippyThanks, () => {
+      chippyDialogue.hidden = true;
+      if (presentStoryReward("chippy", () => switchUndergroundView("home")))
+        return;
+      chippyClearPanel.hidden = false;
+      storyViewContent.classList.add("is-cleared");
+    })
+  )
+    return;
   chippyDialogue.hidden = true;
   chippyClearPanel.hidden = false;
   storyViewContent.classList.add("is-cleared");
@@ -2015,7 +2067,12 @@ function cancelChippyReveal() {
 function revealChippyCrystal(alreadyCleared) {
   chippyGame.hidden = true;
   storyViewContent.classList.remove("is-playing");
-  if (beginStoryThanks("chippy", sayChippyThanks, () => finishChippyThanks(alreadyCleared))) return;
+  if (
+    beginStoryThanks("chippy", sayChippyThanks, () =>
+      finishChippyThanks(alreadyCleared),
+    )
+  )
+    return;
   showChippyFinish(
     alreadyCleared
       ? "ありがとう！　またクリスタルを見つけてくれたね。友情ポイントは、このまえ渡してあるよ。"
@@ -2037,7 +2094,8 @@ function absorbChippyMound(mound) {
       button.disabled = true;
     });
     const alreadyCleared = isChippyStoryCleared();
-    if (!alreadyCleared) awardStoryFriendship("chippyCleared", chippyFinishMessage);
+    if (!alreadyCleared)
+      awardStoryFriendship("chippyCleared", chippyFinishMessage);
     sayChippy("あった！　クリスタルだ！", "");
     chippyDialogueNext.hidden = true;
     const token = ++chippyRevealToken;
@@ -2047,7 +2105,12 @@ function absorbChippyMound(mound) {
       held = true;
       window.setTimeout(() => {
         if (token !== chippyRevealToken) return;
-        if (!storyViewContent || storyViewContent.hidden || activeStoryId !== "chippy") return;
+        if (
+          !storyViewContent ||
+          storyViewContent.hidden ||
+          activeStoryId !== "chippy"
+        )
+          return;
         revealChippyCrystal(alreadyCleared);
       }, 1600);
     };
@@ -2173,7 +2236,7 @@ chippyGameStart?.addEventListener("click", (event) => {
   startChippyGame();
 });
 
-  document.addEventListener("keydown", (event) => {
+document.addEventListener("keydown", (event) => {
   if (!storyViewContent || storyViewContent.hidden) return;
   if (isStoryItemRewardOpen()) return;
   if (event.key !== "Enter" && event.key !== " ") return;
@@ -2245,8 +2308,14 @@ const MELODY_THEMES = [
         file: "sheet-music-jemstone01.webp",
         notes: [1318.51, 1567.98, 1975.53],
       },
-      { file: "sheet-music-jemstone02.webp", notes: [987.77, 1174.66, 1479.98] },
-      { file: "sheet-music-jemstone03.webp", notes: [1567.98, 1174.66, 987.77] },
+      {
+        file: "sheet-music-jemstone02.webp",
+        notes: [987.77, 1174.66, 1479.98],
+      },
+      {
+        file: "sheet-music-jemstone03.webp",
+        notes: [1567.98, 1174.66, 987.77],
+      },
     ],
   },
   {
@@ -2454,12 +2523,16 @@ function showSimpyClearScreen() {
   resetStoryMelodyPanel();
   updateSimpyPrev();
   switchUndergroundView("story");
-  if (beginStoryThanks("simpy", saySimpyThanks, () => {
-    if (simpyDialogue) simpyDialogue.hidden = true;
-    if (presentStoryReward("simpy", () => switchUndergroundView("home"))) return;
-    if (simpyClearPanel) simpyClearPanel.hidden = false;
-    simpyStoryView?.classList.add("is-cleared");
-  })) return;
+  if (
+    beginStoryThanks("simpy", saySimpyThanks, () => {
+      if (simpyDialogue) simpyDialogue.hidden = true;
+      if (presentStoryReward("simpy", () => switchUndergroundView("home")))
+        return;
+      if (simpyClearPanel) simpyClearPanel.hidden = false;
+      simpyStoryView?.classList.add("is-cleared");
+    })
+  )
+    return;
   if (simpyDialogue) simpyDialogue.hidden = true;
   if (simpyClearPanel) simpyClearPanel.hidden = false;
   simpyStoryView?.classList.add("is-cleared");
@@ -2685,7 +2758,13 @@ function renderMelodyCards() {
       previewMeasure(measure);
     });
     card.addEventListener("pointerdown", (event) => {
-      if (!event.isPrimary || event.button !== 0 || melodyAwaitingNext || melodyPhase !== "sort") return;
+      if (
+        !event.isPrimary ||
+        event.button !== 0 ||
+        melodyAwaitingNext ||
+        melodyPhase !== "sort"
+      )
+        return;
       if (event.target.closest("button")) return;
       const pointerId = event.pointerId;
       const originX = event.clientX;
@@ -2706,7 +2785,10 @@ function renderMelodyCards() {
       const paintOver = (id) => {
         melodyStaffEl.querySelectorAll(".melody-card").forEach((item) => {
           if (item.classList.contains("melody-drag-ghost")) return;
-          item.classList.toggle("is-over", Boolean(id) && item.dataset.id === id);
+          item.classList.toggle(
+            "is-over",
+            Boolean(id) && item.dataset.id === id,
+          );
         });
       };
       const stop = () => {
@@ -2714,7 +2796,8 @@ function renderMelodyCards() {
         document.removeEventListener("pointermove", move);
         document.removeEventListener("pointerup", finish);
         document.removeEventListener("pointercancel", finish);
-        if (card.hasPointerCapture?.(pointerId)) card.releasePointerCapture(pointerId);
+        if (card.hasPointerCapture?.(pointerId))
+          card.releasePointerCapture(pointerId);
       };
       const notePinch = (ev) => {
         if (finished || ev.pointerId === pointerId) return;
@@ -2722,7 +2805,11 @@ function renderMelodyCards() {
       };
       const move = (ev) => {
         if (finished || ev.pointerId !== pointerId) return;
-        if (!dragging && Math.hypot(ev.clientX - originX, ev.clientY - originY) < 8) return;
+        if (
+          !dragging &&
+          Math.hypot(ev.clientX - originX, ev.clientY - originY) < 8
+        )
+          return;
         if (!dragging) {
           dragging = true;
           try {
@@ -2853,7 +2940,7 @@ async function playTargetSequence({ replay }) {
     );
     melodyWaiters.push({
       timer,
-      resolve: () => { },
+      resolve: () => {},
       token,
     });
   });
@@ -2993,7 +3080,10 @@ function completeStoryMelody() {
   melodyPhase = "done";
   if (melodyPlayEl) melodyPlayEl.hidden = true;
   simpyStoryView?.classList.remove("is-playing");
-  if (beginStoryThanks("simpy", saySimpyThanks, () => finishSimpyThanks(already))) return;
+  if (
+    beginStoryThanks("simpy", saySimpyThanks, () => finishSimpyThanks(already))
+  )
+    return;
   if (simpyDialogue) simpyDialogue.hidden = true;
   if (simpyFinishMessage) {
     simpyFinishMessage.textContent = already
@@ -3471,7 +3561,13 @@ function spawnRhythmNote(spec) {
   } else {
     button.textContent = label;
   }
-  const note = { el: button, good: spec.good, y: -110, done: false, soundIndex };
+  const note = {
+    el: button,
+    good: spec.good,
+    y: -110,
+    done: false,
+    soundIndex,
+  };
   button.addEventListener("click", (event) => {
     event.stopPropagation();
     if (!note.good) {
@@ -3673,10 +3769,13 @@ function sayHitopyThanks(line, more) {
 
 function finishHitopyThanks(alreadyCleared) {
   if (hitopyDialogue) hitopyDialogue.hidden = true;
-  if (presentStoryReward("hitopy", () => {
-    stopHitopyGame();
-    switchUndergroundView("home");
-  })) return;
+  if (
+    presentStoryReward("hitopy", () => {
+      stopHitopyGame();
+      switchUndergroundView("home");
+    })
+  )
+    return;
   if (hitopyFinishMessage) {
     hitopyFinishMessage.textContent = alreadyCleared
       ? "ありがとう。またリズムを合わせてくれたね。友情ポイントは、このまえ渡してあるよ。"
@@ -3719,15 +3818,21 @@ function showHitopyClearScreen() {
   stopHitopyGame();
   hitopyStoryView?.classList.add("is-built");
   switchUndergroundView("story");
-  if (beginStoryThanks("hitopy", sayHitopyThanks, () => {
-    if (hitopyDialogue) hitopyDialogue.hidden = true;
-    if (presentStoryReward("hitopy", () => {
-      stopHitopyGame();
-      switchUndergroundView("home");
-    })) return;
-    if (hitopyClearPanel) hitopyClearPanel.hidden = false;
-    hitopyStoryView?.classList.add("is-cleared", "is-built");
-  })) return;
+  if (
+    beginStoryThanks("hitopy", sayHitopyThanks, () => {
+      if (hitopyDialogue) hitopyDialogue.hidden = true;
+      if (
+        presentStoryReward("hitopy", () => {
+          stopHitopyGame();
+          switchUndergroundView("home");
+        })
+      )
+        return;
+      if (hitopyClearPanel) hitopyClearPanel.hidden = false;
+      hitopyStoryView?.classList.add("is-cleared", "is-built");
+    })
+  )
+    return;
   if (hitopyDialogue) hitopyDialogue.hidden = true;
   if (hitopyClearPanel) hitopyClearPanel.hidden = false;
   hitopyStoryView?.classList.add("is-cleared", "is-built");
@@ -3786,7 +3891,12 @@ function finishHitopyBuild() {
   hitopyStoryView?.classList.add("is-built");
   setHitopyBuildingLook(false);
   if (hitopyGame) hitopyGame.hidden = true;
-  if (beginStoryThanks("hitopy", sayHitopyThanks, () => finishHitopyThanks(already))) return;
+  if (
+    beginStoryThanks("hitopy", sayHitopyThanks, () =>
+      finishHitopyThanks(already),
+    )
+  )
+    return;
   if (hitopyDialogue) hitopyDialogue.hidden = true;
   if (hitopyFinishMessage) {
     hitopyFinishMessage.textContent = already
@@ -3955,7 +4065,12 @@ function clearNasupyDrag() {
 }
 
 function noteNasupyPinch(event) {
-  if (!nasupyDrag || nasupyDrag.native || event.pointerId === nasupyDrag.pointerId) return;
+  if (
+    !nasupyDrag ||
+    nasupyDrag.native ||
+    event.pointerId === nasupyDrag.pointerId
+  )
+    return;
   clearNasupyDrag();
 }
 
@@ -4041,10 +4156,13 @@ function sayNasupyThanks(line, more) {
 
 function finishNasupyThanks(alreadyCleared) {
   if (nasupyDialogue) nasupyDialogue.hidden = true;
-  if (presentStoryReward("nasupy", () => {
-    stopNasupyGame();
-    switchUndergroundView("home");
-  })) return;
+  if (
+    presentStoryReward("nasupy", () => {
+      stopNasupyGame();
+      switchUndergroundView("home");
+    })
+  )
+    return;
   if (nasupyFinishMessage) {
     nasupyFinishMessage.textContent = alreadyCleared
       ? "ありがとう。また新しい薬を一緒に作ってくれたね。友情ポイントは、このまえ渡してあるよ。"
@@ -4087,15 +4205,21 @@ function showNasupyClearScreen() {
   nasupyShowingClear = true;
   stopNasupyGame();
   switchUndergroundView("story");
-  if (beginStoryThanks("nasupy", sayNasupyThanks, () => {
-    if (nasupyDialogue) nasupyDialogue.hidden = true;
-    if (presentStoryReward("nasupy", () => {
-      stopNasupyGame();
-      switchUndergroundView("home");
-    })) return;
-    if (nasupyClearPanel) nasupyClearPanel.hidden = false;
-    nasupyStoryView?.classList.add("is-cleared");
-  })) return;
+  if (
+    beginStoryThanks("nasupy", sayNasupyThanks, () => {
+      if (nasupyDialogue) nasupyDialogue.hidden = true;
+      if (
+        presentStoryReward("nasupy", () => {
+          stopNasupyGame();
+          switchUndergroundView("home");
+        })
+      )
+        return;
+      if (nasupyClearPanel) nasupyClearPanel.hidden = false;
+      nasupyStoryView?.classList.add("is-cleared");
+    })
+  )
+    return;
   if (nasupyDialogue) nasupyDialogue.hidden = true;
   if (nasupyClearPanel) nasupyClearPanel.hidden = false;
   nasupyStoryView?.classList.add("is-cleared");
@@ -4139,7 +4263,12 @@ function finishNasupyGame() {
   clearNasupyDrag();
   if (nasupyGame) nasupyGame.hidden = true;
   nasupyStoryView?.classList.remove("is-playing");
-  if (beginStoryThanks("nasupy", sayNasupyThanks, () => finishNasupyThanks(already))) return;
+  if (
+    beginStoryThanks("nasupy", sayNasupyThanks, () =>
+      finishNasupyThanks(already),
+    )
+  )
+    return;
   if (nasupyDialogue) nasupyDialogue.hidden = true;
   if (nasupyFinishMessage) {
     nasupyFinishMessage.textContent = already
@@ -4211,7 +4340,8 @@ function positionNasupyGhost(ghost, x, y) {
 
 function beginNasupyDrag(event) {
   if (nasupyLocked || !nasupyPlaying) return;
-  if (!event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) return;
+  if (!event.isPrimary || (event.pointerType === "mouse" && event.button !== 0))
+    return;
   const item = event.currentTarget;
   if (item.classList.contains("is-used")) return;
   event.stopPropagation();
@@ -4241,7 +4371,13 @@ function moveNasupyDrag(event) {
   )
     return;
   if (!nasupyDrag.armed) {
-    if (Math.hypot(event.clientX - nasupyDrag.originX, event.clientY - nasupyDrag.originY) < 8) return;
+    if (
+      Math.hypot(
+        event.clientX - nasupyDrag.originX,
+        event.clientY - nasupyDrag.originY,
+      ) < 8
+    )
+      return;
     armNasupyDrag(event);
   }
   nasupyDrag.x = event.clientX;
@@ -4262,7 +4398,8 @@ function endNasupyDrag(event) {
   const x = event.clientX || nasupyDrag.x;
   const y = event.clientY || nasupyDrag.y;
   const id = nasupyDrag.id;
-  const dropped = armed && event.type !== "pointercancel" && nasupyPointerHitsBowl(x, y);
+  const dropped =
+    armed && event.type !== "pointercancel" && nasupyPointerHitsBowl(x, y);
   clearNasupyDrag();
   if (dropped) placeNasupyIngredient(id);
 }
@@ -4464,7 +4601,9 @@ const takePhotoButton = document.getElementById("take-photo");
 const pausePhotoButton = document.getElementById("pause-photo");
 const resetPhotoButton = document.getElementById("reset-photo");
 const downloadPhotoLink = document.getElementById("download-photo");
-const togglePhotoCornersButton = document.getElementById("toggle-photo-corners");
+const togglePhotoCornersButton = document.getElementById(
+  "toggle-photo-corners",
+);
 const frameChoices = document.querySelectorAll(".frame-choice");
 const frameImages = document.querySelectorAll("[data-frame-image]");
 const PHOTO_COUNTDOWN_MS = 3000;
@@ -4713,7 +4852,10 @@ takePhotoButton.addEventListener("click", async () => {
 pausePhotoButton.addEventListener("click", () => {
   window.clearTimeout(photoCountdownTimeout);
   photoCountdownTimeout = null;
-  photoCountdownRemaining = Math.max(1, photoCountdownDeadline - performance.now());
+  photoCountdownRemaining = Math.max(
+    1,
+    photoCountdownDeadline - performance.now(),
+  );
   takePhotoButton.disabled = false;
   pausePhotoButton.disabled = true;
 });
@@ -4801,7 +4943,8 @@ async function capturePhoto() {
   // 共有メニューはボタンを押した瞬間に開く必要があるので、ファイルは先に作っておく
   photoFile = null;
   canvas.toBlob((blob) => {
-    if (blob) photoFile = new File([blob], "deepys-photo.png", { type: "image/png" });
+    if (blob)
+      photoFile = new File([blob], "deepys-photo.png", { type: "image/png" });
   }, "image/png");
   cameraResult.hidden = false;
   downloadPhotoLink.hidden = false;
@@ -4906,7 +5049,7 @@ function endBrowserSession() {
       doc(db, "users", uid),
       { isOnline: false, lastActiveMs: Date.now() },
       { merge: true },
-    ).catch(() => { });
+    ).catch(() => {});
   }
   if (heartbeatTimer) {
     clearInterval(heartbeatTimer);
@@ -4981,19 +5124,29 @@ const space = createSpaceView({
       pendingGuestDocData = { ...pendingGuestDocData, ...fields };
     writeProfileCache(currentUserId, currentUserData);
     if (!nicknameChanged) return;
-    updateProfile(auth.currentUser, { displayName: fields.nickname }).catch(() => { });
+    updateProfile(auth.currentUser, { displayName: fields.nickname }).catch(
+      () => {},
+    );
     touchMelodyProfile();
   },
   onFriendshipChange: (delta) => applyFriendshipDelta(delta, { preview: true }),
 });
 
 const storyItemReward = document.getElementById("story-item-reward");
-const storyItemRewardBubble = document.getElementById("story-item-reward-bubble");
-const storyItemRewardCharacter = document.getElementById("story-item-reward-character");
+const storyItemRewardBubble = document.getElementById(
+  "story-item-reward-bubble",
+);
+const storyItemRewardCharacter = document.getElementById(
+  "story-item-reward-character",
+);
 const storyItemRewardItem = document.getElementById("story-item-reward-item");
 const storyItemRewardName = document.getElementById("story-item-reward-name");
-const storyItemRewardPercent = document.getElementById("story-item-reward-percent");
-const storyItemRewardStatus = document.getElementById("story-item-reward-status");
+const storyItemRewardPercent = document.getElementById(
+  "story-item-reward-percent",
+);
+const storyItemRewardStatus = document.getElementById(
+  "story-item-reward-status",
+);
 const storyItemRewardClose = document.getElementById("story-item-reward-close");
 let storyRewardCloseAction = null;
 let itemRewardSource = null;
@@ -5060,7 +5213,8 @@ function showItemReward({
     storyItemRewardItem.src = image;
     storyItemRewardItem.alt = "";
   }
-  if (storyItemRewardName) storyItemRewardName.textContent = `${name}をゲット！`;
+  if (storyItemRewardName)
+    storyItemRewardName.textContent = `${name}をゲット！`;
   if (showFriendship && storyItemRewardPercent) {
     storyItemRewardPercent.textContent = `${STORY_FRIENDSHIP_REWARD}%`;
   }
@@ -5117,18 +5271,20 @@ function openActivityTotal(items) {
     groups.set(item.id, group);
   });
   number.textContent = String(items.length);
-  list.replaceChildren(...[...groups.values()].map((item) => {
-    const row = document.createElement("li");
-    const image = document.createElement("img");
-    image.src = item.image;
-    image.alt = "";
-    const name = document.createElement("span");
-    name.textContent = item.name;
-    const count = document.createElement("strong");
-    count.textContent = `×${item.count}`;
-    row.append(image, name, count);
-    return row;
-  }));
+  list.replaceChildren(
+    ...[...groups.values()].map((item) => {
+      const row = document.createElement("li");
+      const image = document.createElement("img");
+      image.src = item.image;
+      image.alt = "";
+      const name = document.createElement("span");
+      name.textContent = item.name;
+      const count = document.createElement("strong");
+      count.textContent = `×${item.count}`;
+      row.append(image, name, count);
+      return row;
+    }),
+  );
   if (!dialog.open) dialog.show();
 }
 
@@ -5152,13 +5308,14 @@ function claimActivityRewards() {
     image: latest.image,
     name: latest.name,
     showFriendship: false,
-    onClose: latest.source === "camera"
-      ? () => {
-          if (!downloadPhotoLink.hidden) {
-            downloadPhotoLink.focus({ preventScroll: true });
+    onClose:
+      latest.source === "camera"
+        ? () => {
+            if (!downloadPhotoLink.hidden) {
+              downloadPhotoLink.focus({ preventScroll: true });
+            }
           }
-        }
-      : null,
+        : null,
     source: latest.source,
   });
   if (!opened) {
@@ -5169,7 +5326,8 @@ function claimActivityRewards() {
   }
   if (items.length > 1) openActivityTotal(items);
   if (storyItemRewardStatus) {
-    storyItemRewardStatus.textContent = "交流スペースのアイテムボックスに保存中…";
+    storyItemRewardStatus.textContent =
+      "交流スペースのアイテムボックスに保存中…";
   }
   const finish = (savedToBox) => {
     if (
@@ -5190,27 +5348,35 @@ function claimActivityRewards() {
     renderActivityClaim();
     finish(false);
   };
-  space.saveItems(items).then((savedToBox) => {
-    if (!savedToBox) {
+  space.saveItems(items).then(
+    (savedToBox) => {
+      if (!savedToBox) {
+        restore();
+        return;
+      }
+      finish(true);
+    },
+    (error) => {
+      console.error("アイテムの保存エラー:", error);
       restore();
-      return;
-    }
-    finish(true);
-  }, (error) => {
-    console.error("アイテムの保存エラー:", error);
-    restore();
-  });
+    },
+  );
 }
 
-document.getElementById("activity-claim")?.addEventListener("click", claimActivityRewards);
-document.getElementById("activity-claim-total-close")?.addEventListener("click", () => {
-  document.getElementById("activity-claim-total")?.close();
-});
+document
+  .getElementById("activity-claim")
+  ?.addEventListener("click", claimActivityRewards);
+document
+  .getElementById("activity-claim-total-close")
+  ?.addEventListener("click", () => {
+    document.getElementById("activity-claim-total")?.close();
+  });
 renderActivityClaim();
 
 function presentActivityReward(source) {
   const host = ACTIVITY_ITEM_HOSTS[source];
-  if (!host || (isStoryItemRewardOpen() && itemRewardSource === "story")) return false;
+  if (!host || (isStoryItemRewardOpen() && itemRewardSource === "story"))
+    return false;
   const rolled = space.awardRandomItem?.(source);
   if (!rolled?.item) return false;
   if (isStoryItemRewardOpen()) hideStoryItemReward();
@@ -5227,7 +5393,8 @@ function presentActivityReward(source) {
   });
   if (!opened) return false;
   if (storyItemRewardStatus) {
-    storyItemRewardStatus.textContent = "交流スペースのアイテムボックスに保存中…";
+    storyItemRewardStatus.textContent =
+      "交流スペースのアイテムボックスに保存中…";
   }
   const finish = (savedToBox) => {
     if (
@@ -5308,11 +5475,15 @@ storyItemRewardClose?.addEventListener("click", (event) => {
   closeStoryItemReward();
 });
 document.querySelectorAll(".chippy-story-back").forEach((button) => {
-  button.addEventListener("click", (event) => {
-    if (!isStoryItemRewardOpen()) return;
-    event.stopPropagation();
-    closeStoryItemReward();
-  }, true);
+  button.addEventListener(
+    "click",
+    (event) => {
+      if (!isStoryItemRewardOpen()) return;
+      event.stopPropagation();
+      closeStoryItemReward();
+    },
+    true,
+  );
 });
 storyItemReward?.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
@@ -5486,7 +5657,7 @@ async function signInWithGoogle() {
     };
     googleAuthMessage(
       messages[error.code] ||
-      "ログインを完了できませんでした。もう一度試してね。",
+        "ログインを完了できませんでした。もう一度試してね。",
     );
   } finally {
     buttons.forEach((button) => {
@@ -5534,7 +5705,10 @@ const PHOTO_DATA = /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/]+=*$/;
 function timeoutSignal(ms) {
   if (AbortSignal.timeout) return AbortSignal.timeout(ms);
   const controller = new AbortController();
-  setTimeout(() => controller.abort(new DOMException("Timeout", "TimeoutError")), ms);
+  setTimeout(
+    () => controller.abort(new DOMException("Timeout", "TimeoutError")),
+    ms,
+  );
   return controller.signal;
 }
 
@@ -5546,7 +5720,9 @@ function anySignal(signals) {
       controller.abort(signal.reason);
       break;
     }
-    signal.addEventListener("abort", () => controller.abort(signal.reason), { once: true });
+    signal.addEventListener("abort", () => controller.abort(signal.reason), {
+      once: true,
+    });
   }
   return controller.signal;
 }
@@ -5705,7 +5881,8 @@ function setupPhotoSharing() {
     } catch (error) {
       if (signal.aborted) return;
       console.error("写真の共有に失敗:", error);
-      status.textContent = "QRコードを作れませんでした。写真はダウンロードできます。";
+      status.textContent =
+        "QRコードを作れませんでした。写真はダウンロードできます。";
     } finally {
       if (upload?.signal === signal) upload = null;
     }

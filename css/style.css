@@ -25,6 +25,19 @@
   overflow: hidden;
 }
 
+/* 横長のスマホでは、背景イラスト全体（キャラクターとロゴ）が画面内に収まる */
+html.is-phone-landscape .first-view {
+  height: 100dvh;
+  background-size: contain;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .first-view {
+    height: 100dvh;
+    background-size: contain;
+  }
+}
+
 .entry-title {
   position: absolute;
   width: 1px;

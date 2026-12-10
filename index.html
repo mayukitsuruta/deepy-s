@@ -3,7 +3,6 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#2a1a10" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -20,50 +19,109 @@
     }
 
     // スマホの横画面は、PCと同じ幅の画面を縮めて1画面に収める。
-    // 最初の大きさよりは縮小しない。指のピンチでは、いつでも拡大できる。
+    // ページ内の最初の指定が initial-scale=1 だと、その拡大が残って
+    // 指で縮小しないと全体が見えない。最初から全体が収まる倍率で固定し、
+    // 描画後にピンチインだけできるようにする。
     (function () {
       const mobileViewport = "width=device-width, initial-scale=1.0, viewport-fit=cover";
       const designHeight = 900;
+      let unlockTimer = 0;
 
-      function applyViewport(content, force) {
-        const current = document.querySelector('meta[name="viewport"]');
-        if (!force && current && current.content === content) return;
-        const next = document.createElement("meta");
-        next.name = "viewport";
-        next.content = content;
-        if (current) current.replaceWith(next);
-        else document.head.prepend(next);
-      }
-
-      function syncPhoneFrame(force) {
+      function isPhone() {
         const shortSide = Math.min(screen.width, screen.height);
-        const phone =
+        return (
           shortSide > 0 &&
           shortSide <= 600 &&
-          (matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0);
-        const landscape = matchMedia("(orientation: landscape)").matches;
-        document.documentElement.classList.toggle("is-phone-portrait", phone && !landscape);
-        document.documentElement.classList.toggle("is-phone-landscape", phone && landscape);
-        if (!phone || !landscape) {
-          applyViewport(mobileViewport, force);
-          return;
-        }
-        const longSide = Math.max(screen.width, screen.height);
-        const layoutWidth = Math.ceil(designHeight * (longSide / shortSide));
-        const scale = (shortSide / designHeight).toFixed(5);
-        applyViewport(
-          `width=${layoutWidth}, initial-scale=${scale}, minimum-scale=${scale}, maximum-scale=5, viewport-fit=cover`,
-          force,
+          (matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0)
         );
       }
 
+      function frameContent(locked) {
+        if (!isPhone() || !matchMedia("(orientation: landscape)").matches) return mobileViewport;
+        const shortSide = Math.min(screen.width, screen.height);
+        const longSide = Math.max(screen.width, screen.height);
+        const layoutWidth = Math.ceil(designHeight * (longSide / shortSide));
+        const scale = (shortSide / designHeight).toFixed(5);
+        return `width=${layoutWidth}, initial-scale=${scale}, minimum-scale=${scale}, maximum-scale=${locked ? scale : "5"}, viewport-fit=cover`;
+      }
+
+      function applyViewport(content) {
+        const current = document.querySelector('meta[name="viewport"]');
+        if (current && current.content === content) return;
+        if (current) {
+          current.setAttribute("content", content);
+          return;
+        }
+        const next = document.createElement("meta");
+        next.name = "viewport";
+        next.setAttribute("content", content);
+        document.head.prepend(next);
+      }
+
+      function isZoomedIn() {
+        const view = window.visualViewport;
+        const layoutWidth = document.documentElement.clientWidth;
+        if (!view || !layoutWidth) return false;
+        return view.width < layoutWidth - 4;
+      }
+
+      function armUnlock() {
+        window.clearTimeout(unlockTimer);
+        unlockTimer = window.setTimeout(() => {
+          if (!document.documentElement.classList.contains("is-phone-landscape")) return;
+          applyViewport(frameContent(false));
+          requestAnimationFrame(() => {
+            if (!isZoomedIn()) return;
+            applyViewport(frameContent(true));
+            window.addEventListener(
+              "touchstart",
+              () => {
+                if (document.documentElement.classList.contains("is-phone-landscape")) {
+                  applyViewport(frameContent(false));
+                }
+              },
+              { once: true, passive: true },
+            );
+          });
+        }, 450);
+      }
+
+      function updatePhoneClass() {
+        const phone = isPhone();
+        const landscape = matchMedia("(orientation: landscape)").matches;
+        document.documentElement.classList.toggle("is-phone-portrait", phone && !landscape);
+        document.documentElement.classList.toggle("is-phone-landscape", phone && landscape);
+      }
+
+      function syncPhoneFrame(force) {
+        updatePhoneClass();
+        if (!document.documentElement.classList.contains("is-phone-landscape")) {
+          window.clearTimeout(unlockTimer);
+          applyViewport(mobileViewport);
+          return;
+        }
+        if (force || isZoomedIn()) {
+          applyViewport(frameContent(true));
+          armUnlock();
+          return;
+        }
+        applyViewport(frameContent(false));
+      }
+
       window.syncPhoneFrame = syncPhoneFrame;
-      syncPhoneFrame();
+      if (!document.querySelector('meta[name="viewport"]')) {
+        document.write('<meta name="viewport" content="' + frameContent(true) + '">');
+      } else {
+        applyViewport(frameContent(true));
+      }
+      updatePhoneClass();
       matchMedia("(orientation: landscape)").addEventListener("change", () => syncPhoneFrame(true));
       window.addEventListener("orientationchange", () => {
         window.setTimeout(() => syncPhoneFrame(true), 60);
         window.setTimeout(() => syncPhoneFrame(true), 280);
       });
+      window.addEventListener("pageshow", () => syncPhoneFrame(true));
+      window.addEventListener("load", () => syncPhoneFrame(true));
     })();
 
     function openSharedPhoto() {
