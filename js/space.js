@@ -1547,21 +1547,21 @@ const SPACE_ITEM_SPOTS = [
 // 増減するときは Firestore の spaceGifts のアイテム ID も更新する。
 // layer があるアイテムだけ地層に出す。
 const SPACE_COLLECTIBLES = [
-  { id: "crystal", name: "きらめく結晶", image: "./images/chippy-crystal.webp" },
-  { id: "soil", name: "ふかふかの土", image: "./images/chippy-soil.webp", layer: 1 },
-  { id: "leaf", name: "まきひげの葉", image: "./調合ゲーム素材/nasupy-item03.webp", layer: 1 },
-  { id: "stump", name: "小さな切り株", image: "./調合ゲーム素材/nasupy-item04.webp", layer: 1 },
-  { id: "flower", name: "地底の花", image: "./images/chippy-flower.webp", layer: 2 },
-  { id: "mushroom", name: "むらさききのこ", image: "./調合ゲーム素材/nasupy-item01.webp", layer: 2 },
-  { id: "bucket", name: "くすりのバケツ", image: "./調合ゲーム素材/nasupy-item02.webp", layer: 2 },
-  { id: "bottle", name: "とろけるビン", image: "./調合ゲーム素材/nasupy-item05.webp", layer: 2 },
-  { id: "fruit", name: "地底の果実", image: "./images/chippy-fruit.webp", layer: 3 },
-  { id: "lamp", name: "小さなランプ", image: "./調合ゲーム素材/nasupy-item06.webp", layer: 3 },
+  { id: "crystal", name: "ポラニ", image: "./images/chippy-crystal.webp" },
+  { id: "soil", name: "ズグラッタ", image: "./images/chippy-soil.webp", layer: 1 },
+  { id: "leaf", name: "ニョ", image: "./調合ゲーム素材/nasupy-item03.webp", layer: 1 },
+  { id: "stump", name: "ベッカ", image: "./調合ゲーム素材/nasupy-item04.webp", layer: 1 },
+  { id: "flower", name: "モニ", image: "./images/chippy-flower.webp", layer: 2 },
+  { id: "mushroom", name: "ニョルピ", image: "./調合ゲーム素材/nasupy-item01.webp", layer: 2 },
+  { id: "bucket", name: "ザピル", image: "./調合ゲーム素材/nasupy-item02.webp", layer: 2 },
+  { id: "bottle", name: "ヌム", image: "./調合ゲーム素材/nasupy-item05.webp", layer: 2 },
+  { id: "fruit", name: "ペルカ", image: "./images/chippy-fruit.webp", layer: 3 },
+  { id: "lamp", name: "ピピピピピコ", image: "./調合ゲーム素材/nasupy-item06.webp", layer: 3 },
 ];
 // ストーリークリアでもらうアイテム。地層には出さず、アイテムボックスにだけ入る。
 const STORY_REWARD_ITEMS = [
-  { id: "water-melody", name: "水のメロディ", image: "./images/melody/sheet-music-water02.webp" },
-  { id: "plant-medicine", name: "植物の薬", image: "./調合ゲーム素材/nasupy-success.webp" },
+  { id: "water-melody", name: "ミュルカ", image: "./images/melody/sheet-music-water02.webp" },
+  { id: "plant-medicine", name: "ピュラ", image: "./調合ゲーム素材/nasupy-success.webp" },
 ];
 const ACTIVITY_REWARD_IDS = new Map([
   ["camera", ["flower", "lamp", "fruit"]],
@@ -1586,7 +1586,7 @@ function rollActivityRewardItem(source) {
 export const STORY_CLEAR_REWARDS = {
   chippy: {
     itemId: "crystal",
-    name: "きらめく結晶",
+    name: "ポラニ",
     image: "./images/chippy-crystal.webp",
     character: "./images/green.webp",
     bubble: "#4c7a34",
@@ -1595,7 +1595,7 @@ export const STORY_CLEAR_REWARDS = {
   },
   simpy: {
     itemId: "water-melody",
-    name: "水のメロディ",
+    name: "ミュルカ",
     image: "./images/melody/sheet-music-water02.webp",
     character: "./images/pink.webp",
     bubble: "#d45d7a",
@@ -1604,7 +1604,7 @@ export const STORY_CLEAR_REWARDS = {
   },
   nasupy: {
     itemId: "plant-medicine",
-    name: "植物の薬",
+    name: "ピュラ",
     image: "./調合ゲーム素材/nasupy-success.webp",
     character: "./images/purple.webp",
     bubble: "#7a3478",
@@ -1613,7 +1613,7 @@ export const STORY_CLEAR_REWARDS = {
   },
   hitopy: {
     itemId: "soil",
-    name: "ふかふかの土",
+    name: "ズグラッタ",
     image: "./images/chippy-soil.webp",
     character: "./images/white.webp",
     bubble: "#6a7eab",
