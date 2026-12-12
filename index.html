@@ -515,34 +515,37 @@
         <p id="space-phrasebook-status" role="status"></p>
       </dialog>
 
-      <dialog id="space-item-box" class="house-picker space-chest" aria-labelledby="space-item-box-title">
-        <div class="space-chest-lid">
+      <dialog id="space-item-box" class="house-picker space-item-panel space-chest" aria-labelledby="space-item-box-title">
+        <header class="space-item-panel-heading">
           <img class="space-post-art" data-src="images/treasure-box-icon.svg" alt="" data-defer="home">
           <h2 id="space-item-box-title">アイテムボックス</h2>
           <form method="dialog">
             <button class="space-close-icon" type="submit" aria-label="閉じる" autofocus></button>
           </form>
-        </div>
+        </header>
         <div class="space-chest-tray">
           <p id="space-gift-recipient" hidden></p>
-          <p id="space-item-box-empty">まだアイテムをひろっていません。</p>
-          <ol id="space-item-box-list" class="space-chest-slots" role="list"></ol>
+          <div class="space-chest-empty">
+            <p id="space-item-box-empty" hidden></p>
+            <p id="space-gift-login" hidden>地底人や他のプレイヤーにアイテムを贈るには<br>登録してログインしてね！</p>
+          </div>
+          <ol id="space-item-box-list" class="space-chest-slots space-item-scroll" role="list" aria-label="持っているアイテム" tabindex="0" hidden></ol>
           <p id="space-gift-status" class="space-item-box-message" role="status"></p>
         </div>
       </dialog>
 
-      <dialog id="space-mailbox" class="house-picker space-item-box" aria-labelledby="space-mailbox-title">
-        <div class="house-picker-heading space-post-heading">
+      <dialog id="space-mailbox" class="house-picker space-item-panel space-item-box" aria-labelledby="space-mailbox-title">
+        <header class="space-item-panel-heading">
           <img class="space-post-art" data-src="images/mail-box-icon.svg" alt="" data-defer="home">
           <h2 id="space-mailbox-title">メールボックス</h2>
           <form method="dialog">
             <button class="space-close-icon" type="submit" aria-label="閉じる" autofocus></button>
           </form>
-        </div>
+        </header>
         <div class="space-post-sheet">
-          <p id="space-mail-status" class="space-item-box-message" role="status"></p>
-          <ul id="space-mail-list" class="space-item-box-list" tabindex="0" aria-label="届いたプレゼント" hidden></ul>
+          <ul id="space-mail-list" class="space-item-box-list space-item-scroll" tabindex="0" aria-label="届いたプレゼント" hidden></ul>
         </div>
+        <p id="space-mail-status" class="space-item-box-message" role="status"></p>
       </dialog>
 
       <!-- ホーム画面コンテンツ -->
@@ -964,15 +967,15 @@
                 <img data-src="./images/house-tool-move.webp" alt="" draggable="false" data-defer="space">
                 <span class="house-tool-label">移動</span>
               </button>
+              <button id="house-cancel" class="house-toolbar-action" type="button" hidden>
+                キャンセル
+              </button>
               <button id="house-remove" class="house-tool" type="button" disabled>
                 <img data-src="./images/house-tool-store.webp" alt="" draggable="false" data-defer="space">
                 <span class="house-tool-label">家をしまう</span>
               </button>
               <div class="house-toolbar-extra">
-                <button id="house-cancel" type="button" hidden>
-                  キャンセル
-                </button>
-                <button id="house-retry" type="button" hidden>
+                <button id="house-retry" class="house-toolbar-action" type="button" hidden>
                   保存を再試行
                 </button>
               </div>
