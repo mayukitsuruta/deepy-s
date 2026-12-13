@@ -939,7 +939,7 @@ export const STORY_CLEAR_FIELDS = [
 
 export function clampFriendshipPoints(value) {
   const points = Number(value ?? 0);
-  return Number.isFinite(points) ? Math.min(100, Math.max(0, points)) : 0;
+  return Number.isFinite(points) ? Math.max(0, points) : 0;
 }
 
 export function friendshipPoints(data, legacy = {}) {
@@ -951,6 +951,11 @@ export function friendshipPoints(data, legacy = {}) {
   return Math.max(points, clampFriendshipPoints(legacy.points), clears.length * STORY_FRIENDSHIP_REWARD);
 }
 
+  id: "deepy-badge",
+  name: "バッジ",
+  image: "./images/deepy-badge.webp",
+};
+
 export function friendshipChange(data, legacy, delta, storyField) {
   const previous = friendshipPoints(data, legacy);
   const cleared = storyField && (data[storyField] || legacy.clears?.[storyField]);
@@ -959,9 +964,21 @@ export function friendshipChange(data, legacy, delta, storyField) {
     friendshipPoints: points,
     friendshipScoreVersion: FRIENDSHIP_SCORE_VERSION,
   };
+  // 旧データの不足分を補い、減点後も上向きに100%をまたぐたびに加算する。
+  const owned = data.friendshipBadges ?? 0;
+  const previousTier = Math.floor(previous / 100);
+  const currentTier = Math.floor(points / 100);
+  const restored = Math.max(0, previousTier - owned);
+  const newBadges = restored + Math.max(0, currentTier - previousTier);
+  fields.friendshipBadges = owned + newBadges;
   if (data.friendshipScoreVersion !== FRIENDSHIP_SCORE_VERSION) Object.assign(fields, legacy.clears);
   if (storyField) fields[storyField] = true;
-  return { fields, delta: points - previous };
+  return {
+    fields,
+    delta: points - previous,
+    newBadges,
+    badgeMilestone: Math.max(previousTier, currentTier) * 100,
+  };
 }
 
 // 住人の家とひとこと
@@ -1678,13 +1695,34 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
   const empty = dialog.querySelector("#space-item-box-empty");
   const status = document.getElementById("space-item-status");
   const giftRecipient = dialog.querySelector("#space-gift-recipient");
-  const giftLogin = dialog.querySelector("#space-gift-login");
+  let giftLogin = dialog.querySelector("#space-gift-login");
   const giftStatus = dialog.querySelector("#space-gift-status");
   const mailbox = document.getElementById("space-mailbox");
   const mailOpen = document.getElementById("space-mailbox-open");
   const mailList = mailbox.querySelector("#space-mail-list");
   const mailStatus = mailbox.querySelector("#space-mail-status");
   const mailCount = document.getElementById("space-mail-count");
+
+  // キャッシュに残った旧版の HTML にも対応する。
+  if (!giftLogin) {
+    dialog.classList.add("space-item-panel");
+    title.parentElement.classList.add("space-item-panel-heading");
+    list.classList.add("space-item-scroll");
+    const messages = document.createElement("div");
+    messages.className = "space-chest-empty";
+    giftLogin = document.createElement("p");
+    giftLogin.id = "space-gift-login";
+    giftLogin.textContent = "地底人や他のプレイヤーにアイテムを贈るには\n登録してログインしてね！";
+    empty.replaceWith(messages);
+    messages.append(empty, giftLogin);
+  }
+  if (!mailbox.classList.contains("space-item-panel")) {
+    mailbox.classList.add("space-item-panel");
+    mailbox.querySelector(".space-post-heading").className = "space-item-panel-heading";
+    mailList.classList.add("space-item-scroll");
+    mailbox.append(mailStatus);
+  }
+
   const layers = [...viewport.querySelectorAll(".stratum-layer")];
   const pending = new Map();
   let inventoryWrites = Promise.resolve();
@@ -1758,6 +1796,10 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
     for (const id of spaceInventory(session.data)) {
       if (SPACE_ITEMS_BY_ID.has(id)) counts.set(id, (counts.get(id) || 0) + 1);
     }
+    // 記念バッジは本人のボックスにだけ表示する。
+    if (!giftTarget && session.data.friendshipBadges > 0) {
+      counts.set(FRIENDSHIP_BADGE.id, session.data.friendshipBadges);
+    }
     const hasItems = counts.size > 0;
     const blocked = Boolean(giftTarget) && !session.canSave;
     dialog.classList.toggle("is-gifting", Boolean(giftTarget));
@@ -1773,7 +1815,7 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
     giftLogin.hidden = hasItems || !blocked;
     const rows = document.createDocumentFragment();
     for (const [id, count] of counts) {
-      const item = SPACE_ITEMS_BY_ID.get(id);
+      const item = id === FRIENDSHIP_BADGE.id ? FRIENDSHIP_BADGE : SPACE_ITEMS_BY_ID.get(id);
       const row = document.createElement("li");
       const label = document.createElement("span");
       label.textContent = !giftTarget && count > 1 ? `${item.name} ×${count}` : item.name;
@@ -2955,7 +2997,19 @@ export function createSpaceView({
     }
   });
 
+  function syncSpacePreviewZoom() {
+    if (view.hidden || homeScreen.hidden) return;
+    const width = homeScreen.offsetWidth;
+    const zoom = homeScreen.currentCSSZoom || homeScreen.getBoundingClientRect().width / width;
+    if (zoom > 0 && zoom < 0.99) {
+      homeScreen.style.setProperty("--space-preview-zoom", String(zoom));
+    } else {
+      homeScreen.style.removeProperty("--space-preview-zoom");
+    }
+  }
+
   if (spaceMapViewport) {
+    new ResizeObserver(syncSpacePreviewZoom).observe(homeScreen);
     // スクロール時に全体マップの表示範囲を同期
     spaceMapViewport.addEventListener("scroll", updateMapScrollbar, {
       passive: true,
@@ -3112,6 +3166,24 @@ export function createSpaceView({
 
   const toggleSpacePanel = document.getElementById("toggle-space-panel");
   const spaceRightPanel = document.getElementById("space-right-panel");
+  const minimap = spaceMinimapSurface.closest(".space-minimap");
+  const toolbar = view.querySelector(".house-toolbar");
+  const cancelHouse = document.getElementById("house-cancel");
+
+  function layoutHouseControls() {
+    if (view.hidden || homeScreen.hidden) return;
+    const gap = spaceRightPanel.offsetLeft - minimap.offsetLeft - minimap.offsetWidth;
+    const below = !spaceRightPanel.hidden && gap < 220;
+    view.classList.toggle("has-controls-below-panel", below);
+    if (!below) return;
+    const buttonsHeight = toolbar.offsetHeight + (cancelHouse.hidden ? 0 : cancelHouse.offsetHeight + 6);
+    const height = gap < 10 ? Math.max(buttonsHeight, minimap.offsetHeight + 5) : buttonsHeight;
+    view.style.setProperty("--space-controls-height", height + "px");
+  }
+
+  const controlsObserver = new ResizeObserver(layoutHouseControls);
+  [spaceMapViewport, spaceRightPanel, minimap, toolbar, cancelHouse].forEach((element) => controlsObserver.observe(element));
+
   const SPACE_PANEL_PREF_KEY = "deepys-space-panel-collapsed";
 
   document.getElementById("space-go-home").addEventListener("click", () => {
@@ -3126,6 +3198,7 @@ export function createSpaceView({
       toggleSpacePanel.focus();
     view.classList.toggle("is-panel-collapsed", collapsed);
     spaceRightPanel.hidden = collapsed;
+    layoutHouseControls();
     toggleSpacePanel.setAttribute("aria-expanded", String(!collapsed));
     const label = collapsed ? "右パネルを開く" : "右パネルを閉じる";
     toggleSpacePanel.setAttribute("aria-label", label);
@@ -3169,6 +3242,7 @@ export function createSpaceView({
     awardRandomItem: spaceItems.awardRandomItem,
     rollRandomItem: spaceItems.rollRandomItem,
     saveItems: spaceItems.saveItems,
+    renderItems: spaceItems.render,
     awardStoryItem: spaceItems.awardStoryItem,
     closeProfileEdit: closeProfileEditForm,
     startBoard: startBoardListener,
@@ -3183,6 +3257,7 @@ export function createSpaceView({
       renderResidentStatus(isUserOnline(resident, now));
     },
     enter(visitCharacterId) {
+      syncSpacePreviewZoom();
       const target = spaceNpcs.enter(visitCharacterId);
       spaceItems.startMail({ checkDelivery: true });
       spaceItems.render();

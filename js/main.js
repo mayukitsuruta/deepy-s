@@ -5,6 +5,7 @@ import {
   getActivityRewardItem,
   normalizeSpaceHouses,
   renderAvatar,
+  FRIENDSHIP_BADGE,
   clampFriendshipPoints,
   friendshipChange,
   friendshipPoints,
@@ -39,6 +40,13 @@ import {
   runTransaction,
   serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
+
+document.addEventListener("pointerdown", (event) => {
+  document.documentElement.classList.toggle("touch-input", event.pointerType === "touch" || event.pointerType === "pen");
+}, true);
+document.addEventListener("keydown", () => {
+  document.documentElement.classList.remove("touch-input");
+}, true);
 
 function initCharacterCarousel(carousel) {
   const cards = Array.from(carousel.querySelectorAll(".character-card"));
@@ -696,6 +704,7 @@ function prefetchProfile(user) {
         !homeScreen.hidden
       ) {
         renderUserData(pendingGuestDocData);
+        restoreFriendshipBadges();
       }
       return pendingGuestDocData;
     })
@@ -1182,6 +1191,7 @@ function resetPlayMemory() {
   friendshipWrites = Promise.resolve();
   pendingFriendshipDeltas = [];
   friendshipSaveStatus.textContent = "";
+  badgeDialog.close();
   space.reset();
   stopMelodyPlayback();
   stopRhythmGame();
@@ -1428,6 +1438,48 @@ function syncFriendshipPill() {
   return shown;
 }
 
+const badgeDialog = document.getElementById("friendship-badge");
+badgeDialog.addEventListener("keydown", (event) => event.stopPropagation());
+
+const badgeNote = document.getElementById("badge-note");
+const boothStart = Date.parse("2026-12-13T00:00:00+09:00");
+const boothEnd = Date.parse("2027-01-25T00:00:00+09:00");
+let badgeNoteTimer;
+
+function updateBadgeNote() {
+  clearTimeout(badgeNoteTimer);
+  const now = Date.now();
+  badgeNote.hidden = now < boothStart || now >= boothEnd;
+  if (badgeNote.hidden) badgeDialog.removeAttribute("aria-describedby");
+  else badgeDialog.setAttribute("aria-describedby", badgeNote.id);
+
+  if (now < boothEnd) {
+    const next = now < boothStart ? boothStart : boothEnd;
+    badgeNoteTimer = setTimeout(updateBadgeNote, Math.min(next - now, 86400000));
+  }
+}
+
+badgeDialog.addEventListener("close", () => clearTimeout(badgeNoteTimer));
+
+function showFriendshipBadge(milestone, count) {
+  updateBadgeNote();
+  const image = badgeDialog.querySelector(".story-item-reward-item");
+  image.src = FRIENDSHIP_BADGE.image;
+  image.alt = FRIENDSHIP_BADGE.name;
+  badgeDialog.querySelector("strong").textContent =
+    `友情ポイント${milestone}%達成！`;
+  badgeDialog.querySelector(".badge-name").textContent =
+    `${FRIENDSHIP_BADGE.name}${count > 1 ? " ×" + count : ""}をゲット！`;
+  if (!badgeDialog.open) badgeDialog.showModal();
+}
+
+function restoreFriendshipBadges() {
+  if (Math.floor(currentUserData.friendshipPoints / 100) <= (currentUserData.friendshipBadges ?? 0)) return;
+  applyFriendshipDelta(0).saved.catch((error) =>
+    console.error("バッジの保存エラー:", error),
+  );
+}
+
 function applyFriendshipDelta(delta, { storyField, preview = false } = {}) {
   const uid = currentUserId;
   const version = sessionVersion;
@@ -1440,6 +1492,10 @@ function applyFriendshipDelta(delta, { storyField, preview = false } = {}) {
     Object.assign(currentUserData, result.fields);
     if (pendingGuestDocData) Object.assign(pendingGuestDocData, result.fields);
     syncFriendshipPill();
+    if (result.newBadges) {
+      space.renderItems();
+      showFriendshipBadge(result.badgeMilestone, result.newBadges);
+    }
     if (result.fields.chippyCleared) updateHitopyPortrait();
     if (progressCanBeSaved()) {
       writeProfileCache(uid, currentUserData);
@@ -5290,6 +5346,7 @@ function enterHomeWithUser(uid, userData) {
   if (uid !== currentUserId) space.closeProfileEdit();
   currentUserId = uid;
   renderUserData(userData || {});
+  restoreFriendshipBadges();
   space.prepareEntry(latestUsersDocs);
   switchUndergroundView(requestedDiagnosisView() ? "diagnosis" : "home");
   showScreen(homeScreen);

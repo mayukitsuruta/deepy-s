@@ -3,6 +3,14 @@
   display: none !important;
 }
 
+html.touch-input :is(button, a, [tabindex]):focus:not(input, textarea, select, [contenteditable]) {
+  outline: none;
+}
+
+:where(button, a, [role="button"], .space-map-viewport) {
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* 画面共通 */
 .screen {
   min-height: 100vh;
@@ -3888,6 +3896,64 @@ textarea:focus-visible {
   pointer-events: none;
 }
 
+#friendship-badge:not([open]) {
+  display: none;
+}
+
+#friendship-badge {
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  overflow: visible;
+  pointer-events: auto;
+  font: inherit;
+  background: rgba(26, 17, 12, 0.72);
+}
+
+#friendship-badge::backdrop {
+  background: transparent;
+}
+
+#friendship-badge .story-item-reward-figure {
+  right: 74%;
+  width: min(110%, 42vw);
+  max-width: none;
+  bottom: -4%;
+}
+
+#friendship-badge .story-item-reward-character {
+  width: 100%;
+  max-width: none;
+  max-height: none;
+}
+
+@media (max-width: 760px) {
+  #friendship-badge .story-item-reward-figure {
+    width: min(85%, 43vw);
+    right: 77%;
+    bottom: 0;
+  }
+}
+
+#friendship-badge .story-item-reward-item {
+  top: 17%;
+  width: 52%;
+}
+
+#friendship-badge .story-item-reward-copy {
+  inset: 49% 4% 17%;
+  font-size: 6cqw;
+  line-height: 1.3;
+}
+
+#badge-note {
+  color: #a44012;
+  font-size: 5.2cqw;
+}
+
 .story-item-reward[hidden] {
   display: none !important;
 }
@@ -5656,11 +5722,11 @@ button.melody-card {
   --space-map-ratio: 5 / 6;
   --space-map-zoom: 1;
   --space-panel-width: 340px;
-  --space-panel-inset: 24px;
+  --space-panel-inset: calc(24px + var(--space-safe-right, 0px));
   --space-panel-gutter: 14px;
   --space-title-shift: 8px;
   --space-control-inset: 24px;
-  --space-control-bottom: 20px;
+  --space-control-bottom: max(20px, var(--space-safe-bottom, 0px));
   --space-minimap-width: 154px;
   position: static;
   flex: 1;
@@ -5825,6 +5891,7 @@ button.melody-card {
   appearance: none;
   background: transparent;
   color: #ffefd4;
+  filter: drop-shadow(0 1px 2px #24170f);
   cursor: pointer;
   pointer-events: auto;
   -webkit-tap-highlight-color: transparent;
@@ -5839,10 +5906,6 @@ button.melody-card {
 .space-panel-toggle:focus-visible {
   outline: 2px solid #fff0b9;
   outline-offset: 2px;
-}
-
-.space-panel-toggle-icon {
-  filter: drop-shadow(0 1px 2px #24170f);
 }
 
 .space-panel-toggle[aria-expanded="false"] .space-panel-toggle-icon {
@@ -7554,8 +7617,11 @@ body:has(#space-map-wrapper.is-placing-house) * {
   --panel-ratio: calc(680 / 761);
   --panel-background: url("../images/mail-box-bg.svg");
   container-type: inline-size;
-  width: calc(var(--panel-scale, 1) * min(540px, 100vw - 20px, (100dvh - 24px) * var(--panel-ratio)));
-  aspect-ratio: var(--panel-ratio);
+  /* WebKit でダイアログの高さが 0 になるのを防ぐ。 */
+  --panel-width: calc(var(--panel-scale, 1) * min(540px, 100vw - 20px, (100dvh - 24px) * var(--panel-ratio)));
+  width: var(--panel-width);
+  height: calc(var(--panel-width) / var(--panel-ratio));
+  max-width: none;
   max-height: none;
   overflow: hidden;
   padding: 0;
@@ -9215,36 +9281,35 @@ body:has(#space-map-wrapper.is-placing-house) * {
 }
 
 .space-view:not(.is-panel-collapsed) .house-map-controls {
-  right: calc(var(--space-panel-width) + var(--space-panel-inset) + 16px);
+  right: calc(var(--space-panel-width) + var(--space-panel-inset) + var(--space-panel-gutter) + var(--space-title-shift) + 8px);
 }
 
-@media (max-width: 1200px) {
-  .space-view:not(.is-panel-collapsed) .house-map-controls {
-    bottom: calc(var(--space-control-bottom) + 92px);
-  }
+.space-view.has-controls-below-panel .house-map-controls {
+  right: var(--space-panel-inset);
 }
 
-@media (max-width: 790px) {
-  .house-map-controls {
-    bottom: calc(var(--space-control-bottom) + 92px);
+.space-view.has-controls-below-panel .space-right-panel {
+  bottom: calc(var(--space-control-bottom) + var(--space-controls-height) + 10px);
+}
+
+@container (width < 200px) {
+  .house-toolbar .house-tool-label {
+    white-space: normal;
+    text-wrap: balance;
   }
 }
 
 @media (max-width: 950px) {
   .space-view {
     --space-panel-width: 300px;
-    --space-panel-inset: 16px;
+    --space-panel-inset: calc(16px + var(--space-safe-right, 0px));
     --space-control-inset: 12px;
-    --space-control-bottom: 12px;
+    --space-control-bottom: max(12px, var(--space-safe-bottom, 0px));
     --space-minimap-width: clamp(82px, 26vw, 112px);
   }
 
   .space-minimap-paper {
     padding-inline: 10px;
-  }
-
-  .space-view:not(.is-panel-collapsed) .house-map-controls {
-    visibility: hidden;
   }
 }
 
@@ -9662,7 +9727,38 @@ html.is-phone-landscape .character-carousel {
 
 /* 交流スペースの右パネルは、開くと画面の半分くらいまで出す */
 html.is-phone-landscape .space-view {
-  --space-panel-width: calc(50vw - 2 * var(--space-panel-gutter) - var(--space-title-shift));
+  --space-panel-width: calc(50vw / var(--space-preview-zoom, 1) - 2 * var(--space-panel-gutter) - var(--space-title-shift));
+}
+
+@media (min-width: 651px) {
+  html.is-phone-landscape #home-screen.space-mode:not([hidden]) {
+    --space-height: calc(100dvh / var(--space-preview-zoom, 1));
+    height: var(--space-height);
+    min-height: var(--space-height);
+    max-height: var(--space-height);
+    --space-safe-left: calc(env(safe-area-inset-left, 0px) / var(--space-preview-zoom, 1));
+    --space-safe-right: calc(env(safe-area-inset-right, 0px) / var(--space-preview-zoom, 1));
+    --space-safe-bottom: calc(env(safe-area-inset-bottom, 0px) / var(--space-preview-zoom, 1));
+    --home-sidebar-width: calc(235px + var(--space-safe-left));
+  }
+
+  html.is-phone-landscape .space-mode .home-main {
+    height: 100%;
+  }
+
+  html.is-phone-landscape .space-mode .home-sidebar {
+    max-height: 100%;
+    padding-left: calc(16px + var(--space-safe-left));
+    padding-bottom: max(24px, var(--space-safe-bottom));
+  }
+
+  html.is-phone-landscape .space-mode .home-header {
+    margin-right: var(--space-safe-right);
+  }
+
+  html.is-phone-landscape .space-mode .is-panel-collapsed .house-map-controls {
+    right: calc(var(--space-control-inset) + var(--space-safe-right));
+  }
 }
 
 /* まだ開いていない画面の背景画像は、その画面を出すまで読み込まない */
