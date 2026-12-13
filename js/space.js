@@ -951,6 +951,7 @@ export function friendshipPoints(data, legacy = {}) {
   return Math.max(points, clampFriendshipPoints(legacy.points), clears.length * STORY_FRIENDSHIP_REWARD);
 }
 
+export const FRIENDSHIP_BADGE = {
   id: "deepy-badge",
   name: "バッジ",
   image: "./images/deepy-badge.webp",
