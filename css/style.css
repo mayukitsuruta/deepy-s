@@ -6728,19 +6728,18 @@ button.melody-card {
   position: absolute;
   top: 2px;
   right: 2px;
-  display: grid;
-  place-items: center;
+  display: block;
   box-sizing: border-box;
   min-width: 17px;
   width: max-content;
-  aspect-ratio: 1;
+  height: 17px;
   padding-inline: 1px;
-  border-radius: 50%;
+  border-radius: 999px;
   background: #ff8000;
   color: #fff;
-  font-size: 11px;
-  font-weight: 800;
-  line-height: 1;
+  font: 700 11px/17px Arial, sans-serif;
+  text-align: center;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
