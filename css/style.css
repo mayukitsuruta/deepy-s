@@ -4017,7 +4017,7 @@ textarea:focus-visible {
   display: block;
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 0 0 #fff4e6) drop-shadow(0 0 0 #fff4e6);
+  filter: url("#reward-paper");
 }
 
 .story-item-reward-item {
@@ -5110,7 +5110,7 @@ button.melody-card {
   --photo-share-size: clamp(152px, 31vw, 168px);
   --photo-share-inset: clamp(12px, 2vw, 24px);
   --photo-share-bottom: max(var(--photo-share-inset), env(safe-area-inset-bottom));
-  --photo-share-left: calc(var(--home-sidebar-width) + max(var(--photo-share-inset), env(safe-area-inset-left)));
+  --photo-share-left: calc(var(--home-sidebar-width) + var(--photo-share-inset));
   position: relative;
   height: 100dvh;
   min-height: 0;
@@ -5128,6 +5128,10 @@ button.melody-card {
   padding: 0;
   overflow: auto;
   container-type: inline-size;
+}
+
+.home-screen.is-activity-reward.camera-mode :is(.activity-claim, .activity-claim-note) {
+  visibility: hidden;
 }
 
 .home-screen.is-activity-reward.camera-mode .home-main {
@@ -8268,15 +8272,12 @@ body:has(#space-map-wrapper.is-placing-house) * {
   block-size: calc(var(--underground-mark-size) * var(--underground-mark-scale));
   background-image: url("../images/deepish.webp");
   background-repeat: no-repeat;
-  filter: grayscale(1) contrast(2.6);
-  mix-blend-mode: multiply;
+  filter: url("#underground-ink");
 }
 
 .space-underground-glyph.is-small {
   --underground-mark-size: 0.76em;
   padding: 0.04em 0.1em;
-  border: 0.1em solid #6c503d;
-  border-radius: 0.06em;
 }
 
 .space-underground-glyph .space-underground-accent {
@@ -9703,17 +9704,20 @@ html.is-phone-landscape {
 }
 
 /* ホームは1画面に収める。固定背景はスマホで左上だけ見える原因になる */
+html.is-phone-landscape:has(#home-screen:not([hidden])),
 html.is-phone-landscape body:has(#home-screen:not([hidden])) {
   height: 100%;
+  overscroll-behavior: none;
   overflow: hidden;
 }
 
 html.is-phone-landscape #home-screen:not([hidden]) {
   width: 100%;
   max-width: 100%;
-  height: 100dvh;
-  min-height: 100dvh;
-  max-height: 100dvh;
+  --phone-height: max(100dvh, var(--phone-visible-height, 0px));
+  height: var(--phone-height);
+  min-height: var(--phone-height);
+  max-height: var(--phone-height);
   overflow: hidden;
 }
 
@@ -9721,8 +9725,36 @@ html.is-phone-landscape .home-screen.is-home {
   background-attachment: scroll;
 }
 
+/* 拡大中も地図と別のレイヤーで描画し、桁数が変わっても隣の表示を動かさない。 */
+html.is-phone-landscape .topbar-right {
+  transform: translateZ(0);
+}
+
+html.is-phone-landscape #friendship-value,
+html.is-phone-landscape #online-count {
+  display: inline-block;
+  min-inline-size: 3.5em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+html.is-phone-landscape #online-count {
+  min-inline-size: 2.6em;
+}
+
 html.is-phone-landscape .character-carousel {
   touch-action: manipulation;
+}
+
+/* 横長の端末では、縮小表示で安全領域が過小になる場合もカメラを避ける。 */
+@media (min-aspect-ratio: 19/10) {
+  html.is-phone-landscape:not(.cutout-right) .space-mode {
+    --phone-cutout-left: 6vw;
+  }
+
+  html.is-phone-landscape.cutout-right .space-mode {
+    --phone-cutout-right: 6vw;
+  }
 }
 
 /* 交流スペースの右パネルは、開くと画面の半分くらいまで出す */
@@ -9732,23 +9764,34 @@ html.is-phone-landscape .space-view {
 
 @media (min-width: 651px) {
   html.is-phone-landscape #home-screen.space-mode:not([hidden]) {
-    --space-height: calc(100dvh / var(--space-preview-zoom, 1));
+    --space-height: calc(var(--phone-height) / var(--space-preview-zoom, 1));
     height: var(--space-height);
     min-height: var(--space-height);
     max-height: var(--space-height);
-    --space-safe-left: calc(env(safe-area-inset-left, 0px) / var(--space-preview-zoom, 1));
-    --space-safe-right: calc(env(safe-area-inset-right, 0px) / var(--space-preview-zoom, 1));
+    --space-safe-right: calc(max(env(safe-area-inset-right, 0px), var(--phone-cutout-right, 0px)) / var(--space-preview-zoom, 1));
     --space-safe-bottom: calc(env(safe-area-inset-bottom, 0px) / var(--space-preview-zoom, 1));
-    --home-sidebar-width: calc(235px + var(--space-safe-left));
+  }
+
+  html.is-phone-landscape #home-screen.space-mode {
+    --phone-safe-left: calc(max(env(safe-area-inset-left, 0px), var(--phone-cutout-left, 0px)) / var(--space-preview-zoom, 1));
+    --home-sidebar-width: calc(235px + var(--phone-safe-left));
+  }
+
+  html.is-phone-landscape.cutout-right #home-screen.space-mode {
+    --phone-safe-left: 0px;
   }
 
   html.is-phone-landscape .space-mode .home-main {
     height: 100%;
   }
 
-  html.is-phone-landscape .space-mode .home-sidebar {
+  html.is-phone-landscape .home-sidebar {
+    min-height: 0;
     max-height: 100%;
-    padding-left: calc(16px + var(--space-safe-left));
+  }
+
+  html.is-phone-landscape .space-mode .home-sidebar {
+    padding-left: calc(16px + var(--phone-safe-left));
     padding-bottom: max(24px, var(--space-safe-bottom));
   }
 

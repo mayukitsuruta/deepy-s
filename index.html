@@ -65,6 +65,27 @@
         return view.width < layoutWidth - 4;
       }
 
+      // ピンチ中はレイアウトを固定し、等倍に戻ったら可視領域に合わせ直す。
+      let frameRequest = 0;
+      function scheduleFrameFit() {
+        if (frameRequest || !isPhone()) return;
+        frameRequest = requestAnimationFrame(() => {
+          frameRequest = 0;
+          const root = document.documentElement;
+          const view = window.visualViewport;
+          if (!root.classList.contains("is-phone-landscape") || !view) {
+            root.style.removeProperty("--phone-visible-height");
+            return;
+          }
+          if (isZoomedIn() || !view.height || !root.clientWidth) return;
+          if (document.activeElement?.matches("input, textarea, [contenteditable]")) return;
+          root.style.setProperty("--phone-visible-height", Math.ceil(view.height) + "px");
+          if (document.querySelector("#home-screen:not([hidden])") && (window.scrollX || window.scrollY)) {
+            window.scrollTo(0, 0);
+          }
+        });
+      }
+
       function armUnlock() {
         window.clearTimeout(unlockTimer);
         unlockTimer = window.setTimeout(() => {
@@ -89,12 +110,15 @@
       function updatePhoneClass() {
         const phone = isPhone();
         const landscape = matchMedia("(orientation: landscape)").matches;
+        const angle = screen.orientation?.angle ?? window.orientation;
+        document.documentElement.classList.toggle("cutout-right", phone && landscape && (angle === 270 || angle === -90));
         document.documentElement.classList.toggle("is-phone-portrait", phone && !landscape);
         document.documentElement.classList.toggle("is-phone-landscape", phone && landscape);
       }
 
       function syncPhoneFrame(force) {
         updatePhoneClass();
+        scheduleFrameFit();
         if (!document.documentElement.classList.contains("is-phone-landscape")) {
           window.clearTimeout(unlockTimer);
           applyViewport(mobileViewport);
@@ -108,6 +132,11 @@
         applyViewport(frameContent(false));
       }
 
+      window.visualViewport?.addEventListener("resize", scheduleFrameFit);
+      window.visualViewport?.addEventListener("scroll", scheduleFrameFit);
+      window.addEventListener("resize", scheduleFrameFit);
+      window.addEventListener("scrollend", scheduleFrameFit);
+      window.addEventListener("focusout", scheduleFrameFit);
       window.syncPhoneFrame = syncPhoneFrame;
       if (!document.querySelector('meta[name="viewport"]')) {
         document.write('<meta name="viewport" content="' + frameContent(true) + '">');
@@ -116,6 +145,7 @@
       }
       updatePhoneClass();
       matchMedia("(orientation: landscape)").addEventListener("change", () => syncPhoneFrame(true));
+      screen.orientation?.addEventListener("change", updatePhoneClass);
       window.addEventListener("orientationchange", () => {
         window.setTimeout(() => syncPhoneFrame(true), 60);
         window.setTimeout(() => syncPhoneFrame(true), 280);
@@ -174,6 +204,19 @@
 </head>
 
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="underground-ink" color-interpolation-filters="sRGB">
+      <feColorMatrix values="0 0 0 0 0
+                             0 0 0 0 0
+                             0 0 0 0 0
+                             -0.553 -1.859 -0.188 1.8 0" />
+    </filter>
+    <filter id="reward-paper" color-interpolation-filters="sRGB">
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="1.25" />
+      </feComponentTransfer>
+    </filter>
+  </svg>
   <div class="phone-rotate" role="status">
     <p>横画面にして遊んでね</p>
   </div>
@@ -462,7 +505,7 @@
               <img data-src="./images/star-icon.webp" alt="" width="22" height="22" data-defer="home">
             </span>
             <span>友情ポイント
-              <strong><span id="friendship-value">0</span>%</strong></span>
+              <strong id="friendship-value">0%</strong></span>
             <span id="friendship-save-status" class="friendship-save-status" role="status"></span>
           </div>
           <div class="user-status-pill">
@@ -913,31 +956,6 @@
         </div>
       </dialog>
 
-      <div id="story-item-reward" class="story-item-reward" data-asset-group="reward" hidden role="dialog" aria-modal="true"
-        aria-labelledby="story-item-reward-name">
-        <div class="story-item-reward-stage">
-          <div class="story-item-reward-figure">
-            <img id="story-item-reward-bubble" class="story-item-reward-bubble" alt="" />
-            <img id="story-item-reward-character" class="story-item-reward-character" alt="" />
-          </div>
-          <div class="story-item-reward-card">
-            <img class="story-item-reward-bg" data-src="./images/itemget-bg.webp" alt="" data-defer="reward">
-            <img id="story-item-reward-item" class="story-item-reward-item" alt="" />
-            <div class="story-item-reward-copy">
-              <p id="story-item-reward-name"></p>
-              <p class="story-item-reward-points">
-                <span class="story-item-reward-points-label">友情ポイント<img data-src="./images/star-icon.webp" alt="" data-defer="reward"></span>
-                <span class="story-item-reward-points-value"><strong
-                    id="story-item-reward-percent">20%</strong>プレゼント</span>
-              </p>
-              <p id="story-item-reward-status" class="story-item-reward-status" role="status"></p>
-            </div>
-            <button id="story-item-reward-close" class="story-item-reward-close" type="button"
-              aria-label="OK、閉じてストーリーを終える">OK</button>
-          </div>
-        </div>
-      </div>
-
       <!-- 交流スペース画面コンテンツ -->
       <div id="space-view-content" class="space-view" data-asset-group="space" hidden>
         <button id="toggle-space-panel" class="space-panel-toggle" type="button" aria-controls="space-right-panel"
@@ -1373,6 +1391,31 @@
         </div>
       </section>
     </main>
+    <div id="story-item-reward" class="story-item-reward" data-asset-group="reward" hidden role="dialog" aria-modal="true"
+      aria-labelledby="story-item-reward-name">
+      <div class="story-item-reward-stage">
+        <div class="story-item-reward-figure">
+          <img id="story-item-reward-bubble" class="story-item-reward-bubble" alt="" />
+          <img id="story-item-reward-character" class="story-item-reward-character" alt="" />
+        </div>
+        <div class="story-item-reward-card">
+          <img class="story-item-reward-bg" data-src="./images/itemget-bg.webp" alt="" data-defer="reward">
+          <img id="story-item-reward-item" class="story-item-reward-item" alt="" />
+          <div class="story-item-reward-copy">
+            <p id="story-item-reward-name"></p>
+            <p class="story-item-reward-points">
+              <span class="story-item-reward-points-label">友情ポイント<img data-src="./images/star-icon.webp" alt="" data-defer="reward"></span>
+              <span class="story-item-reward-points-value"><strong
+                  id="story-item-reward-percent">20%</strong>プレゼント</span>
+            </p>
+            <p id="story-item-reward-status" class="story-item-reward-status" role="status"></p>
+          </div>
+          <button id="story-item-reward-close" class="story-item-reward-close" type="button"
+            aria-label="OK、閉じてストーリーを終える">OK</button>
+        </div>
+      </div>
+    </div>
+
     <div id="photo-share-panel" class="photo-share-panel" hidden>
       <button id="close-photo-share" class="photo-share-close" type="button" aria-label="写真共有を閉じる">
         <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">

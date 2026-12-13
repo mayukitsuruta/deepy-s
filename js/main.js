@@ -1429,11 +1429,15 @@ function shownFriendshipPoints(points) {
   );
 }
 
+function updateTopbarText(element, text) {
+  if (element && element.textContent !== text) element.textContent = text;
+}
+
 function syncFriendshipPill() {
   const points = friendshipPoints(currentUserData, readLegacyFriendship());
   currentUserData.friendshipPoints = points;
   const shown = shownFriendshipPoints(points);
-  if (friendshipValueEl) friendshipValueEl.textContent = String(shown);
+  updateTopbarText(friendshipValueEl, `${shown}%`);
   if (!zukanViewContent.hidden) renderZukan();
   return shown;
 }
@@ -5246,9 +5250,7 @@ function recalculateOnlineCount() {
 
   space.updateResidentPresence(now);
 
-  if (onlineCountEl) {
-    onlineCountEl.textContent = `${Math.max(count, currentUserId ? 1 : 0)}人`;
-  }
+  updateTopbarText(onlineCountEl, `${Math.max(count, currentUserId ? 1 : 0)}人`);
 }
 
 async function sendPresenceHeartbeat(isOnline = true) {
@@ -5291,7 +5293,7 @@ function startOnlinePresence() {
       },
       (error) => {
         console.warn("オンライン人数の取得に失敗:", error);
-        if (onlineCountEl) onlineCountEl.textContent = "1人";
+        updateTopbarText(onlineCountEl, "1人");
         melodyRankError = "みんなの記録を読み込めなかったよ。";
         renderMelodyRanking();
       },
