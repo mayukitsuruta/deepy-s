@@ -551,6 +551,10 @@ function writeProfileCache(uid, data) {
   if (!uid || !data || auth.currentUser?.isAnonymous) return;
   const plain = {};
   Object.entries(data).forEach(([key, value]) => {
+    if (key === "roomDecor" && Array.isArray(value)) {
+      plain[key] = value;
+      return;
+    }
     if (key === "spaceHouses") {
       plain[key] = normalizeSpaceHouses(value);
       return;
@@ -924,7 +928,12 @@ confirmDeleteAccount.addEventListener("click", async () => {
       console.warn("ミニゲーム記録の削除に失敗:", error);
     }
 
-    await deleteDoc(doc(db, "users", uid));
+    await runTransaction(db, async transaction => {
+      const profile = doc(db, "users", uid);
+      const snapshot = await transaction.get(profile);
+      if (snapshot.data()?.roomPhotoVersion) transaction.delete(doc(db, "roomPhotos", uid));
+      transaction.delete(profile);
+    });
     clearAccountStorage(uid);
     await user.delete();
 

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 70" preserveAspectRatio="none">
+  <defs>
+    <clipPath id="board">
+      <path d="M6 3 60 1l51 2 61-2 5 5-1 13-13 3 13 1 2 38-5 6-47 1-7-2-2 2-69-1-42 2-4-5 2-13 13-2-14-2L1 10Z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#board)">
+    <path fill="#78401e" d="M0 0h180v70H0z"/>
+    <g fill="#a96231" opacity=".66">
+      <path d="M0 5q20 0 41 3t60-1q35-4 79-2v3q-42-1-79 2T42 11Q16 8 0 10Z"/>
+      <path d="M0 27q20-8 38-6Q14 23 0 32ZM114 16q36-7 66-3v4q-21-3-66-1ZM0 56q37-3 62 2t70-1q20-4 48-2v4q-36-2-50 1t-68 1Q22 57 0 60Z"/>
+      <path d="M149 39q13-6 31-6v3q-18-1-31 3ZM3 39q17 4 39 1-22 6-39 2Z"/>
+    </g>
+    <g stroke="#522912" stroke-width="2" fill="none" opacity=".7">
+      <path d="M0 15q27-4 44 0t54-1M138 27q27 2 44-1M0 63q25-3 43 0m36 1q33 1 63-3t40 1"/>
+      <path d="M-3 35q11 1 18-3c12-7 18 2 38-2M126 49q18 0 26-5c14-8 15 3 29-1M153 50q11-6 29-2"/>
+    </g>
+  </g>
+</svg>

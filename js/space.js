@@ -1,8 +1,10 @@
+import { createRoomEditor, roomEntries, remainingItems, validRoomPhoto } from "./room.js";
 import { db } from "./firebase.js";
 import {
   addDoc,
   collection,
   deleteDoc,
+  getDoc,
   doc,
   limit,
   onSnapshot,
@@ -983,6 +985,15 @@ export function friendshipChange(data, legacy, delta, storyField) {
 }
 
 // 住人の家とひとこと
+function newSpaceId() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+}
+
 // 室内の操作範囲は画像に対する左・上・幅・高さの割合（%）。
 const HOUSE_TYPES = [
   {
@@ -1378,21 +1389,12 @@ export function createSpaceHousing({ onChange, canSave, ownerName = () => "私",
     save();
   }
 
-  function newHouseId() {
-    if (crypto.randomUUID) return crypto.randomUUID();
-    const bytes = crypto.getRandomValues(new Uint8Array(16));
-    bytes[6] = (bytes[6] & 0x0f) | 0x40;
-    bytes[8] = (bytes[8] & 0x3f) | 0x80;
-    const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-    return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
-  }
-
   function placeHouse(layer, x, y) {
     if (mode === "move" && houses[0]) {
       Object.assign(houses[0], { layer, x, y });
       finishChange();
     } else if (mode === "add" && pendingType && !houses.length) {
-      houses = [{ id: newHouseId(), type: pendingType, layer, x, y, flipped: false }];
+      houses = [{ id: newSpaceId(), type: pendingType, layer, x, y, flipped: false }];
       finishChange();
     }
   }
@@ -1582,16 +1584,6 @@ export function renderAvatar(container, { avatar, avatarImage }, size) {
 
 // 日本時間の日付が変わると、次に交流スペースを訪れた際にもう一度抽選する。
 const NPC_MAIL_CHANCE = 0.30;
-const NPC_GIFT_REACTIONS = {
-  deepy: '「ありがとう！　地上でもこんなふうに贈り物をするの？」と、DEEPYは身を乗り出した。',
-  chippy: "CHIPPYは手についた土をきれいに払ってから、両手でそっと受け取った。",
-  simpy: "包みがかさっと鳴ると、SIMPYは耳をすませた。もう一度そっと揺らして、うれしそうにうなずいた。",
-  nasupy: "NASUPYは大切そうに受け取ると、隣の小さな芽にもそっと見せた。",
-  hitopy: "HITOPYは包みを開けると、家の見取り図を広げて、飾る場所に小さな丸をつけた。",
-  zarpy: "ZARPYはザーフボードを脇に置いて両手で受け取ると、砂の上でぴょんと跳ねた。",
-  stappy: "STAPPYは贈り物を腕のブレスレットに並べ、色の組み合わせに目を輝かせた。",
-};
-
 const SPACE_ITEM_RESPAWN_MS = 2 * 60 * 1000;
 // 地層内での横・縦の割合。家やNPCと重なるときは次の候補を探す。
 const SPACE_ITEM_SPOTS = [
@@ -1625,6 +1617,20 @@ const ACTIVITY_REWARD_IDS = new Map([
 const SPACE_ITEMS_BY_ID = new Map(
   [...SPACE_COLLECTIBLES, ...STORY_REWARD_ITEMS].map((item) => [item.id, item]),
 );
+
+const ROOM_ITEMS_BY_ID = new Map(SPACE_ITEMS_BY_ID);
+ROOM_ITEMS_BY_ID.set(FRIENDSHIP_BADGE.id, FRIENDSHIP_BADGE);
+
+// friendshipBadges は友情報酬の累計。部屋に飾った分だけ使用可能数から引く。
+function availableBadges(data, layout = roomEntries(data, ROOM_ITEMS_BY_ID)) {
+  const total = Number.isSafeInteger(data.friendshipBadges) ? data.friendshipBadges : 0;
+  return total - layout.filter(piece => piece.id === FRIENDSHIP_BADGE.id).length;
+}
+
+function remainingRoomInventory(data, before, after) {
+  const regular = piece => piece.id !== FRIENDSHIP_BADGE.id;
+  return remainingItems(spaceInventory(data), before.filter(regular), after.filter(regular));
+}
 
 export function getActivityRewardItem(id) {
   // 受け取り前の水晶と友情ポイントの星は、地底の果実に置き換える。
@@ -1737,6 +1743,7 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
   const pending = new Map();
   let inventoryWrites = Promise.resolve();
   let giftTarget = null;
+  let roomPicker = null;
   let sending = null;
   let claiming = null;
   let mail = [];
@@ -1803,13 +1810,11 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
   function renderBox() {
     const session = getSession();
     const counts = new Map();
-    for (const id of spaceInventory(session.data)) {
+    for (const id of roomPicker?.available ?? spaceInventory(session.data)) {
       if (SPACE_ITEMS_BY_ID.has(id)) counts.set(id, (counts.get(id) || 0) + 1);
     }
-    // 記念バッジは本人のボックスにだけ表示する。
-    if (!giftTarget && session.data.friendshipBadges > 0) {
-      counts.set(FRIENDSHIP_BADGE.id, session.data.friendshipBadges);
-    }
+    const badges = availableBadges(session.data, roomPicker?.layout);
+    if (!giftTarget && badges > 0) counts.set(FRIENDSHIP_BADGE.id, badges);
     const hasItems = counts.size > 0;
     const blocked = Boolean(giftTarget) && !session.canSave;
     dialog.classList.toggle("is-gifting", Boolean(giftTarget));
@@ -1825,12 +1830,23 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
     giftLogin.hidden = hasItems || !blocked;
     const rows = document.createDocumentFragment();
     for (const [id, count] of counts) {
-      const item = id === FRIENDSHIP_BADGE.id ? FRIENDSHIP_BADGE : SPACE_ITEMS_BY_ID.get(id);
+      const item = ROOM_ITEMS_BY_ID.get(id);
       const row = document.createElement("li");
       const label = document.createElement("span");
       label.textContent = !giftTarget && count > 1 ? `${item.name} ×${count}` : item.name;
       row.append(itemImage(item), label);
-      if (giftTarget) {
+      if (roomPicker) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "space-chest-place";
+        button.setAttribute("aria-label", label.textContent + "を飾る");
+        button.addEventListener("click", () => {
+          if (!dialog.open || !roomPicker) return;
+          dialog.close();
+          roomPicker.select(id);
+        });
+        row.append(button);
+      } else if (giftTarget) {
         const button = document.createElement("button");
         button.className = "space-item-action";
         button.type = "button";
@@ -1965,7 +1981,7 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
         ? `${recipient.name}に${item.name}を贈りました！`
         : "そのアイテムはもう持っていません。";
       if (result && recipient.kind === "npc") {
-        giftStatus.textContent += " " + NPC_GIFT_REACTIONS[recipient.id];
+        giftStatus.textContent += `\n${recipient.name}が喜んでいるよ！`;
       }
     } catch (error) {
       console.error("プレゼントの送信エラー:", error);
@@ -2124,8 +2140,9 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
     }
   }
 
-  function openBox(recipient = null) {
+  function openBox(recipient = null, picker = null) {
     if (dialog.open) return;
+    roomPicker = picker;
     giftTarget = recipient;
     const session = getSession();
     const hasItems = spaceInventory(session.data).some((id) => SPACE_ITEMS_BY_ID.has(id));
@@ -2137,6 +2154,9 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
     list.scrollTop = 0;
   }
 
+  dialog.addEventListener("close", () => {
+    if (!dialog.open) roomPicker = null;
+  });
   open.addEventListener("click", () => openBox());
   mailOpen.addEventListener("click", () => {
     if (mailbox.open) return;
@@ -2168,8 +2188,12 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
   }
 
   return {
-    render, updateLayout, close, startMail,
+    render, updateLayout, close, startMail, changeInventory,
     openGift: openBox,
+    openForRoom(before, layout, select) {
+      const available = remainingRoomInventory(getSession().data, before, layout) || [];
+      openBox(null, { available, layout, select });
+    },
     // カメラと地底人診断の報酬。ストーリーと違い、出るアイテムは毎回ランダム。
     awardRandomItem(source) {
       const item = rollActivityRewardItem(source);
@@ -2373,7 +2397,7 @@ export function createSpaceView({
   residentProfileVisit.addEventListener("click", () => {
     const resident = latestUsersDocs.find((user) => user.id === residentProfileOwnerId);
     const [house] = normalizeSpaceHouses(resident?.spaceHouses);
-    openHouseInterior(house, `${residentProfileName.textContent}の家`);
+    openHouseInterior(house, `${residentProfileName.textContent}の家`, resident);
   });
 
   function setHouseLightLit(lit) {
@@ -2392,7 +2416,7 @@ export function createSpaceView({
     });
   }
 
-  function openHouseInterior(house, title) {
+  function openHouseInterior(house, title, resident) {
     const interior = getHouseInterior(house);
     if (!interior || houseInterior.open) return;
     if (houseInterior.dataset.interiorType !== house.type) {
@@ -2411,16 +2435,41 @@ export function createSpaceView({
     houseInteriorTitle.textContent = title;
     houseInteriorLight.setAttribute("aria-label", interior.lightLabel);
     setHouseLightLit(true);
+    houseInterior.classList.remove("is-leaving");
+    houseInterior.inert = false;
     houseInterior.showModal();
+    const session = getSession();
+    openRoomEditor({
+      session, interior, type: house.type, own: !resident,
+      uid: resident ? residentProfileOwnerId : session.uid,
+      data: resident || session.data,
+    });
   }
 
   houseInteriorLight.addEventListener("click", () => {
     setHouseLightLit(houseInteriorLight.getAttribute("aria-pressed") !== "true");
   });
 
-  houseInteriorDoor.addEventListener("click", () => {
-    houseInterior.close();
-    residentProfileDialog.close();
+  // Keep the modal and its decorations mounted until the exit fade finishes.
+  async function leaveHouse(throughDoor = false) {
+    if (!houseInterior.open || houseInterior.inert) return;
+    houseInterior.inert = true;
+    houseInterior.classList.add("is-leaving");
+    if (throughDoor) residentProfileDialog.close();
+    const fade = houseInterior.getAnimations().find(animation => animation.transitionProperty === "opacity");
+    if (fade) await fade.finished.catch(() => {});
+    if (houseInterior.open && houseInterior.inert) houseInterior.close();
+  }
+
+  houseInteriorDoor.addEventListener("click", () => leaveHouse(true));
+  houseInterior.querySelector(".house-interior-header form").addEventListener("submit", event => {
+    event.preventDefault();
+    leaveHouse();
+  });
+  houseInterior.addEventListener("cancel", event => {
+    if (event.target !== houseInterior || houseInterior.classList.contains("is-editing")) return;
+    event.preventDefault();
+    leaveHouse();
   });
 
   houseInterior.addEventListener("close", () => {
@@ -3146,6 +3195,40 @@ export function createSpaceView({
     }
   });
 
+  const openRoomEditor = createRoomEditor({
+    dialog: houseInterior,
+    items: ROOM_ITEMS_BY_ID,
+    openItemBox: spaceItems.openForRoom,
+    async loadPhotos(room) {
+      const snapshot = await getDoc(doc(db, "roomPhotos", room.uid));
+      const data = snapshot.data();
+      if (!data || data.version !== room.data.roomPhotoVersion ||
+          !Array.isArray(data.photos) || !data.photos.every(validRoomPhoto)) throw new Error("photos");
+      return data.photos;
+    },
+    save(room, layout, photos) {
+      return spaceItems.changeInventory(room.session, (profile, transaction) => {
+        const [house] = normalizeSpaceHouses(profile.spaceHouses);
+        const before = roomEntries(profile, ROOM_ITEMS_BY_ID);
+        const available = remainingRoomInventory(profile, before, layout);
+        if (!available || availableBadges(profile, layout) < 0 ||
+            house?.type !== room.type || profile.roomRevision !== room.data.roomRevision) {
+          throw new Error("conflict");
+        }
+        const revision = newSpaceId();
+        const update = { spaceInventory: available, roomDecor: layout, roomRevision: revision };
+        // null leaves the photo document and its version intact. [] removes the last photo.
+        if (photos === null) return update;
+        if (photos.length) {
+          transaction.set(doc(db, "roomPhotos", room.uid), { photos, version: revision });
+        } else if (profile.roomPhotoVersion) {
+          transaction.delete(doc(db, "roomPhotos", room.uid));
+        }
+        return { ...update, roomPhotoVersion: photos.length ? revision : null };
+      });
+    },
+  });
+
   const spaceHousing = createSpaceHousing({
     canSave: () => getSession().canSave,
     ownerName: () => getSession().data.nickname || "私",
@@ -3165,11 +3248,21 @@ export function createSpaceView({
         houseLocation: houseLocation(houses[0]),
       };
       onSpaceProgressChange(fields);
-      if (!session.canSave) return Promise.resolve();
-      // Serialize complete layouts so a slow earlier write cannot replace a later edit.
-      return previousWrite.then(async () => {
+      // Return items on a house change. Photos remain and are fitted to the new hotspots on entry.
+      const previousType = session.data.spaceHouses?.[0]?.type;
+      return previousWrite.then(() => {
         if (!isCurrentSession(session)) return;
-        await setDoc(doc(db, "users", session.uid), fields, { merge: true });
+        return spaceItems.changeInventory(session, (profile, transaction) => {
+          if (transaction) transaction.set(doc(db, "users", session.uid), fields, { merge: true });
+          const oldType = transaction ? profile.spaceHouses?.[0]?.type : previousType;
+          const before = roomEntries(profile, ROOM_ITEMS_BY_ID);
+          if (oldType === houses[0]?.type || !before.some(piece => piece.id)) return null;
+          return {
+            spaceInventory: remainingRoomInventory(profile, before, []),
+            roomDecor: before.filter(piece => !piece.id),
+            roomRevision: newSpaceId(),
+          };
+        });
       });
     },
   });
