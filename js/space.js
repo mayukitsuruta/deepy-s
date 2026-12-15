@@ -13,6 +13,7 @@ import {
   runTransaction,
   serverTimestamp,
   setDoc,
+  updateDoc,
   where,
 } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
 import { CHARACTERS } from "./sindan/characters.js";
@@ -47,10 +48,15 @@ export function renderSpaceEmotion(emotion) {
   return icon;
 }
 
-const BOARD_AVATAR_IMAGES = {
-  hitopy: "./images/hitopykentiku.webp",
-  stappy: "./images/stappy-icon.png",
-};
+const NPC_AVATARS = new Map(CHARACTERS.map(({ id }) => [id, `./images/avatars/${id}.webp`]));
+
+function createNpcAvatar(src) {
+  const image = document.createElement("img");
+  image.className = "avatar-image";
+  image.src = src;
+  image.alt = "";
+  return image;
+}
 
 // 日本時間の毎日同じ時刻に投稿する。
 const NPC_BOARD_SCHEDULE = [
@@ -101,7 +107,7 @@ function boardMidnight(now) {
 
 function withNpcAuthor({ characterId, ...post }) {
   const character = CHARACTERS.find(({ id }) => id === characterId);
-  return { ...post, characterId, nickname: character.name, image: BOARD_AVATAR_IMAGES[characterId] ?? character.image };
+  return { ...post, characterId, nickname: character.name, image: NPC_AVATARS.get(characterId) };
 }
 
 // 返信するかは投稿時に一度だけ抽選し、当たった場合は感情に対応する返信 ID を保存する。
@@ -172,6 +178,10 @@ const NPC_BOARD_REPLIES = [
   },
 ].map(withNpcAuthor);
 
+function getNpcBoardReply(post) {
+  return NPC_BOARD_REPLIES.find(({ id, emotion }) => id === post.npcReplyId && emotion === post.emotion);
+}
+
 function chooseNpcBoardReply(emotion) {
   const reply = NPC_BOARD_REPLIES.find((reply) => reply.emotion === emotion);
   if (!reply || Math.random() >= NPC_BOARD_REPLY_CHANCE) return null;
@@ -218,80 +228,179 @@ const NPC_FRIENDSHIP_DELTAS = {
   incorrect: -5,
 };
 
-// TODO: キャラクター担当の正式な質問・選択肢・返事に差し替える。
 const NPC_QUESTIONS = {
-  chippy: {
-    text: "花を育てる土を探してるんだ。地上だと、どんなお店で買える？",
-    answers: [
-      { text: "園芸店", result: "correct", reply: "園芸店か！ 花に合う土が見つかりそうだ。" },
-      { text: "映画館", result: "incorrect", reply: "映画館は映画を見る場所みたいだ。土は別のところで探してみるよ。" },
-      { text: "わからない", result: "incorrect", reply: "そっか。ぼくも地上の土をもう少し調べてみるよ。" },
-    ],
-  },
-  simpy: {
-    text: "地上に、雨が降る前に大きな音が鳴ることがあるんだって。何の音かな？",
-    answers: [
-      { text: "波", result: "incorrect", reply: "波の音も聞いてみたいな。調べているのは空から聞こえる音なんだ。" },
-      { text: "雷", result: "correct", reply: "雷っていうんだね！ 遠くから聞いてみたいな。" },
-      { text: "わからない", result: "incorrect", reply: "ぼくもまだ聞いたことがないんだ。どんな音か気になるな。" },
-    ],
-  },
-  nasupy: {
-    text: "鉢植えの土がカラカラになってるの。まず何をあげたらいいかな？",
-    answers: [
-      { text: "水", result: "correct", reply: "ありがとう。土のようすを見ながら水をあげてみるね。" },
-      { text: "塩", result: "incorrect", reply: "塩は植物に合わないみたい。別のものを試してみるね。" },
-      { text: "わからない", result: "incorrect", reply: "見た目だけじゃ難しいよね。もう少し調べてみるね。" },
-    ],
-  },
-  hitopy: {
-    text: "地上で使う工具を買いたいんだ。どこへ行けばいい？",
-    reading: "ちじょうでつかうこうぐをかいたいんだ。どこへいけばいい？",
-    answers: [
-      {
-        text: "映画館",
-        result: "incorrect",
-        reply: "そこは映画を見る場所だったか。工具を売っているお店を探そう。",
-        replyReading: "そこはえいがをみるばしょだったか。こうぐをうっているおみせをさがそう。",
+  deepy: [
+    {
+      text: "地上の人と話すとき、大切なことは？",
+      answers: ["ずっと黙っている", "相手の話を聞く", "自分の話だけをする"],
+      correctIndex: 1,
+      correct: "地上の世界では相手の話を聞くことが大切だったんだ！思い出したよ！",
+      incorrect: "違うみたい...正解は「相手の話を聞く」だって！",
+    },
+    {
+      text: "地上について知りたいとき、どうする？",
+      answers: ["友達に聞く", "目を閉じる", "何も調べない"],
+      correctIndex: 0,
+      correct: "そうだ！地上では友達っていう言葉があって、その友達に聞くことでいろんなことを知れるんだった！",
+      incorrect: "違うみたい...正解は「友達に聞く」だって！",
+    },
+  ],
+  chippy: [
+    {
+      text: "地上で植物を育てるとき、必要なものは？",
+      reading: "ちじょうでしょくぶつをそだてるとき、ひつようなものは？",
+      answers: ["砂糖", "油", "水"],
+      correctIndex: 2,
+      correct: "水が必要だって、この前DEEPY（ディーピー）から聞いたんだった！",
+      incorrect: "違うみたい...正解は「水」だって！",
+      replyReadings: {
+        correct: "みずがひつようだって、このまえでぃーぴーからきいたんだった！",
+        incorrect: "ちがうみたい...せいかいは「みず」だって！",
       },
-      {
-        text: "ホームセンター",
-        result: "correct",
-        reply: "ホームセンターか。次に地上へ行ったら寄ってみるよ。",
-        replyReading: "ほーむせんたーか。つぎにちじょうへいったらよってみるよ。",
+    },
+    {
+      text: "地上では土に落ち葉を混ぜると、どうなるの？",
+      reading: "ちじょうではつちにおちばをまぜると、どうなるの？",
+      answers: ["土が石になる", "土の栄養になる", "土がなくなる"],
+      correctIndex: 1,
+      correct: "そうだ！土の栄養になるって地上の本で読んだかも！",
+      incorrect: "違うみたい...正解は「土の栄養になる」だって！",
+      replyReadings: {
+        correct: "そうだ！つちのえいようになるってちじょうのほんでよんだかも！",
+        incorrect: "ちがうみたい...せいかいは「つちのえいようになる」だって！",
       },
-      {
-        text: "わからない",
-        result: "incorrect",
-        reply: "そっか。道を歩きながら、自分でも探してみるよ。",
-        replyReading: "そっか。みちをあるきながら、じぶんでもさがしてみるよ。",
+    },
+  ],
+  simpy: [
+    {
+      text: "音が聞こえないとき、最初に確認するものは？",
+      reading: "おとがきこえないとき、さいしょにかくにんするものは？",
+      answers: ["かばん", "靴", "耳"],
+      correctIndex: 2,
+      correct: "地上の人たちは耳があるってDEEPY（ディーピー）に聞いたんだった！",
+      incorrect: "違うみたい...正解は「耳」だって！",
+      replyReadings: {
+        correct: "ちじょうのひとたちはみみがあるってでぃーぴーにきいたんだった！",
+        incorrect: "ちがうみたい...せいかいは「みみ」だって！",
       },
-    ],
-  },
-  deepy: {
-    text: "地上の駅で、改札を通るときに使うものって何だっけ？",
-    answers: [
-      { text: "しおり", result: "incorrect", reply: "しおりは本に使うものだったね。もう少し思い出してみるよ。" },
-      { text: "切符や交通系ICカード", result: "correct", reply: "そうだった！ 次にみんなを案内するときに思い出せそうだよ。" },
-      { text: "わからない", result: "incorrect", reply: "駅にはいろんな仕組みがあって難しいよね。今度一緒に調べよう。" },
-    ],
-  },
-  zarpy: {
-    text: "地上でボードに乗って波をすべる遊びは、何ていうの？",
-    answers: [
-      { text: "サーフィン", result: "correct", reply: "サーフィン！ 砂のザーフィンと名前が似てるね。" },
-      { text: "ボウリング", result: "incorrect", reply: "ボウリングはボールを転がす遊びみたいだ。波の遊びも知りたいな。" },
-      { text: "わからない", result: "incorrect", reply: "じゃあ、いつか海を見に行けたら一緒に聞いてみよう！" },
-    ],
-  },
-  stappy: {
-    text: "服を作る前に、布の長さを測りたいの。どんな道具が便利？",
-    answers: [
-      { text: "虫めがね", result: "incorrect", reply: "それだと柄はよく見えそう。長さを測れる道具も欲しいな。" },
-      { text: "メジャー", result: "correct", reply: "メジャーなら布に沿わせられるね。教えてくれてありがとう！" },
-      { text: "わからない", result: "incorrect", reply: "そっか。次に地上の手芸店に行ったら聞いてみるね。" },
-    ],
-  },
+    },
+    {
+      text: "山で大きな声を出すと、返ってくる音は？",
+      reading: "やまでおおきなこえをだすと、かえってくるおとは？",
+      answers: ["やまびこ", "雨の音", "音楽"],
+      correctIndex: 0,
+      correct: "地上にも山があって、やまびこっていう音が返ってくる現象もあるって本で読んだかも！",
+      incorrect: "違うみたい...正解は「やまびこ」だって！",
+      replyReadings: {
+        correct: "ちじょうにもやまがあって、やまびこっていうおとがかえってくるげんしょうもあるってほんでよんだかも！",
+        incorrect: "ちがうみたい...せいかいは「やまびこ」だって！",
+      },
+    },
+  ],
+  nasupy: [
+    {
+      text: "地上で植物を元気に育てるために必要なものは？",
+      reading: "ちじょうでしょくぶつをげんきにそだてるためにひつようなものは？",
+      answers: ["テレビ", "太陽の光", "おもちゃ"],
+      correctIndex: 1,
+      correct: "太陽の光が必要だったみたい！太陽を見たことがあるDEEPY（ディーピー）が昔言ってた！",
+      incorrect: "違うみたい...正解は「太陽の光」だって！",
+      replyReadings: {
+        correct: "たいようのひかりがひつようだったみたい！たいようをみたことがあるでぃーぴーがむかしいってた！",
+        incorrect: "ちがうみたい...せいかいは「たいようのひかり」だって！",
+      },
+    },
+    {
+      text: "地上の花が枯れそうなとき、どうする？",
+      reading: "ちじょうのはながかれそうなとき、どうする？",
+      answers: ["そのまま放っておく", "花を隠す", "水や日当たりを確認する"],
+      correctIndex: 2,
+      correct: "水や日当たりを確認することが大切って、本から学んだCHIPPY（チッピー）が前に言ってた！",
+      incorrect: "違うみたい...正解は「水や日当たりを確認する」だって！",
+      replyReadings: {
+        correct: "みずやひあたりをかくにんすることがたいせつって、ほんからまなんだちっぴーがまえにいってた！",
+        incorrect: "ちがうみたい...せいかいは「みずやひあたりをかくにんする」だって！",
+      },
+    },
+  ],
+  hitopy: [
+    {
+      text: "地上の家を建てる前に準備するものは？",
+      reading: "ちじょうのいえをたてるまえにじゅんびするものは？",
+      answers: ["お弁当", "設計図", "ぬいぐるみ"],
+      correctIndex: 1,
+      correct: "設計図っていう紙が必要だって、昔地上の本で読んだこと思い出したぞん！",
+      incorrect: "違うみたい...正解は「設計図」だったぞん！",
+      replyReadings: {
+        correct: "せっけいずっていうかみがひつようだって、むかしちじょうのほんでよんだことおもいだしたぞん！",
+        incorrect: "ちがうみたい...せいかいは「せっけいず」だったぞん！",
+      },
+    },
+    {
+      text: "地上の家の部屋を明るくするために使うものは？",
+      reading: "ちじょうのいえのへやをあかるくするためにつかうものは？",
+      answers: ["窓", "石", "土"],
+      correctIndex: 0,
+      correct: "地上の家にも窓があるってDEEPY（ディーピー）からこの前聞いたんだったぞん！",
+      incorrect: "違うみたい...正解は「窓」だったぞん！",
+      replyReadings: {
+        correct: "ちじょうのいえにもまどがあるってでぃーぴーからこのまえきいたんだったぞん！",
+        incorrect: "ちがうみたい...せいかいは「まど」だったぞん！",
+      },
+    },
+  ],
+  zarpy: [
+    {
+      text: "海でサーフィンをするときに乗るものは？",
+      reading: "うみでさーふぃんをするときにのるものは？",
+      answers: ["自転車", "スケートボード", "サーフボード"],
+      correctIndex: 2,
+      correct: "昔DEEPYが地上の人たちからサーフボードを借りてたの思い出した！",
+      incorrect: "違うみたい...正解は「サーフボード」だって！",
+      replyReadings: {
+        correct: "むかしでぃーぴーがちじょうのひとたちからさーふぼーどをかりてたのおもいだした！",
+        incorrect: "ちがうみたい...せいかいは「さーふぼーど」だって！",
+      },
+    },
+    {
+      text: "海に入る前に確認したほうがいいことは？",
+      reading: "うみにはいるまえにかくにんしたほうがいいことは？",
+      answers: ["山の高さ", "波や天気", "花の色"],
+      correctIndex: 1,
+      correct: "波や天気を確認することが大切って地上の人から聞いたんだった！地底でも砂の波を確認することが大切だよ！",
+      incorrect: "違うみたい...正解は「波や天気」だって！",
+      replyReadings: {
+        correct: "なみやてんきをかくにんすることがたいせつってちじょうのひとからきいたんだった！ちていでもすなのなみをかくにんすることがたいせつだよ！",
+        incorrect: "ちがうみたい...せいかいは「なみやてんき」だって！",
+      },
+    },
+  ],
+  stappy: [
+    {
+      text: "地上の人たちが服をデザインするときに大切にしていることは？",
+      reading: "ちじょうのひとたちがふくをでざいんするときにたいせつにしていることは？",
+      answers: ["色や形", "魚の大きさ", "車の速さ"],
+      correctIndex: 0,
+      correct: "地上で服のデザインする時は、色や形を大切にしてるって本で読んだわ！！私も服を作ってみたい〜！",
+      incorrect: "違うみたい...正解は「色や形」だってさ〜！",
+      replyReadings: {
+        correct: "ちじょうでふくのでざいんするときは、いろやかたちをたいせつにしてるってほんでよんだわ！！わたしもふくをつくってみたい〜！",
+        incorrect: "ちがうみたい...せいかいは「いろやかたち」だってさ〜！",
+      },
+    },
+    {
+      text: "地上の人たちがおしゃれな写真をSNSっていうものに投稿するとき、何が大切？",
+      reading: "ちじょうのひとたちがおしゃれなしゃしんをえすえぬえすっていうものにとうこうするとき、なにがたいせつ？",
+      answers: ["写真を真っ暗にする", "何も説明しない", "写真の見せ方"],
+      correctIndex: 2,
+      correct: "写真の見せ方が重要だってこの前DEEPY（ディーピー）に聞いたんだったわ！",
+      incorrect: "違うみたい...正解は「写真の見せ方」だってさ〜！",
+      replyReadings: {
+        correct: "しゃしんのみせかたがじゅうようだってこのまえでぃーぴーにきいたんだったわ！",
+        incorrect: "ちがうみたい...せいかいは「しゃしんのみせかた」だってさ〜！",
+      },
+    },
+  ],
 };
 
 // 地底文字。対照表の原画（1162 × 892）の切り出し位置を左、上、幅、高さで指定する。
@@ -360,7 +469,7 @@ function composeUndergroundLine(reading) {
     .replace(/[ァ-ヶ]/g, (letter) => String.fromCharCode(letter.charCodeAt(0) - 0x60));
 
   for (const letter of kana) {
-    if (/^[、。！？!?.☆「」\s]$/u.test(letter)) {
+    if (/^[、。！？!?.〜☆「」\s]$/u.test(letter)) {
       line.append(letter);
       continue;
     }
@@ -516,12 +625,7 @@ function createBoardItem(post, characterImage) {
   const avatar = document.createElement("div");
   avatar.className = "board-avatar";
   if (characterImage) {
-    avatar.classList.add("field-portrait");
-    item.dataset.character = post.characterId;
-    const image = document.createElement("img");
-    image.src = characterImage;
-    image.alt = "";
-    avatar.append(image);
+    avatar.append(createNpcAvatar(characterImage));
   } else {
     avatar.dataset.uid = post.uid || "";
     avatar.dataset.avatar = post.avatar || "pink";
@@ -623,6 +727,7 @@ export function createSpaceBoard(list, deletePost, renderAvatars) {
     refreshSchedule();
   }, { root: list, rootMargin: "0px 0px 200px 0px" });
   let replyItems = new Map();
+  let mailTarget = null;
   let timer;
 
   function render() {
@@ -632,13 +737,18 @@ export function createSpaceBoard(list, deletePost, renderAvatars) {
       : playerRows;
     const rows = [...visiblePlayers, ...scheduledRows.values()].sort((a, b) => b.publishedAt - a.publishedAt);
     list.replaceChildren(...rows.map(({ item }) => item));
-    if (!playerRows.length) list.append(notice);
+    // 通知の投稿が最新20件または表示中の日付の範囲外なら、一時的に先頭に表示する。
+    if (mailTarget) {
+      if (list.contains(replyItems.get(mailTarget.id)?.item ?? null)) mailTarget = null;
+      else list.prepend(mailTarget.item);
+    }
+    if (!playerRows.length && !mailTarget) list.append(notice);
     historyObserver.unobserve(historyEnd);
     if (hasOlderDays) {
       list.append(historyEnd);
       historyObserver.observe(historyEnd);
     }
-    if (visiblePlayers.length) renderAvatars?.();
+    if (visiblePlayers.length || mailTarget) renderAvatars?.();
   }
 
   function refreshSchedule() {
@@ -678,12 +788,37 @@ export function createSpaceBoard(list, deletePost, renderAvatars) {
   document.addEventListener("visibilitychange", onVisibilityChange);
 
   return {
+    focusReply(post) {
+      const reply = getNpcBoardReply(post);
+      const message = createNpcBoardItem({ ...reply, id: `reply-${post.id}` });
+      message.classList.add("board-reply");
+      const item = createPlayerBoardItem(post, post.uid, async (id) => {
+        await deletePost(id);
+        if (mailTarget?.id === id) {
+          mailTarget = null;
+          render();
+        }
+      }, message);
+      mailTarget = { id: post.id, item };
+      render();
+      requestAnimationFrame(() => {
+        if (!list.isConnected || !list.getClientRects().length) return;
+        const target = list.contains(message) ? message : replyItems.get(post.id)?.item;
+        if (!target) return;
+        target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: "center" });
+      });
+    },
+    clearMailTarget() {
+      if (!mailTarget) return;
+      mailTarget = null;
+      render();
+    },
     renderPlayers(posts, userId) {
       const nextReplyItems = new Map();
       playerRows = posts.map((post) => {
-        const reply = NPC_BOARD_REPLIES.find(
-          ({ id, emotion }) => id === post.npcReplyId && emotion === post.emotion,
-        );
+        const reply = getNpcBoardReply(post);
         let replyItem;
         if (reply) {
           const cached = replyItems.get(post.id);
@@ -771,6 +906,7 @@ export function createSpaceNpcs(viewport, dialog, onFriendshipChange, openGift) 
   const resultTitle = dialog.querySelector("#space-npc-result-title");
   const friendshipStatus = dialog.querySelector("#space-npc-friendship-status");
   const showLine = createUndergroundTranslation(line, translationButton);
+  const lastQuestionByCharacter = new Map();
   let npcs = [];
   let pendingLayout = 0;
   let conversationNumber = 0;
@@ -824,7 +960,11 @@ export function createSpaceNpcs(viewport, dialog, onFriendshipChange, openGift) 
     const conversation = ++conversationNumber;
     const { character } = npc;
     recipient = { id: character.id, name: character.name, kind: "npc" };
-    const prompt = NPC_QUESTIONS[character.id];
+    const questions = NPC_QUESTIONS[character.id];
+    const previous = lastQuestionByCharacter.get(character.id);
+    const choices = questions.length > 1 ? questions.filter((question) => question !== previous) : questions;
+    const prompt = choices[Math.floor(Math.random() * choices.length)];
+    lastQuestionByCharacter.set(character.id, prompt);
     dialog.dataset.character = character.id;
     nameArt.src = `./images/messagewindow-${character.id}.svg`;
     nameArt.alt = character.name;
@@ -833,24 +973,25 @@ export function createSpaceNpcs(viewport, dialog, onFriendshipChange, openGift) 
     options.replaceChildren();
     options.inert = false;
     continueForm.hidden = true;
-    prompt.answers.forEach((answer) => {
+    prompt.answers.forEach((answer, index) => {
       const button = document.createElement("button");
       button.type = "button";
-      button.textContent = answer.text;
+      button.textContent = answer;
       button.addEventListener("click", async () => {
         if (options.inert) return;
-        setEmotion(npc, NPC_ANSWER_EMOTIONS[answer.result]);
+        const result = index === prompt.correctIndex ? "correct" : "incorrect";
+        setEmotion(npc, NPC_ANSWER_EMOTIONS[result]);
         options.inert = true;
-        showLine(answer.reply, answer.replyReading);
-        resultCard.dataset.outcome = answer.result;
-        resultTitle.textContent = ANSWER_TITLES[answer.result];
+        showLine(prompt[result], prompt.replyReadings?.[result]);
+        resultCard.dataset.outcome = result;
+        resultTitle.textContent = ANSWER_TITLES[result];
         friendshipStatus.removeAttribute("data-save-error");
         friendshipStatus.textContent = "";
         continueForm.hidden = false;
         continueButton.focus();
 
         try {
-          const { delta: preview, saved } = onFriendshipChange(NPC_FRIENDSHIP_DELTAS[answer.result]);
+          const { delta: preview, saved } = onFriendshipChange(NPC_FRIENDSHIP_DELTAS[result]);
           friendshipStatus.textContent = formatFriendshipDelta(preview);
           const change = await saved;
           if (!dialog.open || conversation !== conversationNumber || !change) return;
@@ -872,7 +1013,7 @@ export function createSpaceNpcs(viewport, dialog, onFriendshipChange, openGift) 
     enter(visitCharacterId) {
       if (npcs.length) return;
       const available = CHARACTERS.filter(({ id }) => Object.hasOwn(NPC_QUESTIONS, id));
-      const preview = available.find(({ id }) => NPC_QUESTIONS[id].reading);
+      const preview = available.find(({ id }) => id === "hitopy");
       // 試作中は地底文字の会話を上層ですぐ確認できるようにする。
       const characters = shuffled(available.filter((character) => character !== preview));
       if (preview) characters.unshift(preview);
@@ -956,7 +1097,7 @@ export function friendshipPoints(data, legacy = {}) {
 export const FRIENDSHIP_BADGE = {
   id: "deepy-badge",
   name: "バッジ",
-  image: "./images/deepy-badge.webp",
+  image: "./images/deepy-badge.png",
 };
 
 export function friendshipChange(data, legacy, delta, storyField) {
@@ -1702,7 +1843,7 @@ function spaceInventory(data) {
   return itemIds(inventory).filter((id) => id !== "star" && id !== "amber-ore");
 }
 
-function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceProgressChange) {
+function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceProgressChange, getResident, openBoardReply) {
   const dialog = document.getElementById("space-item-box");
   const open = document.getElementById("space-item-box-open");
   const title = dialog.querySelector("#space-item-box-title");
@@ -1747,6 +1888,9 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
   let sending = null;
   let claiming = null;
   let mail = [];
+  let replies = [];
+  let replyError = "";
+  let unsubscribeReplies = null;
   let mailMessage = "";
   let mailFeedback = "";
   let unsubscribeMail = null;
@@ -2014,42 +2158,88 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
     animation.finished.then(finish, finish);
   }
 
-  function renderMail() {
-    const unclaimed = mail.filter((letter) => !letter.claimedAt);
-    const unclaimedCount = unclaimed.length;
-    mailCount.hidden = unclaimedCount === 0;
-    mailCount.textContent = unclaimedCount ? String(unclaimedCount) : "";
-    mailOpen.setAttribute("aria-label", unclaimedCount ? `メールボックス（未受取${unclaimedCount}件）` : "メールボックス");
+  function showReply({ post, id }) {
+    const session = getSession();
+    if (!isCurrentSession(session) || !session.canSave) return;
+    mailbox.close();
+    openBoardReply(post);
+    if (!post.npcReplyUnread) return;
+    updateDoc(doc(db, "posts", id), { npcReplyUnread: false }).catch((error) => {
+      if (!isCurrentSession(session) || error.code === "not-found") return;
+      console.error("返信の既読保存エラー:", error);
+      mailFeedback = "既読にできませんでした。もう一度試してね。";
+      renderMail();
+    });
+  }
+
+  function refreshMailAvatars() {
     if (!mailbox.open) return;
+    for (const avatar of mailList.querySelectorAll("[data-sender-uid]")) {
+      renderAvatar(avatar, getResident(avatar.dataset.senderUid) || {}, 32);
+    }
+  }
+
+  function renderMail() {
+    const gifts = mail.filter((letter) => !letter.claimedAt);
+    const pendingCount = gifts.length + replies.filter(({ post }) => post.npcReplyUnread).length;
+    mailCount.hidden = pendingCount === 0;
+    mailCount.textContent = pendingCount ? String(pendingCount) : "";
+    mailOpen.setAttribute("aria-label", pendingCount ? `メールボックス（未読・未受取${pendingCount}件）` : "メールボックス");
+    if (!mailbox.open) return;
+    const letters = [...gifts, ...replies];
+    letters.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
     const claimedIds = new Set(mail.filter((letter) => letter.claimedAt).map((letter) => letter.id));
     const dismissing = matchMedia("(prefers-reduced-motion: reduce)").matches
       ? []
       : [...mailList.children].filter((row) => claimedIds.has(row.dataset.letterId));
-    mailStatus.textContent = (claiming ? "受け取り中…" : mailFeedback) || mailMessage ||
-      (unclaimedCount || dismissing.length ? "" : "届いたプレゼントはまだありません。");
+    mailStatus.textContent = (claiming ? "受け取り中…" : mailFeedback) || mailMessage || replyError ||
+      (letters.length || dismissing.length ? "" : "届いたメールはまだありません。");
     if (dismissing.length) {
       dismissing.forEach(dismissMailRow);
       return;
     }
-    mailList.hidden = unclaimedCount === 0;
-    mailList.replaceChildren(...unclaimed.map((letter) => {
-      const item = SPACE_ITEMS_BY_ID.get(letter.itemId);
+    mailList.hidden = letters.length === 0;
+    mailList.replaceChildren(...letters.map((letter) => {
       const row = document.createElement("li");
-      row.dataset.letterId = letter.id;
+      const icon = document.createElement("span");
+      icon.className = "space-mail-icon";
+      const avatar = document.createElement("span");
+      avatar.className = "space-mail-avatar";
       const label = document.createElement("span");
       const sender = document.createElement("small");
       sender.textContent = `${letter.senderKind === "npc" ? "地底人・" : ""}${letter.senderName || "地底の住人"}から`;
-      label.append(sender, item.name);
-      row.append(itemImage(item), label);
+      label.append(sender);
       const button = document.createElement("button");
       button.className = "space-item-action";
       button.type = "button";
-      button.textContent = "受け取る";
       button.disabled = Boolean(claiming);
-      button.addEventListener("click", () => claimGift(letter, item));
+      if (letter.reply) {
+        const suffix = document.createElement("span");
+        suffix.textContent = "が届きました";
+        label.append("返信", suffix);
+        button.textContent = "返信を見る";
+        button.addEventListener("click", () => showReply(letter));
+      } else {
+        row.dataset.letterId = letter.id;
+        const item = SPACE_ITEMS_BY_ID.get(letter.itemId);
+        icon.dataset.item = item.id;
+        icon.append(itemImage(item));
+        avatar.classList.add("is-gift-sender");
+        label.append(item.name);
+        button.textContent = "受け取る";
+        button.addEventListener("click", () => claimGift(letter, item));
+      }
+      if (letter.senderKind === "npc") {
+        avatar.append(createNpcAvatar(NPC_AVATARS.get(letter.senderId)));
+      } else {
+        avatar.dataset.senderUid = letter.senderId;
+      }
+      icon.append(avatar);
+      row.append(icon, label);
       row.append(button);
       return row;
     }));
+    refreshMailAvatars();
   }
 
   async function checkNpcDelivery(session) {
@@ -2088,6 +2278,30 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
     if (unsubscribeMail) return;
     mailMessage = "読み込み中…";
     mailSession = session;
+    // 投稿をそのまま通知として扱い、既読後も原文が削除されるまで一覧に残す。
+    unsubscribeReplies = onSnapshot(
+      query(collection(db, "posts"), where("uid", "==", session.uid), where("npcReplyUnread", "in", [true, false])),
+      (snapshot) => {
+        if (!isCurrentSession(session)) return;
+        replies = [];
+        snapshot.forEach((entry) => {
+          const post = { ...entry.data({ serverTimestamps: "estimate" }), id: entry.id };
+          const reply = getNpcBoardReply(post);
+          if (!reply) return;
+          replies.push({
+            id: entry.id, post, reply, createdAt: post.createdAt,
+            senderKind: "npc", senderId: reply.characterId, senderName: reply.nickname,
+          });
+        });
+        renderMail();
+      },
+      (error) => {
+        if (!isCurrentSession(session)) return;
+        console.error("返信の読み込みエラー:", error);
+        replyError = "返信を読み込めませんでした。";
+        renderMail();
+      },
+    );
     unsubscribeMail = onSnapshot(
       query(collection(db, "spaceGifts"), where("recipientId", "==", session.uid)),
       (snapshot) => {
@@ -2099,7 +2313,6 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
             mail.push({ ...letter, id: entry.id });
           }
         });
-        mail.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
         if (mailMessage === "読み込み中…") mailMessage = "";
         renderMail();
       },
@@ -2178,6 +2391,10 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
   }
 
   function resetMail() {
+    unsubscribeReplies?.();
+    unsubscribeReplies = null;
+    replies = [];
+    replyError = "";
     unsubscribeMail?.();
     unsubscribeMail = null;
     mailSession = null;
@@ -2188,7 +2405,7 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
   }
 
   return {
-    render, updateLayout, close, startMail, changeInventory,
+    render, updateLayout, close, startMail, refreshMailAvatars, changeInventory,
     openGift: openBox,
     openForRoom(before, layout, select) {
       const available = remainingRoomInventory(getSession().data, before, layout) || [];
@@ -2249,6 +2466,7 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
 // 交流スペースの画面とリアルタイム購読
 export function createSpaceView({
   view,
+  openSpace,
   getSession,
   isUserOnline,
   onSpaceProgressChange,
@@ -2259,6 +2477,7 @@ export function createSpaceView({
   let latestUsersDocs = [];
   let residentProfileOwnerId = null;
   let mapNeedsInitialFocus = true;
+  let board = null;
   let unsubscribeBoard = null;
   let unsubscribeHouseMessages = null;
 
@@ -2782,7 +3001,7 @@ export function createSpaceView({
     startHouseMessagesListener();
     if (unsubscribeBoard) return;
 
-    const board = createSpaceBoard(boardList, (id) => deleteDoc(doc(db, "posts", id)), renderBoardAvatars);
+    board = createSpaceBoard(boardList, (id) => deleteDoc(doc(db, "posts", id)), renderBoardAvatars);
 
     const postsQuery = query(
       collection(db, "posts"),
@@ -2807,6 +3026,7 @@ export function createSpaceView({
     unsubscribeBoard = () => {
       stopListening();
       board.dispose();
+      board = null;
     };
   }
 
@@ -2871,7 +3091,7 @@ export function createSpaceView({
         avatar: avatarPresetKey(data.avatar),
         text: text,
         emotion: emotion.id,
-        ...(npcReplyId ? { npcReplyId } : {}),
+        ...(npcReplyId ? { npcReplyId, npcReplyUnread: true } : {}),
         createdAt: serverTimestamp(),
       });
       if (version === getSession().version) {
@@ -3187,6 +3407,14 @@ export function createSpaceView({
   );
   const spaceItems = createSpaceItems(
     view, spaceMapViewport, getSession, isCurrentSession, onSpaceProgressChange,
+    (id) => latestUsersDocs.find((user) => user.id === id),
+    (post) => {
+      if (view.hidden) openSpace();
+      startBoardListener();
+      setSpacePanelCollapsed(false);
+      if (!boardList.classList.contains("expanded")) toggleBoardMoreBtn.click();
+      board.focusReply(post);
+    },
   );
   document.getElementById("resident-profile-gift").addEventListener("click", () => {
     const resident = latestUsersDocs.find((user) => user.id === residentProfileOwnerId);
@@ -3336,6 +3564,7 @@ export function createSpaceView({
       renderResidentHouse(house);
     }
     renderBoardAvatars();
+    spaceItems.refreshMailAvatars();
     spaceHousing.renderResidents(users, getSession().uid);
   }
 
@@ -3377,6 +3606,7 @@ export function createSpaceView({
       });
     },
     leave() {
+      board?.clearMailTarget();
       mapGesture = null;
       spaceNpcs.leave();
       phrasebook.close();

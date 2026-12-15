@@ -5676,6 +5676,7 @@ function enterHomeWithUser(uid, userData) {
 
 const space = createSpaceView({
   view: spaceViewContent,
+  openSpace: () => switchUndergroundView("space"),
   getSession: () => ({
     uid: currentUserId,
     version: sessionVersion,
