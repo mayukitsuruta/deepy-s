@@ -1,8 +1,10 @@
+import { createRoomEditor, roomEntries, remainingItems, validRoomPhoto } from "./room.js";
 import { db } from "./firebase.js";
 import {
   addDoc,
   collection,
   deleteDoc,
+  getDoc,
   doc,
   limit,
   onSnapshot,
@@ -36,38 +38,66 @@ export function getSpaceEmotion(id) {
 export function renderSpaceEmotion(emotion) {
   const icon = document.createElement("img");
   icon.className = "space-emotion-icon";
-  const src = `./images/emotions/${emotion.icon}`;
-  const space = document.getElementById("space-view-content");
-  if (space?.classList.contains("assets-ready")) icon.src = src;
-  else {
-    icon.dataset.src = src;
-    icon.dataset.defer = "space";
-  }
+  // 後から掲示板に追加される過去の投稿も、表示時に読み込めるようにする。
+  icon.loading = "lazy";
+  icon.src = `./images/emotions/${emotion.icon}`;
   icon.alt = emotion.label;
   icon.title = emotion.label;
   icon.draggable = false;
   return icon;
 }
 
-// 掲示板で表示する地底人の試作用の投稿。
 const BOARD_AVATAR_IMAGES = {
   hitopy: "./images/hitopykentiku.webp",
   stappy: "./images/stappy-icon.png",
 };
 
-const NPC_BOARD_POSTS = [
+// 日本時間の毎日同じ時刻に投稿する。
+const NPC_BOARD_SCHEDULE = [
   {
-    id: "deepy-clouds",
-    characterId: "deepy",
-    text: "地上の雲は綿じゃないって教えてもらった。じゃあ、あの白くてふわふわしたものは何だろう？",
+    hour: 0,
+    characterId: "stappy",
+    text: "やっぴー！夜中まで起きてるスタッピーだぞ！！深夜テンションさらに上げてこ〜！",
+    reading: "やっぴー！よなかまでおきてるすたっぴーだぞ！！しんやてんしょんさらにあげてこー！",
   },
   {
-    id: "hitopy-wheels",
+    hour: 6,
+    characterId: "deepy",
+    text: "おはよう！私たち地底人は朝の3時から起きてるんだけど、地上の人たちは6時くらいに起きるんだったよね！",
+  },
+  {
+    hour: 9,
+    characterId: "stappy",
+    text: "今日も鉱石がまぶいね〜！みんな今日も鉱石より輝いてこ〜！！",
+    reading: "きょうもこうせきがまぶいねー！みんなきょうもこうせきよりかがやいてこー！！",
+  },
+  {
+    hour: 12,
     characterId: "hitopy",
-    text: "地上で丸い車輪を見た。重い木も、あれなら運べそうだ。",
-    reading: "ちじょうでまるいしゃりんをみた。おもいきも、あれならはこべそうだ。",
+    text: "お腹がすいたぞん、、、地上には美味しい料理というものがあるってきいたぞん。地底には料理がないから私も料理を食べてみたいぞん、、、",
+    reading: "おなかがすいたぞん、、、ちじょうにはおいしいりょうりというものがあるってきいたぞん。ちていにはりょうりがないからわたしもりょうりをたべてみたいぞん、、、",
+  },
+  {
+    hour: 15,
+    characterId: "deepy",
+    text: "地上では「おやつ時間」だよね！私たちは「ぼるか時間」っていう地上でいうおやつを食べる時間があるよ！",
+  },
+  {
+    hour: 18,
+    characterId: "hitopy",
+    text: "地上の人たちは仕事終わりぞん？？私たちは寝る時間ぞん！",
+    reading: "ちじょうのひとたちはしごとおわりぞん？？わたしたちはねるじかんぞん！",
   },
 ].map(withNpcAuthor);
+
+const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
+const NPC_BOARD_FIRST_DAY = Date.parse("2026-12-10T00:00:00+09:00");
+
+function boardMidnight(now) {
+  return now - (now + 9 * HOUR_MS) % DAY_MS;
+}
 
 function withNpcAuthor({ characterId, ...post }) {
   const character = CHARACTERS.find(({ id }) => id === characterId);
@@ -460,11 +490,9 @@ function createUndergroundTranslation(line, button) {
 
 // 掲示板の表示
 // 相対時間のフォーマット
-function formatRelativeTime(timestamp) {
-  if (!timestamp || !timestamp.toDate) return "たった今";
-  const diffSec = Math.floor(
-    (Date.now() - timestamp.toDate().getTime()) / 1000,
-  );
+function formatRelativeTime(publishedAt) {
+  if (!Number.isFinite(publishedAt)) return "たった今";
+  const diffSec = Math.floor((Date.now() - publishedAt) / 1000);
   if (diffSec < 60) return "たった今";
   const diffMin = Math.floor(diffSec / 60);
   if (diffMin < 60) return `${diffMin}分前`;
@@ -472,6 +500,14 @@ function formatRelativeTime(timestamp) {
   if (diffHour < 24) return `${diffHour}時間前`;
   const diffDay = Math.floor(diffHour / 24);
   return `${diffDay}日前`;
+}
+
+function createBoardTime(publishedAt) {
+  const time = document.createElement("time");
+  time.className = "board-time";
+  if (Number.isFinite(publishedAt)) time.dateTime = new Date(publishedAt).toISOString();
+  time.textContent = formatRelativeTime(publishedAt);
+  return time;
 }
 
 function createBoardItem(post, characterImage) {
@@ -505,13 +541,16 @@ function createBoardItem(post, characterImage) {
   return { item, body, meta, text };
 }
 
-function createNpcBoardItem(post) {
+function createNpcBoardItem(post, publishedAt) {
   const { item, meta, text } = createBoardItem(post, post.image);
   item.classList.add("board-item-npc");
   const label = document.createElement("span");
   label.className = "board-npc-label";
   label.textContent = "地底人";
   meta.append(label);
+  if (publishedAt !== undefined) {
+    meta.append(createBoardTime(publishedAt));
+  }
   if (!post.reading) {
     text.textContent = post.text;
     return item;
@@ -537,10 +576,7 @@ function createNpcBoardItem(post) {
 
 function createPlayerBoardItem(post, userId, deletePost, replyItem) {
   const { item, body, meta, text } = createBoardItem(post);
-  const time = document.createElement("span");
-  time.className = "board-time";
-  time.textContent = formatRelativeTime(post.createdAt);
-  meta.append(time);
+  meta.append(createBoardTime(post.createdAt?.toMillis?.()));
 
   const emotion = getSpaceEmotion(post.emotion);
   if (emotion) text.append(renderSpaceEmotion(emotion), " ");
@@ -571,22 +607,80 @@ function createPlayerBoardItem(post, userId, deletePost, replyItem) {
   return item;
 }
 
-export function createSpaceBoard(list, deletePost) {
-  const latest = document.createElement("div");
-  const older = document.createElement("div");
-  latest.className = older.className = "board-player-posts";
+export function createSpaceBoard(list, deletePost, renderAvatars) {
   const notice = document.createElement("p");
   notice.className = "board-empty";
   notice.textContent = "読み込み中...";
-  older.append(notice);
-  // 地底人の投稿はそのまま残し、ユーザーの投稿だけリアルタイムで差し替える。
-  list.replaceChildren(latest, ...NPC_BOARD_POSTS.map(createNpcBoardItem), older);
+  list.replaceChildren(notice);
+  let playerRows = [];
+  let scheduledRows = new Map();
+  let firstDay = Math.max(NPC_BOARD_FIRST_DAY, boardMidnight(Date.now()) - DAY_MS);
+  const historyEnd = document.createElement("div");
+  historyEnd.setAttribute("aria-hidden", "true");
+  const historyObserver = new IntersectionObserver((entries) => {
+    if (!entries.some((entry) => entry.isIntersecting) || firstDay <= NPC_BOARD_FIRST_DAY) return;
+    firstDay -= DAY_MS;
+    refreshSchedule();
+  }, { root: list, rootMargin: "0px 0px 200px 0px" });
   let replyItems = new Map();
+  let timer;
+
+  function render() {
+    const hasOlderDays = firstDay > NPC_BOARD_FIRST_DAY;
+    const visiblePlayers = hasOlderDays
+      ? playerRows.filter((row) => row.publishedAt >= firstDay)
+      : playerRows;
+    const rows = [...visiblePlayers, ...scheduledRows.values()].sort((a, b) => b.publishedAt - a.publishedAt);
+    list.replaceChildren(...rows.map(({ item }) => item));
+    if (!playerRows.length) list.append(notice);
+    historyObserver.unobserve(historyEnd);
+    if (hasOlderDays) {
+      list.append(historyEnd);
+      historyObserver.observe(historyEnd);
+    }
+    if (visiblePlayers.length) renderAvatars?.();
+  }
+
+  function refreshSchedule() {
+    const now = Date.now();
+    const midnight = boardMidnight(now);
+    const nextRows = new Map();
+    let changed = false;
+    for (let day = firstDay; day <= midnight; day += DAY_MS) {
+      for (const post of NPC_BOARD_SCHEDULE) {
+        const publishedAt = day + post.hour * HOUR_MS;
+        if (publishedAt > now) break;
+        let row = scheduledRows.get(publishedAt);
+        if (!row) {
+          const item = createNpcBoardItem({ ...post, id: `daily-${publishedAt}` }, publishedAt);
+          row = { publishedAt, item };
+          changed = true;
+        }
+        nextRows.set(publishedAt, row);
+      }
+    }
+    const needsRender = changed || nextRows.size !== scheduledRows.size;
+    scheduledRows = nextRows;
+    if (needsRender) render();
+    for (const time of list.querySelectorAll(".board-time[datetime]")) {
+      const label = formatRelativeTime(Date.parse(time.dateTime));
+      if (time.textContent !== label) time.textContent = label;
+    }
+    const next = now - now % MINUTE_MS + MINUTE_MS;
+    clearTimeout(timer);
+    timer = setTimeout(refreshSchedule, Math.max(0, next - Date.now()));
+  }
+
+  function onVisibilityChange() {
+    if (!document.hidden) refreshSchedule();
+  }
+  refreshSchedule();
+  document.addEventListener("visibilitychange", onVisibilityChange);
 
   return {
     renderPlayers(posts, userId) {
       const nextReplyItems = new Map();
-      const [first, ...rest] = posts.map((post) => {
+      playerRows = posts.map((post) => {
         const reply = NPC_BOARD_REPLIES.find(
           ({ id, emotion }) => id === post.npcReplyId && emotion === post.emotion,
         );
@@ -599,18 +693,25 @@ export function createSpaceBoard(list, deletePost) {
           replyItem.classList.add("board-reply");
           nextReplyItems.set(post.id, { id: reply.id, item: replyItem });
         }
-        return createPlayerBoardItem(post, userId, deletePost, replyItem);
+        return {
+          publishedAt: post.createdAt?.toMillis?.() ?? 0,
+          item: createPlayerBoardItem(post, userId, deletePost, replyItem),
+        };
       });
       replyItems = nextReplyItems;
-      latest.replaceChildren(...(first ? [first] : []));
       notice.textContent = "ユーザーの投稿はまだありません。最初のメッセージを書いてみよう！";
-      older.replaceChildren(...(first ? rest : [notice]));
+      render();
     },
     showLoadError() {
       replyItems.clear();
-      latest.replaceChildren();
+      playerRows = [];
       notice.textContent = "ユーザーの投稿を読み込めませんでした。";
-      older.replaceChildren(notice);
+      render();
+    },
+    dispose() {
+      historyObserver.disconnect();
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     },
   };
 }
@@ -840,7 +941,7 @@ export const STORY_CLEAR_FIELDS = [
 
 export function clampFriendshipPoints(value) {
   const points = Number(value ?? 0);
-  return Number.isFinite(points) ? Math.min(100, Math.max(0, points)) : 0;
+  return Number.isFinite(points) ? Math.max(0, points) : 0;
 }
 
 export function friendshipPoints(data, legacy = {}) {
@@ -852,6 +953,12 @@ export function friendshipPoints(data, legacy = {}) {
   return Math.max(points, clampFriendshipPoints(legacy.points), clears.length * STORY_FRIENDSHIP_REWARD);
 }
 
+export const FRIENDSHIP_BADGE = {
+  id: "deepy-badge",
+  name: "バッジ",
+  image: "./images/deepy-badge.webp",
+};
+
 export function friendshipChange(data, legacy, delta, storyField) {
   const previous = friendshipPoints(data, legacy);
   const cleared = storyField && (data[storyField] || legacy.clears?.[storyField]);
@@ -860,12 +967,33 @@ export function friendshipChange(data, legacy, delta, storyField) {
     friendshipPoints: points,
     friendshipScoreVersion: FRIENDSHIP_SCORE_VERSION,
   };
+  // 旧データの不足分を補い、減点後も上向きに100%をまたぐたびに加算する。
+  const owned = data.friendshipBadges ?? 0;
+  const previousTier = Math.floor(previous / 100);
+  const currentTier = Math.floor(points / 100);
+  const restored = Math.max(0, previousTier - owned);
+  const newBadges = restored + Math.max(0, currentTier - previousTier);
+  fields.friendshipBadges = owned + newBadges;
   if (data.friendshipScoreVersion !== FRIENDSHIP_SCORE_VERSION) Object.assign(fields, legacy.clears);
   if (storyField) fields[storyField] = true;
-  return { fields, delta: points - previous };
+  return {
+    fields,
+    delta: points - previous,
+    newBadges,
+    badgeMilestone: Math.max(previousTier, currentTier) * 100,
+  };
 }
 
 // 住人の家とひとこと
+function newSpaceId() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+}
+
 // 室内の操作範囲は画像に対する左・上・幅・高さの割合（%）。
 const HOUSE_TYPES = [
   {
@@ -1266,7 +1394,7 @@ export function createSpaceHousing({ onChange, canSave, ownerName = () => "私",
       Object.assign(houses[0], { layer, x, y });
       finishChange();
     } else if (mode === "add" && pendingType && !houses.length) {
-      houses = [{ id: crypto.randomUUID(), type: pendingType, layer, x, y, flipped: false }];
+      houses = [{ id: newSpaceId(), type: pendingType, layer, x, y, flipped: false }];
       finishChange();
     }
   }
@@ -1456,16 +1584,6 @@ export function renderAvatar(container, { avatar, avatarImage }, size) {
 
 // 日本時間の日付が変わると、次に交流スペースを訪れた際にもう一度抽選する。
 const NPC_MAIL_CHANCE = 0.30;
-const NPC_GIFT_REACTIONS = {
-  deepy: '「ありがとう！　地上でもこんなふうに贈り物をするの？」と、DEEPYは身を乗り出した。',
-  chippy: "CHIPPYは手についた土をきれいに払ってから、両手でそっと受け取った。",
-  simpy: "包みがかさっと鳴ると、SIMPYは耳をすませた。もう一度そっと揺らして、うれしそうにうなずいた。",
-  nasupy: "NASUPYは大切そうに受け取ると、隣の小さな芽にもそっと見せた。",
-  hitopy: "HITOPYは包みを開けると、家の見取り図を広げて、飾る場所に小さな丸をつけた。",
-  zarpy: "ZARPYはザーフボードを脇に置いて両手で受け取ると、砂の上でぴょんと跳ねた。",
-  stappy: "STAPPYは贈り物を腕のブレスレットに並べ、色の組み合わせに目を輝かせた。",
-};
-
 const SPACE_ITEM_RESPAWN_MS = 2 * 60 * 1000;
 // 地層内での横・縦の割合。家やNPCと重なるときは次の候補を探す。
 const SPACE_ITEM_SPOTS = [
@@ -1476,21 +1594,21 @@ const SPACE_ITEM_SPOTS = [
 // 増減するときは Firestore の spaceGifts のアイテム ID も更新する。
 // layer があるアイテムだけ地層に出す。
 const SPACE_COLLECTIBLES = [
-  { id: "crystal", name: "きらめく結晶", image: "./images/chippy-crystal.webp" },
-  { id: "soil", name: "ふかふかの土", image: "./images/chippy-soil.webp", layer: 1 },
-  { id: "leaf", name: "まきひげの葉", image: "./調合ゲーム素材/nasupy-item03.webp", layer: 1 },
-  { id: "stump", name: "小さな切り株", image: "./調合ゲーム素材/nasupy-item04.webp", layer: 1 },
-  { id: "flower", name: "地底の花", image: "./images/chippy-flower.webp", layer: 2 },
-  { id: "mushroom", name: "むらさききのこ", image: "./調合ゲーム素材/nasupy-item01.webp", layer: 2 },
-  { id: "bucket", name: "くすりのバケツ", image: "./調合ゲーム素材/nasupy-item02.webp", layer: 2 },
-  { id: "bottle", name: "とろけるビン", image: "./調合ゲーム素材/nasupy-item05.webp", layer: 2 },
-  { id: "fruit", name: "地底の果実", image: "./images/chippy-fruit.webp", layer: 3 },
-  { id: "lamp", name: "小さなランプ", image: "./調合ゲーム素材/nasupy-item06.webp", layer: 3 },
+  { id: "crystal", name: "ポラニ", image: "./images/chippy-crystal.webp" },
+  { id: "soil", name: "ズグラッタ", image: "./images/chippy-soil.webp", layer: 1 },
+  { id: "leaf", name: "ニョ", image: "./調合ゲーム素材/nasupy-item03.webp", layer: 1 },
+  { id: "stump", name: "ベッカ", image: "./調合ゲーム素材/nasupy-item04.webp", layer: 1 },
+  { id: "flower", name: "モニ", image: "./images/chippy-flower.webp", layer: 2 },
+  { id: "mushroom", name: "ニョルピ", image: "./調合ゲーム素材/nasupy-item01.webp", layer: 2 },
+  { id: "bucket", name: "ザピル", image: "./調合ゲーム素材/nasupy-item02.webp", layer: 2 },
+  { id: "bottle", name: "ヌム", image: "./調合ゲーム素材/nasupy-item05.webp", layer: 2 },
+  { id: "fruit", name: "ペルカ", image: "./images/chippy-fruit.webp", layer: 3 },
+  { id: "lamp", name: "ピピピピピコ", image: "./調合ゲーム素材/nasupy-item06.webp", layer: 3 },
 ];
 // ストーリークリアでもらうアイテム。地層には出さず、アイテムボックスにだけ入る。
 const STORY_REWARD_ITEMS = [
-  { id: "water-melody", name: "水のメロディ", image: "./images/melody/sheet-music-water02.webp" },
-  { id: "plant-medicine", name: "植物の薬", image: "./調合ゲーム素材/nasupy-success.webp" },
+  { id: "water-melody", name: "ミュルカ", image: "./images/melody/sheet-music-water02.webp" },
+  { id: "plant-medicine", name: "ピュラ", image: "./調合ゲーム素材/nasupy-success.webp" },
 ];
 const ACTIVITY_REWARD_IDS = new Map([
   ["camera", ["flower", "lamp", "fruit"]],
@@ -1499,6 +1617,20 @@ const ACTIVITY_REWARD_IDS = new Map([
 const SPACE_ITEMS_BY_ID = new Map(
   [...SPACE_COLLECTIBLES, ...STORY_REWARD_ITEMS].map((item) => [item.id, item]),
 );
+
+const ROOM_ITEMS_BY_ID = new Map(SPACE_ITEMS_BY_ID);
+ROOM_ITEMS_BY_ID.set(FRIENDSHIP_BADGE.id, FRIENDSHIP_BADGE);
+
+// friendshipBadges は友情報酬の累計。部屋に飾った分だけ使用可能数から引く。
+function availableBadges(data, layout = roomEntries(data, ROOM_ITEMS_BY_ID)) {
+  const total = Number.isSafeInteger(data.friendshipBadges) ? data.friendshipBadges : 0;
+  return total - layout.filter(piece => piece.id === FRIENDSHIP_BADGE.id).length;
+}
+
+function remainingRoomInventory(data, before, after) {
+  const regular = piece => piece.id !== FRIENDSHIP_BADGE.id;
+  return remainingItems(spaceInventory(data), before.filter(regular), after.filter(regular));
+}
 
 export function getActivityRewardItem(id) {
   // 受け取り前の水晶と友情ポイントの星は、地底の果実に置き換える。
@@ -1515,7 +1647,7 @@ function rollActivityRewardItem(source) {
 export const STORY_CLEAR_REWARDS = {
   chippy: {
     itemId: "crystal",
-    name: "きらめく結晶",
+    name: "ポラニ",
     image: "./images/chippy-crystal.webp",
     character: "./images/green.webp",
     bubble: "#4c7a34",
@@ -1524,7 +1656,7 @@ export const STORY_CLEAR_REWARDS = {
   },
   simpy: {
     itemId: "water-melody",
-    name: "水のメロディ",
+    name: "ミュルカ",
     image: "./images/melody/sheet-music-water02.webp",
     character: "./images/pink.webp",
     bubble: "#d45d7a",
@@ -1533,7 +1665,7 @@ export const STORY_CLEAR_REWARDS = {
   },
   nasupy: {
     itemId: "plant-medicine",
-    name: "植物の薬",
+    name: "ピュラ",
     image: "./調合ゲーム素材/nasupy-success.webp",
     character: "./images/purple.webp",
     bubble: "#7a3478",
@@ -1542,7 +1674,7 @@ export const STORY_CLEAR_REWARDS = {
   },
   hitopy: {
     itemId: "soil",
-    name: "ふかふかの土",
+    name: "ズグラッタ",
     image: "./images/chippy-soil.webp",
     character: "./images/white.webp",
     bubble: "#6a7eab",
@@ -1574,38 +1706,66 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
   const dialog = document.getElementById("space-item-box");
   const open = document.getElementById("space-item-box-open");
   const title = dialog.querySelector("#space-item-box-title");
+  const boxArt = dialog.querySelector(".space-post-art");
   const list = dialog.querySelector("#space-item-box-list");
   const empty = dialog.querySelector("#space-item-box-empty");
   const status = document.getElementById("space-item-status");
   const giftRecipient = dialog.querySelector("#space-gift-recipient");
+  let giftLogin = dialog.querySelector("#space-gift-login");
   const giftStatus = dialog.querySelector("#space-gift-status");
   const mailbox = document.getElementById("space-mailbox");
   const mailOpen = document.getElementById("space-mailbox-open");
   const mailList = mailbox.querySelector("#space-mail-list");
   const mailStatus = mailbox.querySelector("#space-mail-status");
   const mailCount = document.getElementById("space-mail-count");
+
+  // キャッシュに残った旧版の HTML にも対応する。
+  if (!giftLogin) {
+    dialog.classList.add("space-item-panel");
+    title.parentElement.classList.add("space-item-panel-heading");
+    list.classList.add("space-item-scroll");
+    const messages = document.createElement("div");
+    messages.className = "space-chest-empty";
+    giftLogin = document.createElement("p");
+    giftLogin.id = "space-gift-login";
+    giftLogin.textContent = "地底人や他のプレイヤーにアイテムを贈るには\n登録してログインしてね！";
+    empty.replaceWith(messages);
+    messages.append(empty, giftLogin);
+  }
+  if (!mailbox.classList.contains("space-item-panel")) {
+    mailbox.classList.add("space-item-panel");
+    mailbox.querySelector(".space-post-heading").className = "space-item-panel-heading";
+    mailList.classList.add("space-item-scroll");
+    mailbox.append(mailStatus);
+  }
+
   const layers = [...viewport.querySelectorAll(".stratum-layer")];
   const pending = new Map();
   let inventoryWrites = Promise.resolve();
   let giftTarget = null;
+  let roomPicker = null;
   let sending = null;
   let claiming = null;
   let mail = [];
   let mailMessage = "";
+  let mailFeedback = "";
   let unsubscribeMail = null;
   let mailSession = null;
   let layoutFrame = 0;
   let respawnTimer = 0;
 
-  function changeInventory(session, change) {
+  function changeInventory(session, change, relatedDocument) {
     const job = inventoryWrites.then(async () => {
       if (!isCurrentSession(session)) return null;
       const fields = session.canSave
         ? await runTransaction(db, async (transaction) => {
           const profile = doc(db, "users", session.uid);
-          const snapshot = await transaction.get(profile);
+          const [snapshot, relatedSnapshot] = await Promise.all([
+            transaction.get(profile),
+            relatedDocument && transaction.get(relatedDocument),
+          ]);
           if (!isCurrentSession(session)) return null;
-          const update = await change(snapshot.data() || {}, transaction);
+          const update = await change(snapshot.data() || {}, transaction, relatedSnapshot?.data());
           if (update) transaction.set(profile, update, { merge: true });
           return update;
         })
@@ -1648,25 +1808,45 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
   });
 
   function renderBox() {
+    const session = getSession();
     const counts = new Map();
-    for (const id of spaceInventory(getSession().data)) {
+    for (const id of roomPicker?.available ?? spaceInventory(session.data)) {
       if (SPACE_ITEMS_BY_ID.has(id)) counts.set(id, (counts.get(id) || 0) + 1);
     }
-    const blocked = giftTarget?.kind === "player" && !getSession().canSave;
-    dialog.querySelector(".space-post-art").src = giftTarget ? "images/give-gift-icon.svg" : "images/treasure-box-icon.svg";
+    const badges = availableBadges(session.data, roomPicker?.layout);
+    if (!giftTarget && badges > 0) counts.set(FRIENDSHIP_BADGE.id, badges);
+    const hasItems = counts.size > 0;
+    const blocked = Boolean(giftTarget) && !session.canSave;
+    dialog.classList.toggle("is-gifting", Boolean(giftTarget));
+    boxArt.src = giftTarget ? "images/present-icon.svg" : "images/treasure-box-icon.svg";
     title.textContent = giftTarget ? "プレゼントを贈る" : "アイテムボックス";
-    giftRecipient.hidden = !giftTarget;
-    giftRecipient.textContent = giftTarget ? `${giftTarget.name}に贈るアイテムを選んでね。` : "";
-    empty.hidden = counts.size > 0;
-    empty.textContent = giftTarget ? "贈れるアイテムがありません。" : "アイテムボックスは空です。";
+    giftRecipient.hidden = !giftTarget || !hasItems;
+    giftRecipient.textContent = giftTarget ? `${giftTarget.name}に贈るアイテムを選んでね！` : "";
+    list.hidden = !hasItems;
+    empty.hidden = hasItems;
+    empty.textContent = giftTarget
+      ? "贈れるアイテムがありません。"
+      : "アイテムボックスは空です。\nアイテムを集めてみよう！";
+    giftLogin.hidden = hasItems || !blocked;
     const rows = document.createDocumentFragment();
     for (const [id, count] of counts) {
-      const item = SPACE_ITEMS_BY_ID.get(id);
+      const item = ROOM_ITEMS_BY_ID.get(id);
       const row = document.createElement("li");
       const label = document.createElement("span");
-      label.textContent = count > 1 ? `${item.name} ×${count}` : item.name;
+      label.textContent = !giftTarget && count > 1 ? `${item.name} ×${count}` : item.name;
       row.append(itemImage(item), label);
-      if (giftTarget) {
+      if (roomPicker) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "space-chest-place";
+        button.setAttribute("aria-label", label.textContent + "を飾る");
+        button.addEventListener("click", () => {
+          if (!dialog.open || !roomPicker) return;
+          dialog.close();
+          roomPicker.select(id);
+        });
+        row.append(button);
+      } else if (giftTarget) {
         const button = document.createElement("button");
         button.className = "space-item-action";
         button.type = "button";
@@ -1770,8 +1950,7 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
   async function sendGift(item) {
     const session = getSession();
     const recipient = giftTarget;
-    if (sending || !recipient || !isCurrentSession(session) || recipient.id === session.uid) return;
-    if (recipient.kind === "player" && !session.canSave) return;
+    if (sending || !recipient || !session.canSave || !isCurrentSession(session) || recipient.id === session.uid) return;
     sending = session;
     giftStatus.textContent = "プレゼントを贈っています…";
     renderBox();
@@ -1801,11 +1980,8 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
       giftStatus.textContent = result
         ? `${recipient.name}に${item.name}を贈りました！`
         : "そのアイテムはもう持っていません。";
-      if (result) {
-        if (recipient.kind === "npc") {
-          giftStatus.textContent += " " + NPC_GIFT_REACTIONS[recipient.id];
-        }
-        giftTarget = null;
+      if (result && recipient.kind === "npc") {
+        giftStatus.textContent += `\n${recipient.name}が喜んでいるよ！`;
       }
     } catch (error) {
       console.error("プレゼントの送信エラー:", error);
@@ -1820,36 +1996,58 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
     }
   }
 
+  function dismissMailRow(row) {
+    if (row.classList.contains("is-dismissing")) return;
+    row.classList.add("is-dismissing");
+    row.inert = true;
+    const height = `${row.getBoundingClientRect().height}px`;
+    const animation = row.animate([
+      { opacity: 1, height },
+      { opacity: 0, height, offset: 0.45 },
+      { opacity: 0, height: "0px", borderWidth: "0px" },
+    ], { duration: 300, easing: "ease-in-out", fill: "forwards" });
+    const finish = () => {
+      if (row.parentElement !== mailList) return;
+      row.remove();
+      renderMail();
+    };
+    animation.finished.then(finish, finish);
+  }
+
   function renderMail() {
-    const unclaimedCount = mail.filter((letter) => !letter.claimedAt).length;
+    const unclaimed = mail.filter((letter) => !letter.claimedAt);
+    const unclaimedCount = unclaimed.length;
     mailCount.hidden = unclaimedCount === 0;
     mailCount.textContent = unclaimedCount ? String(unclaimedCount) : "";
     mailOpen.setAttribute("aria-label", unclaimedCount ? `メールボックス（未受取${unclaimedCount}件）` : "メールボックス");
     if (!mailbox.open) return;
-    mailStatus.textContent = mailMessage || (mail.length ? "" : "届いたプレゼントはまだありません。");
-    mailList.hidden = mail.length === 0;
-    mailList.replaceChildren(...mail.map((letter) => {
+    const claimedIds = new Set(mail.filter((letter) => letter.claimedAt).map((letter) => letter.id));
+    const dismissing = matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? []
+      : [...mailList.children].filter((row) => claimedIds.has(row.dataset.letterId));
+    mailStatus.textContent = (claiming ? "受け取り中…" : mailFeedback) || mailMessage ||
+      (unclaimedCount || dismissing.length ? "" : "届いたプレゼントはまだありません。");
+    if (dismissing.length) {
+      dismissing.forEach(dismissMailRow);
+      return;
+    }
+    mailList.hidden = unclaimedCount === 0;
+    mailList.replaceChildren(...unclaimed.map((letter) => {
       const item = SPACE_ITEMS_BY_ID.get(letter.itemId);
       const row = document.createElement("li");
+      row.dataset.letterId = letter.id;
       const label = document.createElement("span");
       const sender = document.createElement("small");
       sender.textContent = `${letter.senderKind === "npc" ? "地底人・" : ""}${letter.senderName || "地底の住人"}から`;
       label.append(sender, item.name);
       row.append(itemImage(item), label);
-      if (letter.claimedAt) {
-        const claimed = document.createElement("span");
-        claimed.className = "space-mail-claimed";
-        claimed.textContent = "受取済み";
-        row.append(claimed);
-      } else {
-        const button = document.createElement("button");
-        button.className = "space-item-action";
-        button.type = "button";
-        button.textContent = "受け取る";
-        button.disabled = Boolean(claiming);
-        button.addEventListener("click", () => claimGift(letter, item));
-        row.append(button);
-      }
+      const button = document.createElement("button");
+      button.className = "space-item-action";
+      button.type = "button";
+      button.textContent = "受け取る";
+      button.disabled = Boolean(claiming);
+      button.addEventListener("click", () => claimGift(letter, item));
+      row.append(button);
       return row;
     }));
   }
@@ -1882,7 +2080,7 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
     if (mailSession && !isCurrentSession(mailSession)) resetMail();
     const session = getSession();
     if (!session.canSave || !isCurrentSession(session)) {
-      mailMessage = "メールボックスを使うには登録してログインしてね。";
+      mailMessage = "メールボックスを使うには\n登録してログインしてね！";
       renderMail();
       return;
     }
@@ -1919,24 +2117,21 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
     const session = getSession();
     if (claiming || !session.canSave || !isCurrentSession(session) || letter.claimedAt) return;
     claiming = session;
-    mailMessage = "受け取り中…";
     renderMail();
     try {
-      const result = await changeInventory(session, async (data, transaction) => {
-        const reference = doc(db, "spaceGifts", letter.id);
-        const current = (await transaction.get(reference)).data();
-        if (!isCurrentSession(session) || !current || current.recipientId !== session.uid ||
-          current.claimedAt || current.itemId !== item.id) return null;
+      const reference = doc(db, "spaceGifts", letter.id);
+      const result = await changeInventory(session, (data, transaction, current) => {
+        if (!current || current.recipientId !== session.uid || current.claimedAt || current.itemId !== item.id) return null;
         transaction.update(reference, { claimedAt: serverTimestamp() });
         return { spaceInventory: [...spaceInventory(data), item.id], spaceGiftOperation: letter.id };
-      });
+      }, reference);
       if (!isCurrentSession(session)) return;
       if (result) mail = mail.map((entry) => entry.id === letter.id ? { ...entry, claimedAt: true } : entry);
-      mailMessage = result ? `${item.name}を受け取りました！` : "このプレゼントは受け取り済みです。";
+      mailFeedback = result ? `${item.name}を受け取りました！` : "このプレゼントは受け取り済みです。";
       render();
     } catch (error) {
       console.error("プレゼントの受け取りエラー:", error);
-      if (isCurrentSession(session)) mailMessage = "受け取れませんでした。もう一度試してね。";
+      if (isCurrentSession(session)) mailFeedback = "受け取れませんでした。もう一度試してね。";
     } finally {
       if (claiming === session) {
         claiming = null;
@@ -1945,22 +2140,32 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
     }
   }
 
-  function openBox(recipient = null) {
+  function openBox(recipient = null, picker = null) {
     if (dialog.open) return;
+    roomPicker = picker;
     giftTarget = recipient;
-    giftStatus.textContent = recipient?.kind === "player" && !getSession().canSave
-      ? "ほかのプレイヤーに贈るには登録してログインしてね。"
+    const session = getSession();
+    const hasItems = spaceInventory(session.data).some((id) => SPACE_ITEMS_BY_ID.has(id));
+    giftStatus.textContent = recipient && !session.canSave && hasItems
+      ? "プレゼントを贈るには登録してログインしてね。"
       : "";
     renderBox();
     dialog.showModal();
+    list.scrollTop = 0;
   }
 
+  dialog.addEventListener("close", () => {
+    if (!dialog.open) roomPicker = null;
+  });
   open.addEventListener("click", () => openBox());
   mailOpen.addEventListener("click", () => {
     if (mailbox.open) return;
+    mailFeedback = "";
+    mailList.replaceChildren();
     mailbox.showModal();
     startMail({ checkDelivery: true });
     renderMail();
+    mailList.scrollTop = 0;
   });
 
   function close() {
@@ -1978,12 +2183,17 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
     mailSession = null;
     mail = [];
     mailMessage = "";
+    mailFeedback = "";
     renderMail();
   }
 
   return {
-    render, updateLayout, close, startMail,
+    render, updateLayout, close, startMail, changeInventory,
     openGift: openBox,
+    openForRoom(before, layout, select) {
+      const available = remainingRoomInventory(getSession().data, before, layout) || [];
+      openBox(null, { available, layout, select });
+    },
     // カメラと地底人診断の報酬。ストーリーと違い、出るアイテムは毎回ランダム。
     awardRandomItem(source) {
       const item = rollActivityRewardItem(source);
@@ -2187,7 +2397,7 @@ export function createSpaceView({
   residentProfileVisit.addEventListener("click", () => {
     const resident = latestUsersDocs.find((user) => user.id === residentProfileOwnerId);
     const [house] = normalizeSpaceHouses(resident?.spaceHouses);
-    openHouseInterior(house, `${residentProfileName.textContent}の家`);
+    openHouseInterior(house, `${residentProfileName.textContent}の家`, resident);
   });
 
   function setHouseLightLit(lit) {
@@ -2206,7 +2416,7 @@ export function createSpaceView({
     });
   }
 
-  function openHouseInterior(house, title) {
+  function openHouseInterior(house, title, resident) {
     const interior = getHouseInterior(house);
     if (!interior || houseInterior.open) return;
     if (houseInterior.dataset.interiorType !== house.type) {
@@ -2225,16 +2435,41 @@ export function createSpaceView({
     houseInteriorTitle.textContent = title;
     houseInteriorLight.setAttribute("aria-label", interior.lightLabel);
     setHouseLightLit(true);
+    houseInterior.classList.remove("is-leaving");
+    houseInterior.inert = false;
     houseInterior.showModal();
+    const session = getSession();
+    openRoomEditor({
+      session, interior, type: house.type, own: !resident,
+      uid: resident ? residentProfileOwnerId : session.uid,
+      data: resident || session.data,
+    });
   }
 
   houseInteriorLight.addEventListener("click", () => {
     setHouseLightLit(houseInteriorLight.getAttribute("aria-pressed") !== "true");
   });
 
-  houseInteriorDoor.addEventListener("click", () => {
-    houseInterior.close();
-    residentProfileDialog.close();
+  // Keep the modal and its decorations mounted until the exit fade finishes.
+  async function leaveHouse(throughDoor = false) {
+    if (!houseInterior.open || houseInterior.inert) return;
+    houseInterior.inert = true;
+    houseInterior.classList.add("is-leaving");
+    if (throughDoor) residentProfileDialog.close();
+    const fade = houseInterior.getAnimations().find(animation => animation.transitionProperty === "opacity");
+    if (fade) await fade.finished.catch(() => {});
+    if (houseInterior.open && houseInterior.inert) houseInterior.close();
+  }
+
+  houseInteriorDoor.addEventListener("click", () => leaveHouse(true));
+  houseInterior.querySelector(".house-interior-header form").addEventListener("submit", event => {
+    event.preventDefault();
+    leaveHouse();
+  });
+  houseInterior.addEventListener("cancel", event => {
+    if (event.target !== houseInterior || houseInterior.classList.contains("is-editing")) return;
+    event.preventDefault();
+    leaveHouse();
   });
 
   houseInterior.addEventListener("close", () => {
@@ -2547,7 +2782,7 @@ export function createSpaceView({
     startHouseMessagesListener();
     if (unsubscribeBoard) return;
 
-    const board = createSpaceBoard(boardList, (id) => deleteDoc(doc(db, "posts", id)));
+    const board = createSpaceBoard(boardList, (id) => deleteDoc(doc(db, "posts", id)), renderBoardAvatars);
 
     const postsQuery = query(
       collection(db, "posts"),
@@ -2555,19 +2790,24 @@ export function createSpaceView({
       limit(20),
     );
 
-    unsubscribeBoard = onSnapshot(
+    const stopListening = onSnapshot(
       postsQuery,
       (snapshot) => {
         const posts = [];
-        snapshot.forEach((docSnap) => posts.push({ ...docSnap.data(), id: docSnap.id }));
+        snapshot.forEach((docSnap) => {
+          posts.push({ ...docSnap.data({ serverTimestamps: "estimate" }), id: docSnap.id });
+        });
         board.renderPlayers(posts, getSession().uid);
-        renderBoardAvatars();
       },
       (error) => {
         console.error("掲示板の取得エラー:", error);
         board.showLoadError();
       },
     );
+    unsubscribeBoard = () => {
+      stopListening();
+      board.dispose();
+    };
   }
 
   function renderBoardAvatars() {
@@ -2816,7 +3056,19 @@ export function createSpaceView({
     }
   });
 
+  function syncSpacePreviewZoom() {
+    if (view.hidden || homeScreen.hidden) return;
+    const width = homeScreen.offsetWidth;
+    const zoom = homeScreen.currentCSSZoom || homeScreen.getBoundingClientRect().width / width;
+    if (zoom > 0 && zoom < 0.99) {
+      homeScreen.style.setProperty("--space-preview-zoom", String(zoom));
+    } else {
+      homeScreen.style.removeProperty("--space-preview-zoom");
+    }
+  }
+
   if (spaceMapViewport) {
+    new ResizeObserver(syncSpacePreviewZoom).observe(homeScreen);
     // スクロール時に全体マップの表示範囲を同期
     spaceMapViewport.addEventListener("scroll", updateMapScrollbar, {
       passive: true,
@@ -2943,6 +3195,40 @@ export function createSpaceView({
     }
   });
 
+  const openRoomEditor = createRoomEditor({
+    dialog: houseInterior,
+    items: ROOM_ITEMS_BY_ID,
+    openItemBox: spaceItems.openForRoom,
+    async loadPhotos(room) {
+      const snapshot = await getDoc(doc(db, "roomPhotos", room.uid));
+      const data = snapshot.data();
+      if (!data || data.version !== room.data.roomPhotoVersion ||
+          !Array.isArray(data.photos) || !data.photos.every(validRoomPhoto)) throw new Error("photos");
+      return data.photos;
+    },
+    save(room, layout, photos) {
+      return spaceItems.changeInventory(room.session, (profile, transaction) => {
+        const [house] = normalizeSpaceHouses(profile.spaceHouses);
+        const before = roomEntries(profile, ROOM_ITEMS_BY_ID);
+        const available = remainingRoomInventory(profile, before, layout);
+        if (!available || availableBadges(profile, layout) < 0 ||
+            house?.type !== room.type || profile.roomRevision !== room.data.roomRevision) {
+          throw new Error("conflict");
+        }
+        const revision = newSpaceId();
+        const update = { spaceInventory: available, roomDecor: layout, roomRevision: revision };
+        // null leaves the photo document and its version intact. [] removes the last photo.
+        if (photos === null) return update;
+        if (photos.length) {
+          transaction.set(doc(db, "roomPhotos", room.uid), { photos, version: revision });
+        } else if (profile.roomPhotoVersion) {
+          transaction.delete(doc(db, "roomPhotos", room.uid));
+        }
+        return { ...update, roomPhotoVersion: photos.length ? revision : null };
+      });
+    },
+  });
+
   const spaceHousing = createSpaceHousing({
     canSave: () => getSession().canSave,
     ownerName: () => getSession().data.nickname || "私",
@@ -2962,17 +3248,45 @@ export function createSpaceView({
         houseLocation: houseLocation(houses[0]),
       };
       onSpaceProgressChange(fields);
-      if (!session.canSave) return Promise.resolve();
-      // Serialize complete layouts so a slow earlier write cannot replace a later edit.
-      return previousWrite.then(async () => {
+      // Return items on a house change. Photos remain and are fitted to the new hotspots on entry.
+      const previousType = session.data.spaceHouses?.[0]?.type;
+      return previousWrite.then(() => {
         if (!isCurrentSession(session)) return;
-        await setDoc(doc(db, "users", session.uid), fields, { merge: true });
+        return spaceItems.changeInventory(session, (profile, transaction) => {
+          if (transaction) transaction.set(doc(db, "users", session.uid), fields, { merge: true });
+          const oldType = transaction ? profile.spaceHouses?.[0]?.type : previousType;
+          const before = roomEntries(profile, ROOM_ITEMS_BY_ID);
+          if (oldType === houses[0]?.type || !before.some(piece => piece.id)) return null;
+          return {
+            spaceInventory: remainingRoomInventory(profile, before, []),
+            roomDecor: before.filter(piece => !piece.id),
+            roomRevision: newSpaceId(),
+          };
+        });
       });
     },
   });
 
   const toggleSpacePanel = document.getElementById("toggle-space-panel");
   const spaceRightPanel = document.getElementById("space-right-panel");
+  const minimap = spaceMinimapSurface.closest(".space-minimap");
+  const toolbar = view.querySelector(".house-toolbar");
+  const cancelHouse = document.getElementById("house-cancel");
+
+  function layoutHouseControls() {
+    if (view.hidden || homeScreen.hidden) return;
+    const gap = spaceRightPanel.offsetLeft - minimap.offsetLeft - minimap.offsetWidth;
+    const below = !spaceRightPanel.hidden && gap < 220;
+    view.classList.toggle("has-controls-below-panel", below);
+    if (!below) return;
+    const buttonsHeight = toolbar.offsetHeight + (cancelHouse.hidden ? 0 : cancelHouse.offsetHeight + 6);
+    const height = gap < 10 ? Math.max(buttonsHeight, minimap.offsetHeight + 5) : buttonsHeight;
+    view.style.setProperty("--space-controls-height", height + "px");
+  }
+
+  const controlsObserver = new ResizeObserver(layoutHouseControls);
+  [spaceMapViewport, spaceRightPanel, minimap, toolbar, cancelHouse].forEach((element) => controlsObserver.observe(element));
+
   const SPACE_PANEL_PREF_KEY = "deepys-space-panel-collapsed";
 
   document.getElementById("space-go-home").addEventListener("click", () => {
@@ -2987,6 +3301,7 @@ export function createSpaceView({
       toggleSpacePanel.focus();
     view.classList.toggle("is-panel-collapsed", collapsed);
     spaceRightPanel.hidden = collapsed;
+    layoutHouseControls();
     toggleSpacePanel.setAttribute("aria-expanded", String(!collapsed));
     const label = collapsed ? "右パネルを開く" : "右パネルを閉じる";
     toggleSpacePanel.setAttribute("aria-label", label);
@@ -3030,6 +3345,7 @@ export function createSpaceView({
     awardRandomItem: spaceItems.awardRandomItem,
     rollRandomItem: spaceItems.rollRandomItem,
     saveItems: spaceItems.saveItems,
+    renderItems: spaceItems.render,
     awardStoryItem: spaceItems.awardStoryItem,
     closeProfileEdit: closeProfileEditForm,
     startBoard: startBoardListener,
@@ -3044,6 +3360,7 @@ export function createSpaceView({
       renderResidentStatus(isUserOnline(resident, now));
     },
     enter(visitCharacterId) {
+      syncSpacePreviewZoom();
       const target = spaceNpcs.enter(visitCharacterId);
       spaceItems.startMail({ checkDelivery: true });
       spaceItems.render();

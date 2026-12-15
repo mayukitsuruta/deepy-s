@@ -29,6 +29,31 @@ service cloud.firestore {
       allow delete: if ownsProfile();
     }
 
+    // 室内の写真は訪問時だけ取得する。プロフィール一覧には画像を含めない。
+    match /roomPhotos/{userId} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+      function validPhoto(photos, i) {
+        return photos.size() <= i || (photos[i] is string && photos[i].size() <= 150000
+          && photos[i].matches('data:image/jpeg;base64,[A-Za-z0-9+/]+=*'));
+      }
+      allow get: if request.auth != null;
+      allow create, update: if isOwner()
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && request.resource.data.keys().hasOnly(['version', 'photos'])
+        && request.resource.data.version is string && request.resource.data.version.size() == 36
+        && request.resource.data.version == getAfter(/databases/$(database)/documents/users/$(userId)).data.roomPhotoVersion
+        && request.resource.data.photos is list && request.resource.data.photos.size() > 0
+        && request.resource.data.photos.size() <= 5
+        && validPhoto(request.resource.data.photos, 0)
+        && validPhoto(request.resource.data.photos, 1)
+        && validPhoto(request.resource.data.photos, 2)
+        && validPhoto(request.resource.data.photos, 3)
+        && validPhoto(request.resource.data.photos, 4);
+      allow delete: if isOwner();
+    }
+
     // 掲示板（posts）：ログイン済み（ゲスト含む）なら閲覧・投稿可能、削除・編集は投稿者本人のみ
     match /posts/{postId} {
       allow read, create: if request.auth != null;

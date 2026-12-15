@@ -65,6 +65,27 @@
         return view.width < layoutWidth - 4;
       }
 
+      // ピンチ中はレイアウトを固定し、等倍に戻ったら可視領域に合わせ直す。
+      let frameRequest = 0;
+      function scheduleFrameFit() {
+        if (frameRequest || !isPhone()) return;
+        frameRequest = requestAnimationFrame(() => {
+          frameRequest = 0;
+          const root = document.documentElement;
+          const view = window.visualViewport;
+          if (!root.classList.contains("is-phone-landscape") || !view) {
+            root.style.removeProperty("--phone-visible-height");
+            return;
+          }
+          if (isZoomedIn() || !view.height || !root.clientWidth) return;
+          if (document.activeElement?.matches("input, textarea, [contenteditable]")) return;
+          root.style.setProperty("--phone-visible-height", Math.ceil(view.height) + "px");
+          if (document.querySelector("#home-screen:not([hidden])") && (window.scrollX || window.scrollY)) {
+            window.scrollTo(0, 0);
+          }
+        });
+      }
+
       function armUnlock() {
         window.clearTimeout(unlockTimer);
         unlockTimer = window.setTimeout(() => {
@@ -89,12 +110,15 @@
       function updatePhoneClass() {
         const phone = isPhone();
         const landscape = matchMedia("(orientation: landscape)").matches;
+        const angle = screen.orientation?.angle ?? window.orientation;
+        document.documentElement.classList.toggle("cutout-right", phone && landscape && (angle === 270 || angle === -90));
         document.documentElement.classList.toggle("is-phone-portrait", phone && !landscape);
         document.documentElement.classList.toggle("is-phone-landscape", phone && landscape);
       }
 
       function syncPhoneFrame(force) {
         updatePhoneClass();
+        scheduleFrameFit();
         if (!document.documentElement.classList.contains("is-phone-landscape")) {
           window.clearTimeout(unlockTimer);
           applyViewport(mobileViewport);
@@ -108,6 +132,11 @@
         applyViewport(frameContent(false));
       }
 
+      window.visualViewport?.addEventListener("resize", scheduleFrameFit);
+      window.visualViewport?.addEventListener("scroll", scheduleFrameFit);
+      window.addEventListener("resize", scheduleFrameFit);
+      window.addEventListener("scrollend", scheduleFrameFit);
+      window.addEventListener("focusout", scheduleFrameFit);
       window.syncPhoneFrame = syncPhoneFrame;
       if (!document.querySelector('meta[name="viewport"]')) {
         document.write('<meta name="viewport" content="' + frameContent(true) + '">');
@@ -116,6 +145,7 @@
       }
       updatePhoneClass();
       matchMedia("(orientation: landscape)").addEventListener("change", () => syncPhoneFrame(true));
+      screen.orientation?.addEventListener("change", updatePhoneClass);
       window.addEventListener("orientationchange", () => {
         window.setTimeout(() => syncPhoneFrame(true), 60);
         window.setTimeout(() => syncPhoneFrame(true), 280);
@@ -174,6 +204,19 @@
 </head>
 
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="underground-ink" color-interpolation-filters="sRGB">
+      <feColorMatrix values="0 0 0 0 0
+                             0 0 0 0 0
+                             0 0 0 0 0
+                             -0.553 -1.859 -0.188 1.8 0" />
+    </filter>
+    <filter id="reward-paper" color-interpolation-filters="sRGB">
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="1.25" />
+      </feComponentTransfer>
+    </filter>
+  </svg>
   <div class="phone-rotate" role="status">
     <p>横画面にして遊んでね</p>
   </div>
@@ -462,7 +505,7 @@
               <img data-src="./images/star-icon.webp" alt="" width="22" height="22" data-defer="home">
             </span>
             <span>友情ポイント
-              <strong><span id="friendship-value">0</span>%</strong></span>
+              <strong id="friendship-value">0%</strong></span>
             <span id="friendship-save-status" class="friendship-save-status" role="status"></span>
           </div>
           <div class="user-status-pill">
@@ -515,34 +558,37 @@
         <p id="space-phrasebook-status" role="status"></p>
       </dialog>
 
-      <dialog id="space-item-box" class="house-picker space-chest" aria-labelledby="space-item-box-title">
-        <div class="space-chest-lid">
+      <dialog id="space-item-box" class="house-picker space-item-panel space-chest" aria-labelledby="space-item-box-title">
+        <header class="space-item-panel-heading">
           <img class="space-post-art" data-src="images/treasure-box-icon.svg" alt="" data-defer="home">
           <h2 id="space-item-box-title">アイテムボックス</h2>
           <form method="dialog">
             <button class="space-close-icon" type="submit" aria-label="閉じる" autofocus></button>
           </form>
-        </div>
+        </header>
         <div class="space-chest-tray">
           <p id="space-gift-recipient" hidden></p>
-          <p id="space-item-box-empty">まだアイテムをひろっていません。</p>
-          <ol id="space-item-box-list" class="space-chest-slots" role="list"></ol>
+          <div class="space-chest-empty">
+            <p id="space-item-box-empty" hidden></p>
+            <p id="space-gift-login" hidden>地底人や他のプレイヤーにアイテムを贈るには<br>登録してログインしてね！</p>
+          </div>
+          <ol id="space-item-box-list" class="space-chest-slots space-item-scroll" role="list" aria-label="持っているアイテム" tabindex="0" hidden></ol>
           <p id="space-gift-status" class="space-item-box-message" role="status"></p>
         </div>
       </dialog>
 
-      <dialog id="space-mailbox" class="house-picker space-item-box" aria-labelledby="space-mailbox-title">
-        <div class="house-picker-heading space-post-heading">
+      <dialog id="space-mailbox" class="house-picker space-item-panel space-item-box" aria-labelledby="space-mailbox-title">
+        <header class="space-item-panel-heading">
           <img class="space-post-art" data-src="images/mail-box-icon.svg" alt="" data-defer="home">
           <h2 id="space-mailbox-title">メールボックス</h2>
           <form method="dialog">
             <button class="space-close-icon" type="submit" aria-label="閉じる" autofocus></button>
           </form>
-        </div>
+        </header>
         <div class="space-post-sheet">
-          <p id="space-mail-status" class="space-item-box-message" role="status"></p>
-          <ul id="space-mail-list" class="space-item-box-list" tabindex="0" aria-label="届いたプレゼント" hidden></ul>
+          <ul id="space-mail-list" class="space-item-box-list space-item-scroll" tabindex="0" aria-label="届いたプレゼント" hidden></ul>
         </div>
+        <p id="space-mail-status" class="space-item-box-message" role="status"></p>
       </dialog>
 
       <!-- ホーム画面コンテンツ -->
@@ -892,32 +938,23 @@
         </section>
       </div>
 
-      <div id="story-item-reward" class="story-item-reward" data-asset-group="reward" hidden role="dialog" aria-modal="true"
-        aria-labelledby="story-item-reward-name">
+      <dialog id="friendship-badge" class="story-item-reward" aria-labelledby="badge-title">
         <div class="story-item-reward-stage">
           <div class="story-item-reward-figure">
-            <img id="story-item-reward-bubble" class="story-item-reward-bubble" alt="" />
-            <img id="story-item-reward-character" class="story-item-reward-character" alt="" />
+            <img class="story-item-reward-character" src="./images/deepy-2.webp" alt="ディーピー">
           </div>
-          <div class="story-item-reward-card">
-            <img class="story-item-reward-bg" data-src="./images/itemget-bg.webp" alt="" data-defer="reward">
-            <img id="story-item-reward-item" class="story-item-reward-item" alt="" />
+          <form method="dialog" class="story-item-reward-card">
+            <img class="story-item-reward-bg" src="./images/itemget-bg.webp" alt="">
+            <img class="story-item-reward-item" alt="">
             <div class="story-item-reward-copy">
-              <p id="story-item-reward-name"></p>
-              <p class="story-item-reward-points">
-                <span class="story-item-reward-points-label">友情ポイント<img data-src="./images/star-icon.webp" alt="" data-defer="reward"></span>
-                <span class="story-item-reward-points-value"><strong
-                    id="story-item-reward-percent">20%</strong>プレゼント</span>
-              </p>
-              <p id="story-item-reward-status" class="story-item-reward-status" role="status"></p>
+              <strong id="badge-title"></strong>
+              <p class="badge-name"></p>
+              <p id="badge-note" hidden>220ブースでシールがもらえるよ！<br>行ってみてね！</p>
             </div>
-            <button id="story-item-reward-close" class="story-item-reward-close" type="button"
-              aria-label="閉じてストーリーを終える">
-              <img data-src="./images/close.svg" alt="" data-defer="reward">
-            </button>
-          </div>
+            <button class="story-item-reward-close" autofocus>OK</button>
+          </form>
         </div>
-      </div>
+      </dialog>
 
       <!-- 交流スペース画面コンテンツ -->
       <div id="space-view-content" class="space-view" data-asset-group="space" hidden>
@@ -966,15 +1003,15 @@
                 <img data-src="./images/house-tool-move.webp" alt="" draggable="false" data-defer="space">
                 <span class="house-tool-label">移動</span>
               </button>
+              <button id="house-cancel" class="house-toolbar-action" type="button" hidden>
+                キャンセル
+              </button>
               <button id="house-remove" class="house-tool" type="button" disabled>
                 <img data-src="./images/house-tool-store.webp" alt="" draggable="false" data-defer="space">
                 <span class="house-tool-label">家をしまう</span>
               </button>
               <div class="house-toolbar-extra">
-                <button id="house-cancel" type="button" hidden>
-                  キャンセル
-                </button>
-                <button id="house-retry" type="button" hidden>
+                <button id="house-retry" class="house-toolbar-action" type="button" hidden>
                   保存を再試行
                 </button>
               </div>
@@ -1100,16 +1137,35 @@
         <dialog id="house-interior" class="house-interior" aria-labelledby="house-interior-title">
           <div class="house-interior-scene">
             <div id="house-interior-art"></div>
+            <div id="room-decor"></div>
+            <div id="room-tools" hidden>
+              <div id="room-selection"></div>
+              <button type="button" data-action="remove" aria-label="しまう">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
+              </button>
+              <button type="button" data-action="resize" aria-label="大きさを変える" title="ドラッグで大きさを変える">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 4M4 12v8h8M12 4h8v8"/></svg>
+              </button>
+              <button type="button" data-action="rotate" aria-label="回転する" title="ドラッグで回転する">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 0-4 7M15 10l5 5 3-6"/></svg>
+              </button>
+            </div>
             <header class="house-interior-header">
               <h2 id="house-interior-title"></h2>
+              <button id="room-edit" class="room-action is-primary" type="button" hidden>
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+                  <rect x="2" y="2.5" width="16" height="8" rx="2.5"/>
+                  <path d="M18 6.5h1.5a2 2 0 0 1 2 2V11a2 2 0 0 1-1.7 2L11 14.5v3" fill="none" stroke="currentColor" stroke-width="2.5"/>
+                  <rect x="8.5" y="15" width="5" height="8" rx="2"/>
+                </svg>
+                もようがえ
+              </button>
               <form method="dialog">
-                <button class="house-interior-exit" type="submit" autofocus>
-                  <svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24"
-                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M14 5h5v15M3 20h3m8 0h7" />
-                    <path d="m6 6 8-3v19l-8-2zM11 13h.01" />
+                <button class="room-action" type="submit" autofocus>
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M11 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6M10 12h12m-5-5 5 5-5 5"/>
                   </svg>
-                  <span>外に出る</span>
+                  外に出る
                 </button>
               </form>
             </header>
@@ -1117,6 +1173,24 @@
             <button id="house-interior-door" class="house-interior-hotspot house-interior-door" type="button"
               aria-label="ドアから外に出る" title="外に出る"></button>
           </div>
+          <div id="room-editor" hidden>
+            <div id="room-actions">
+              <button id="room-cancel" class="room-action" type="button">やめる</button>
+              <button id="room-save" class="room-action is-primary" type="button">完了</button>
+            </div>
+            <div id="room-palette">
+              <div id="room-choices">
+                <button id="room-photo" type="button" aria-label="写真" aria-controls="room-file">
+                  <span class="room-print room-sample" aria-hidden="true"></span>
+                </button>
+                <button id="room-items" type="button" aria-label="アイテム" aria-haspopup="dialog" aria-controls="space-item-box">
+                  <img src="./images/treasure-box-icon.svg" alt="">
+                </button>
+              </div>
+            </div>
+          </div>
+          <input type="file" id="room-file" accept="image/jpeg,image/png,image/webp" hidden>
+          <div id="room-message" role="status" hidden></div>
         </dialog>
 
         <!-- 右カラム：私の家・プロフィール・掲示板 -->
@@ -1354,6 +1428,31 @@
         </div>
       </section>
     </main>
+    <div id="story-item-reward" class="story-item-reward" data-asset-group="reward" hidden role="dialog" aria-modal="true"
+      aria-labelledby="story-item-reward-name">
+      <div class="story-item-reward-stage">
+        <div class="story-item-reward-figure">
+          <img id="story-item-reward-bubble" class="story-item-reward-bubble" alt="" />
+          <img id="story-item-reward-character" class="story-item-reward-character" alt="" />
+        </div>
+        <div class="story-item-reward-card">
+          <img class="story-item-reward-bg" data-src="./images/itemget-bg.webp" alt="" data-defer="reward">
+          <img id="story-item-reward-item" class="story-item-reward-item" alt="" />
+          <div class="story-item-reward-copy">
+            <p id="story-item-reward-name"></p>
+            <p class="story-item-reward-points">
+              <span class="story-item-reward-points-label">友情ポイント<img data-src="./images/star-icon.webp" alt="" data-defer="reward"></span>
+              <span class="story-item-reward-points-value"><strong
+                  id="story-item-reward-percent">20%</strong>プレゼント</span>
+            </p>
+            <p id="story-item-reward-status" class="story-item-reward-status" role="status"></p>
+          </div>
+          <button id="story-item-reward-close" class="story-item-reward-close" type="button"
+            aria-label="OK、閉じてストーリーを終える">OK</button>
+        </div>
+      </div>
+    </div>
+
     <div id="photo-share-panel" class="photo-share-panel" hidden>
       <button id="close-photo-share" class="photo-share-close" type="button" aria-label="写真共有を閉じる">
         <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
