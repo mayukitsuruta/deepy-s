@@ -10458,3 +10458,50 @@ html.is-phone-landscape .space-view {
   70% { scale: 1.025; }
   to { opacity: 1; scale: 1; }
 }
+
+.bgm-toggle {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  z-index: 8000;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 3px solid #e86812;
+  border-radius: 50%;
+  background: #f07a1a;
+  color: #fff8f0;
+  box-shadow: 0 4px 12px rgba(120, 42, 0, 0.28);
+  cursor: pointer;
+}
+
+.bgm-toggle[aria-pressed="false"] {
+  background: #fff;
+  color: #f07a1a;
+}
+
+.bgm-toggle:focus-visible {
+  outline: 3px solid #fff5db;
+  outline-offset: 3px;
+}
+
+.bgm-toggle svg {
+  width: 26px;
+  height: 26px;
+}
+
+.bgm-toggle[aria-pressed="true"] .bgm-icon-off,
+.bgm-toggle[aria-pressed="false"] .bgm-icon-on {
+  display: none;
+}
+
+@media (max-width: 650px) {
+  .bgm-toggle {
+    top: auto;
+    right: max(14px, env(safe-area-inset-right));
+    bottom: max(14px, env(safe-area-inset-bottom));
+    left: auto;
+  }
+}

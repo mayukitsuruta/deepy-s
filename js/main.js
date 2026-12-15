@@ -384,6 +384,8 @@ function showScreen(screen) {
   window.scrollTo(0, 0);
   if (screen === homeScreen) settlePhoneViewport();
   if (typeof updateDeepyOnScroll === "function") updateDeepyOnScroll();
+  syncBgm();
+  placeBgmToggle();
 }
 
 function openRequestedEntry() {
@@ -1354,6 +1356,8 @@ function switchUndergroundView(viewName, { visitCharacterId } = {}) {
     syncFriendshipPill();
   }
   renderActivityClaim();
+  syncBgm();
+  placeBgmToggle();
 }
 
 navItems.forEach((btn) => {
@@ -1979,6 +1983,7 @@ function resetChippyGame() {
     chippyGame.replaceChildren();
   }
   if (chippyFinish) chippyFinish.hidden = true;
+  syncBgm();
 }
 
 function updateChippyPrev() {
@@ -2225,6 +2230,7 @@ function cancelChippyReveal() {
 function revealChippyCrystal(alreadyCleared) {
   chippyGame.hidden = true;
   storyViewContent.classList.remove("is-playing");
+  syncBgm();
   if (
     beginStoryThanks("chippy", sayChippyThanks, () =>
       finishChippyThanks(alreadyCleared),
@@ -2322,6 +2328,7 @@ function startChippyGame() {
   });
 
   chippyGame.hidden = false;
+  syncBgm();
   sayChippy(
     "三つのうちのひとつに、クリスタルが埋まってる。土をクリックして吸ってみて！",
     "土を吸おう",
@@ -2637,6 +2644,7 @@ function resetStoryMelodyPanel() {
   if (melodyPlayEl) melodyPlayEl.hidden = true;
   if (simpyFinish) simpyFinish.hidden = true;
   simpyStoryView?.classList.remove("is-playing");
+  syncBgm();
 }
 
 function renderSimpyStory() {
@@ -3361,6 +3369,7 @@ function startStoryMelodyGame() {
   if (melodyPlayEl) melodyPlayEl.hidden = false;
   updateSimpyPrev();
   beginRound(demo);
+  syncBgm();
 }
 
 function completeStoryMelody() {
@@ -3375,6 +3384,7 @@ function completeStoryMelody() {
   silenceMelody();
   simpyMelodyPlaying = false;
   melodyPhase = "done";
+  syncBgm();
   if (melodyPlayEl) melodyPlayEl.hidden = true;
   simpyStoryView?.classList.remove("is-playing");
   if (
@@ -4047,6 +4057,7 @@ function stopHitopyGame() {
   setHitopyBuildingLook(false);
   if (hitopyGame) hitopyGame.hidden = true;
   if (hitopyFinish) hitopyFinish.hidden = true;
+  syncBgm();
 }
 
 function updateHitopyPrev() {
@@ -4210,6 +4221,7 @@ function startHitopyGame() {
   sayHitopy("光る輪に重なったらクリック。トン、カン、ドン。崩れは押さないで。");
   bindRhythmStage(rhythmBuildStage);
   startRhythmGame();
+  syncBgm();
 }
 
 function finishHitopyBuild() {
@@ -4219,6 +4231,7 @@ function finishHitopyBuild() {
   hitopyPlaying = false;
   hitopyStoryView?.classList.remove("is-playing");
   hitopyStoryView?.classList.add("is-built");
+  syncBgm();
   syncHitopyScene();
   setHitopyBuildingLook(false);
   if (hitopyGame) hitopyGame.hidden = true;
@@ -4453,6 +4466,7 @@ function stopNasupyGame() {
   nasupyStoryView?.classList.remove("is-playing");
   if (nasupyGame) nasupyGame.hidden = true;
   if (nasupyFinish) nasupyFinish.hidden = true;
+  syncBgm();
 }
 
 function updateNasupyPrev() {
@@ -4598,6 +4612,7 @@ function finishNasupyGame() {
   nasupyPlaying = false;
   nasupyLocked = true;
   clearNasupyDrag();
+  syncBgm();
   if (nasupyGame) nasupyGame.hidden = true;
   nasupyStoryView?.classList.remove("is-playing");
   if (
@@ -4831,6 +4846,7 @@ function startNasupyGame() {
   if (nasupyGameStart) nasupyGameStart.hidden = true;
   resetNasupyBoard();
   sayNasupy("材料をボウルへドラッグして、ふたつ調合してね。");
+  syncBgm();
 }
 
 document
@@ -5005,6 +5021,152 @@ function playShutterSound() {
   shutterSound.volume = 1;
   shutterSound.play().catch(() => {});
 }
+
+const bgmTracks = {
+  ambient: new Audio(
+    "./freegamebgm/cyberwave-orchestra-puzzle-game-loop-bright-casual-video-game-music-249201.mp3",
+  ),
+  story: new Audio(
+    "./freegamebgm/cyberwave-orchestra-upbeat-background-loop-casual-video-game-music-249200.mp3",
+  ),
+  scene: new Audio(
+    "./freegamebgm/turning_pages-lofi-trainer-journey-462730.mp3",
+  ),
+};
+Object.values(bgmTracks).forEach((audio) => {
+  audio.loop = true;
+  audio.preload = "auto";
+  audio.volume = 0.4;
+});
+
+let bgmUnlocked = false;
+let bgmCurrent = "";
+let bgmEnabled = true;
+const bgmToggle = document.getElementById("bgm-toggle");
+
+try {
+  bgmEnabled = localStorage.getItem("deepys-bgm") !== "0";
+} catch {
+  bgmEnabled = true;
+}
+
+function renderBgmToggle() {
+  if (!bgmToggle) return;
+  bgmToggle.setAttribute("aria-pressed", bgmEnabled ? "true" : "false");
+  bgmToggle.setAttribute(
+    "aria-label",
+    bgmEnabled ? "BGMをオフにする" : "BGMをオンにする",
+  );
+}
+
+function placeBgmToggle() {
+  if (!bgmToggle) return;
+  const onMain =
+    homeScreen &&
+    !homeScreen.hidden &&
+    !homeScreen.classList.contains("story-mode");
+  if (!onMain) {
+    bgmToggle.style.removeProperty("top");
+    bgmToggle.style.removeProperty("right");
+    bgmToggle.style.removeProperty("bottom");
+    bgmToggle.style.removeProperty("left");
+    return;
+  }
+  const main = homeScreen.querySelector(".home-main");
+  if (!main) return;
+  const rect = main.getBoundingClientRect();
+  const styles = getComputedStyle(main);
+  const padTop = parseFloat(styles.paddingTop) || 0;
+  const padLeft = parseFloat(styles.paddingLeft) || 0;
+  bgmToggle.style.top = `${Math.max(rect.top, 0) + Math.max(padTop, 12)}px`;
+  bgmToggle.style.left = `${Math.max(rect.left, 0) + Math.max(padLeft, 16)}px`;
+  bgmToggle.style.right = "auto";
+  bgmToggle.style.bottom = "auto";
+}
+
+window.addEventListener("resize", placeBgmToggle);
+
+function desiredBgm() {
+  if (!homeScreen.hidden) {
+    if (undergroundView === "camera" || undergroundView === "diagnosis")
+      return "scene";
+    if (undergroundView === "story") {
+      if (activeStoryId === "simpy" && simpyMelodyPlaying) return "none";
+      if (
+        activeStoryId === "chippy" &&
+        chippyGame &&
+        !chippyGame.hidden
+      )
+        return "story";
+      if (activeStoryId === "nasupy" && nasupyPlaying) return "story";
+      if (activeStoryId === "hitopy" && hitopyPlaying) return "story";
+    }
+  }
+  return "ambient";
+}
+
+function syncBgm() {
+  if (!bgmEnabled) {
+    Object.values(bgmTracks).forEach((audio) => audio.pause());
+    bgmCurrent = "";
+    return;
+  }
+  if (!bgmUnlocked || document.hidden) return;
+  const next = desiredBgm();
+  if (next === bgmCurrent) {
+    const current = bgmTracks[next];
+    if (current?.paused) current.play().catch(() => {});
+    return;
+  }
+  Object.entries(bgmTracks).forEach(([key, audio]) => {
+    if (key !== next) audio.pause();
+  });
+  bgmCurrent = next;
+  if (next === "none") return;
+  bgmTracks[next].play().catch(() => {});
+}
+
+document.addEventListener(
+  "pointerdown",
+  () => {
+    bgmUnlocked = true;
+  },
+  { capture: true },
+);
+document.addEventListener("click", () => {
+  syncBgm();
+});
+document.addEventListener("keydown", () => {
+  bgmUnlocked = true;
+  syncBgm();
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    Object.values(bgmTracks).forEach((audio) => audio.pause());
+    bgmCurrent = "";
+    return;
+  }
+  syncBgm();
+});
+
+bgmToggle?.addEventListener("click", (event) => {
+  event.stopPropagation();
+  bgmUnlocked = true;
+  const stillSilent =
+    bgmEnabled &&
+    bgmCurrent === "" &&
+    Object.values(bgmTracks).every((audio) => audio.paused);
+  if (!stillSilent) bgmEnabled = !bgmEnabled;
+  try {
+    localStorage.setItem("deepys-bgm", bgmEnabled ? "1" : "0");
+  } catch {
+    /* 保存できなくても、この画面のあいだは切り替わる */
+  }
+  renderBgmToggle();
+  syncBgm();
+});
+renderBgmToggle();
+placeBgmToggle();
 
 const takePhotoButton = document.getElementById("take-photo");
 const pausePhotoButton = document.getElementById("pause-photo");
