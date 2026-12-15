@@ -8874,6 +8874,10 @@ body:has(#space-map-wrapper.is-placing-house) * {
     overlay 160ms allow-discrete;
 }
 
+.resident-profile-dialog:focus {
+  outline: none;
+}
+
 .resident-profile-dialog[open] {
   opacity: 1;
   transform: none;
