@@ -191,8 +191,7 @@
   height: 100dvh;
   min-height: 0;
   overflow: hidden;
-  background-image: none;
-  background-color: #fff4df;
+  background: #c48a50 url("../images/zarpy-home-bg.png") center / cover no-repeat;
 }
 
 .home-screen:has(#diagnosis-view-content:not([hidden]) #diagnosis-question:not([hidden])) .home-main {
@@ -214,7 +213,7 @@
   min-height: 0;
   max-height: none;
   overflow: hidden;
-  background: #fff4df;
+  background: transparent;
 }
 
 .diagnosis-main:has(#diagnosis-question:not([hidden])) {
@@ -232,7 +231,7 @@
   gap: 0;
   min-height: 0;
   overflow: hidden;
-  background: #fff4df;
+  background: transparent;
   padding: 0;
 }
 
@@ -248,7 +247,7 @@
   display: flex;
   justify-content: center;
   padding: 12px 22px max(16px, env(safe-area-inset-bottom));
-  background: #fff4df;
+  background: transparent;
 }
 
 .diagnosis-chat {
@@ -269,7 +268,12 @@
 .diagnosis-chat-icon {
   width: 84px;
   height: auto;
-  aspect-ratio: 130 / 113;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  padding: 9%;
+  border-radius: 50%;
+  background-color: #6b3e22;
+  object-fit: contain;
 }
 
 .diagnosis-bubbles {
@@ -671,6 +675,7 @@
   height: 100dvh;
   min-height: 0;
   overflow: hidden;
+  background: #c48a50 url("../images/zarpy-home-bg.png") center / cover no-repeat;
 }
 
 .home-screen:has(#diagnosis-view-content:not([hidden]) #diagnosis-result:not([hidden])) .home-main {
@@ -689,7 +694,7 @@
   min-height: 0;
   max-height: none;
   overflow-y: auto;
-  background: #f0a25b url("../地底人診断素材/sindan-bg.webp") center / cover no-repeat;
+  background: transparent;
 }
 
 .diagnosis-main:has(#diagnosis-result:not([hidden])) {

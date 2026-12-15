@@ -1370,10 +1370,12 @@ const chippyStoryLines = [
   "やあ！　ぼくはCHIPPY。",
   "仕事は土吸収員。じゃまな土をこのホースですーって吸い込んで、家や道を作ってるんだ。",
   "今日の依頼は、道の土にまぎれたクリスタルを見つけること。誰かが落とした、キラキラなんだ。",
+  "それじゃ、クリスタルを探しに行こう！",
   "土のかたまりが三つあるけど、見た目はどれも同じ。花や果実が埋まってることもあるよ。",
   "土をクリックすると、ぼくがすーって吸い込む。クリスタルが出てきたら、クリアだ！",
   "準備はいいかな。ゲームスタートを押して、いっしょに探そう。",
 ];
+const CHIPPY_SCENE_LINE = 3;
 
 const chippyItemArt = {
   crystal: "./images/chippy-crystal.webp",
@@ -2027,9 +2029,18 @@ function advanceStoryThanks() {
   return true;
 }
 
+function syncChippyScene() {
+  const atSite =
+    chippyShowingClear ||
+    chippyGameStarted ||
+    chippyStoryIndex >= CHIPPY_SCENE_LINE;
+  storyViewContent?.classList.toggle("is-searching", atSite);
+}
+
 function renderChippyStory() {
   const isLast = chippyStoryIndex >= chippyStoryLines.length - 1;
   const showStart = isLast && !chippyGameStarted;
+  syncChippyScene();
   setStoryDialogue(chippyDialogueText, chippyStoryLines[chippyStoryIndex]);
   chippyGameStart.hidden = !showStart;
   chippyDialogueNext.hidden = false;
@@ -2067,6 +2078,10 @@ function sayChippyThanks(line, more) {
 function finishChippyThanks(alreadyCleared) {
   chippyDialogue.hidden = true;
   if (presentStoryReward("chippy", () => switchUndergroundView("home"))) return;
+  if (alreadyCleared) {
+    showRepeatClearFinale("chippy");
+    return;
+  }
   showChippyFinish(
     alreadyCleared
       ? "ありがとう！　またクリスタルを見つけてくれたね。友情ポイントは、このまえ渡してあるよ。"
@@ -2074,10 +2089,58 @@ function finishChippyThanks(alreadyCleared) {
   );
 }
 
+function hideRepeatClearFinale() {
+  document.querySelectorAll(".repeat-clear").forEach((panel) => {
+    panel.hidden = true;
+  });
+}
+
+function showRepeatClearFinale(storyId) {
+  hideRepeatClearFinale();
+  const panel = document.getElementById(`${storyId}-repeat-clear`);
+  if (storyId === "chippy") {
+    chippyDialogue.hidden = true;
+    if (chippyFinish) chippyFinish.hidden = true;
+    chippyShowingClear = true;
+    chippyClearPanel.hidden = true;
+    storyViewContent.classList.add("is-cleared");
+    syncChippyScene();
+    updateChippyPrev();
+  } else if (storyId === "simpy") {
+    if (simpyDialogue) simpyDialogue.hidden = true;
+    if (simpyFinish) simpyFinish.hidden = true;
+    if (melodyPlayEl) melodyPlayEl.hidden = true;
+    simpyShowingClear = true;
+    if (simpyClearPanel) simpyClearPanel.hidden = true;
+    simpyStoryView?.classList.add("is-cleared");
+    updateSimpyPrev();
+  } else if (storyId === "nasupy") {
+    if (nasupyDialogue) nasupyDialogue.hidden = true;
+    if (nasupyFinish) nasupyFinish.hidden = true;
+    if (nasupyGame) nasupyGame.hidden = true;
+    nasupyShowingClear = true;
+    if (nasupyClearPanel) nasupyClearPanel.hidden = true;
+    nasupyStoryView?.classList.add("is-cleared");
+  } else {
+    if (hitopyDialogue) hitopyDialogue.hidden = true;
+    if (hitopyFinish) hitopyFinish.hidden = true;
+    if (hitopyGame) hitopyGame.hidden = true;
+    hitopyShowingClear = true;
+    if (hitopyClearPanel) hitopyClearPanel.hidden = true;
+    hitopyStoryView?.classList.add("is-cleared", "is-built");
+    syncHitopyScene();
+  }
+  if (!panel) return;
+  panel.hidden = false;
+  panel.querySelector(".repeat-clear-home")?.focus();
+}
+
 function showChippyClearScreen() {
+  hideRepeatClearFinale();
   activeStoryId = "chippy";
   chippyShowingClear = true;
   resetChippyGame();
+  syncChippyScene();
   updateChippyPrev();
   switchUndergroundView("story");
   if (
@@ -2097,6 +2160,7 @@ function showChippyClearScreen() {
 }
 
 function startChippyStory() {
+  hideRepeatClearFinale();
   if (storyThanks?.key === "chippy") cancelStoryThanks();
   activeStoryId = "chippy";
   chippyStoryIndex = 0;
@@ -2148,10 +2212,12 @@ function revealChippyCrystal(alreadyCleared) {
     )
   )
     return;
+  if (alreadyCleared) {
+    showRepeatClearFinale("chippy");
+    return;
+  }
   showChippyFinish(
-    alreadyCleared
-      ? "ありがとう！　またクリスタルを見つけてくれたね。友情ポイントは、このまえ渡してあるよ。"
-      : `ありがとう！　探してたクリスタルを見つけてくれて、ほんとうに助かったよ。友情ポイントを${STORY_FRIENDSHIP_REWARD}%あげるね。`,
+    `ありがとう！　探してたクリスタルを見つけてくれて、ほんとうに助かったよ。友情ポイントを${STORY_FRIENDSHIP_REWARD}%あげるね。`,
   );
 }
 
@@ -2304,6 +2370,13 @@ chippyReplay?.addEventListener("click", (event) => {
 chippyFinishHome?.addEventListener("click", (event) => {
   event.stopPropagation();
   switchUndergroundView("home");
+});
+
+document.querySelectorAll(".repeat-clear-home").forEach((button) => {
+  button.addEventListener("click", (event) => {
+    event.stopPropagation();
+    switchUndergroundView("home");
+  });
 });
 
 chippyGameStart?.addEventListener("click", (event) => {
@@ -2558,6 +2631,7 @@ function renderSimpyStory() {
 }
 
 function startSimpyStory() {
+  hideRepeatClearFinale();
   if (storyThanks?.key === "simpy") cancelStoryThanks();
   activeStoryId = "simpy";
   simpyStoryIndex = 0;
@@ -2589,16 +2663,19 @@ function saySimpyThanks(line, more) {
 function finishSimpyThanks(alreadyCleared) {
   if (simpyDialogue) simpyDialogue.hidden = true;
   if (presentStoryReward("simpy", () => switchUndergroundView("home"))) return;
+  if (alreadyCleared) {
+    showRepeatClearFinale("simpy");
+    return;
+  }
   if (simpyFinishMessage) {
-    simpyFinishMessage.textContent = alreadyCleared
-      ? "また、聴いた順番に並べられたね。"
-      : `一曲になったよ。友情ポイントを${STORY_FRIENDSHIP_REWARD}%あげるね。`;
+    simpyFinishMessage.textContent = `一曲になったよ。友情ポイントを${STORY_FRIENDSHIP_REWARD}%あげるね。`;
   }
   if (simpyFinish) simpyFinish.hidden = false;
   simpyFinishHome?.focus();
 }
 
 function showSimpyClearScreen() {
+  hideRepeatClearFinale();
   activeStoryId = "simpy";
   simpyShowingClear = true;
   resetStoryMelodyPanel();
@@ -3276,11 +3353,13 @@ function completeStoryMelody() {
     beginStoryThanks("simpy", saySimpyThanks, () => finishSimpyThanks(already))
   )
     return;
+  if (already) {
+    showRepeatClearFinale("simpy");
+    return;
+  }
   if (simpyDialogue) simpyDialogue.hidden = true;
   if (simpyFinishMessage) {
-    simpyFinishMessage.textContent = already
-      ? "また、聴いた順番に並べられたね。"
-      : `一曲になったよ。友情ポイントを${STORY_FRIENDSHIP_REWARD}%あげるね。`;
+    simpyFinishMessage.textContent = `一曲になったよ。友情ポイントを${STORY_FRIENDSHIP_REWARD}%あげるね。`;
   }
   if (simpyFinish) simpyFinish.hidden = false;
   simpyFinishHome?.focus();
@@ -3882,7 +3961,8 @@ function startRhythmGame() {
 }
 
 const hitopyStoryLines = [
-  "建築現場へようこそ。ぼくはHITOPY。地底に住むみんなの家を建てているんだ。",
+  "やあ。ぼくはHITOPY。地底に住むみんなの家を建てているんだ。",
+  "それじゃ、建築現場に行こう！",
   "地底の建築には、地上の建築とは違うルールがあるよ。",
   "地下の土はとても繊細で、適当なタイミングで叩くと地層が崩れちゃう。",
   "地底の家はね、決まったリズムで叩かないと崩れちゃうんだ。",
@@ -3890,6 +3970,7 @@ const hitopyStoryLines = [
   "落ちてくる音が光る輪に重なったらクリック。音はトン、カン、ドン。崩れそうな印は押さないで。",
   "準備はいいかな。ゲームスタートを押して、いっしょに家を建てよう。",
 ];
+const HITOPY_SCENE_LINE = 2;
 
 const hitopyDialogue = document.getElementById("hitopy-dialogue");
 const hitopyDialogueText = document.getElementById("hitopy-dialogue-text");
@@ -3929,6 +4010,7 @@ function stopHitopyGame() {
   hitopyPlaying = false;
   if (rhythmTheme === "build") stopRhythmGame();
   hitopyStoryView?.classList.remove("is-playing");
+  syncHitopyScene();
   setHitopyBuildingLook(false);
   if (hitopyGame) hitopyGame.hidden = true;
   if (hitopyFinish) hitopyFinish.hidden = true;
@@ -3963,6 +4045,7 @@ function sayHitopyThanks(line, more) {
   if (hitopyGameStart) hitopyGameStart.hidden = true;
   hitopyStoryView?.classList.remove("is-playing");
   hitopyStoryView?.classList.add("is-built");
+  syncHitopyScene();
   sayHitopy(line, "click");
   hitopyDialogueNext?.classList.toggle("is-more", more);
 }
@@ -3976,18 +4059,28 @@ function finishHitopyThanks(alreadyCleared) {
     })
   )
     return;
+  if (alreadyCleared) {
+    showRepeatClearFinale("hitopy");
+    return;
+  }
   if (hitopyFinishMessage) {
-    hitopyFinishMessage.textContent = alreadyCleared
-      ? "ありがとう。またリズムを合わせてくれたね。友情ポイントは、このまえ渡してあるよ。"
-      : `ありがとう。家が建ったよ。友情ポイントを${STORY_FRIENDSHIP_REWARD}%あげるね。`;
+    hitopyFinishMessage.textContent = `ありがとう。家が建ったよ。友情ポイントを${STORY_FRIENDSHIP_REWARD}%あげるね。`;
   }
   if (hitopyFinish) hitopyFinish.hidden = false;
   hitopyFinishHome?.focus();
 }
 
+function syncHitopyScene() {
+  const built = hitopyStoryView?.classList.contains("is-built");
+  const atSite =
+    !built && (hitopyPlaying || hitopyStoryIndex >= HITOPY_SCENE_LINE);
+  hitopyStoryView?.classList.toggle("is-site", Boolean(atSite));
+}
+
 function renderHitopyStory() {
   const isLast = hitopyStoryIndex >= hitopyStoryLines.length - 1;
   const showStart = isLast && !hitopyPlaying && hitopyFinish?.hidden !== false;
+  syncHitopyScene();
   setStoryDialogue(hitopyDialogueText, hitopyStoryLines[hitopyStoryIndex]);
   hitopyGameStart.hidden = !showStart;
   hitopyDialogueNext.hidden = hitopyPlaying;
@@ -4000,6 +4093,7 @@ function renderHitopyStory() {
 }
 
 function startHitopyStory() {
+  hideRepeatClearFinale();
   if (storyThanks?.key === "hitopy") cancelStoryThanks();
   activeStoryId = "hitopy";
   hitopyStoryIndex = 0;
@@ -4013,10 +4107,12 @@ function startHitopyStory() {
 }
 
 function showHitopyClearScreen() {
+  hideRepeatClearFinale();
   activeStoryId = "hitopy";
   hitopyShowingClear = true;
   stopHitopyGame();
   hitopyStoryView?.classList.add("is-built");
+  syncHitopyScene();
   switchUndergroundView("story");
   if (
     beginStoryThanks("hitopy", sayHitopyThanks, () => {
@@ -4071,6 +4167,7 @@ function startHitopyGame() {
   hitopyShowingClear = false;
   hitopyStoryView?.classList.add("is-playing");
   hitopyStoryView?.classList.remove("is-cleared", "is-built");
+  syncHitopyScene();
   if (hitopyDialogue) hitopyDialogue.hidden = false;
   if (hitopyClearPanel) hitopyClearPanel.hidden = true;
   if (hitopyFinish) hitopyFinish.hidden = true;
@@ -4089,6 +4186,7 @@ function finishHitopyBuild() {
   hitopyPlaying = false;
   hitopyStoryView?.classList.remove("is-playing");
   hitopyStoryView?.classList.add("is-built");
+  syncHitopyScene();
   setHitopyBuildingLook(false);
   if (hitopyGame) hitopyGame.hidden = true;
   if (
@@ -4097,11 +4195,13 @@ function finishHitopyBuild() {
     )
   )
     return;
+  if (already) {
+    showRepeatClearFinale("hitopy");
+    return;
+  }
   if (hitopyDialogue) hitopyDialogue.hidden = true;
   if (hitopyFinishMessage) {
-    hitopyFinishMessage.textContent = already
-      ? "ありがとう。またリズムを合わせてくれたね。友情ポイントは、このまえ渡してあるよ。"
-      : `ありがとう。家が建ったよ。友情ポイントを${STORY_FRIENDSHIP_REWARD}%あげるね。`;
+    hitopyFinishMessage.textContent = `ありがとう。家が建ったよ。友情ポイントを${STORY_FRIENDSHIP_REWARD}%あげるね。`;
   }
   if (hitopyFinish) hitopyFinish.hidden = false;
   hitopyFinishHome?.focus();
@@ -4363,10 +4463,12 @@ function finishNasupyThanks(alreadyCleared) {
     })
   )
     return;
+  if (alreadyCleared) {
+    showRepeatClearFinale("nasupy");
+    return;
+  }
   if (nasupyFinishMessage) {
-    nasupyFinishMessage.textContent = alreadyCleared
-      ? "ありがとう。また新しい薬を一緒に作ってくれたね。友情ポイントは、このまえ渡してあるよ。"
-      : `ありがとう。新しい薬ができたよ。友情ポイントを${STORY_FRIENDSHIP_REWARD}%あげるね。`;
+    nasupyFinishMessage.textContent = `ありがとう。新しい薬ができたよ。友情ポイントを${STORY_FRIENDSHIP_REWARD}%あげるね。`;
   }
   if (nasupyFinish) nasupyFinish.hidden = false;
   nasupyFinishHome?.focus();
@@ -4387,6 +4489,7 @@ function renderNasupyStory() {
 }
 
 function startNasupyStory() {
+  hideRepeatClearFinale();
   if (storyThanks?.key === "nasupy") cancelStoryThanks();
   activeStoryId = "nasupy";
   nasupyStoryIndex = 0;
@@ -4401,6 +4504,7 @@ function startNasupyStory() {
 }
 
 function showNasupyClearScreen() {
+  hideRepeatClearFinale();
   activeStoryId = "nasupy";
   nasupyShowingClear = true;
   stopNasupyGame();
@@ -4469,11 +4573,13 @@ function finishNasupyGame() {
     )
   )
     return;
+  if (already) {
+    showRepeatClearFinale("nasupy");
+    return;
+  }
   if (nasupyDialogue) nasupyDialogue.hidden = true;
   if (nasupyFinishMessage) {
-    nasupyFinishMessage.textContent = already
-      ? "ありがとう。また新しい薬を一緒に作ってくれたね。友情ポイントは、このまえ渡してあるよ。"
-      : `ありがとう。新しい薬ができたよ。友情ポイントを${STORY_FRIENDSHIP_REWARD}%あげるね。`;
+    nasupyFinishMessage.textContent = `ありがとう。新しい薬ができたよ。友情ポイントを${STORY_FRIENDSHIP_REWARD}%あげるね。`;
   }
   if (nasupyFinish) nasupyFinish.hidden = false;
   nasupyFinishHome?.focus();

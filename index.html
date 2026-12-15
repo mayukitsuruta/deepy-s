@@ -355,7 +355,9 @@
       <img class="login-art" data-src="./LP画像/login-bg.webp" alt="" data-defer="login">
       <div class="login-board">
         <div class="login-heading-wrap">
-          <h2 id="login-heading" tabindex="-1">地底の世界へようこそ！</h2>
+          <h2 id="login-heading" tabindex="-1">
+            <img class="login-heading-image" data-src="./LP画像/login-txt.png" alt="地底の世界へようこそ！" data-defer="login">
+          </h2>
           <p>どうやって地底に入る？</p>
         </div>
         <button id="guest-button" type="button">ゲストとして登録</button>
@@ -380,6 +382,7 @@
       <img class="login-art" data-src="./LP画像/login-bg.webp" alt="" data-defer="login">
       <div class="login-board">
         <div class="login-heading-wrap">
+          <img class="login-heading-image" data-src="./LP画像/login-txt.png" alt="地底の世界へようこそ！" data-defer="login">
           <h2>あなたのお名前は？</h2>
         </div>
         <form id="guest-form">
@@ -763,13 +766,50 @@
           <p id="chippy-finish-message"></p>
           <button id="chippy-finish-home" type="button">クリア</button>
         </div>
+        <div id="chippy-repeat-clear" class="repeat-clear" data-character="chippy" hidden>
+          <div class="clear-stars" aria-hidden="true">
+            <img class="clear-star" data-src="./images/clear-star.png" alt="" data-defer="chippy">
+            <img class="clear-star" data-src="./images/clear-star.png" alt="" data-defer="chippy">
+            <img class="clear-star" data-src="./images/clear-star.png" alt="" data-defer="chippy">
+            <img class="clear-star" data-src="./images/clear-star.png" alt="" data-defer="chippy">
+            <img class="clear-star" data-src="./images/clear-star.png" alt="" data-defer="chippy">
+            <img class="clear-star" data-src="./images/clear-star.png" alt="" data-defer="chippy">
+            <img class="clear-star" data-src="./images/clear-star.png" alt="" data-defer="chippy">
+          </div>
+          <div class="repeat-clear-card">
+            <img class="repeat-clear-stamp" data-src="./images/clear-stamp-2.png" alt="" data-defer="chippy">
+            <h2>また来てくれてありがとう！</h2>
+            <p class="repeat-clear-line">ありがとう。またクリスタルを見つけてくれたね。</p>
+            <p class="repeat-clear-badge">✓ 友情ポイント獲得済み</p>
+            <button class="repeat-clear-home" type="button">ホームに戻る ▶</button>
+          </div>
+        </div>
         <section id="chippy-clear-panel" class="chippy-clear-panel" hidden>
-          <p class="chippy-clear-kicker">CHIPPY</p>
-          <h2>このストーリーはクリア！</h2>
-          <p>友情ポイントを20%もらったよ。</p>
-          <button id="chippy-replay" type="button">
-            もう一度<br />暮らしを見てみる？
-          </button>
+          <img class="clear-card-bg" data-src="./images/clear-bg-3.png" alt="" data-defer="chippy">
+          <div class="clear-card-face">
+          <div class="clear-card-copy">
+            <svg class="clear-card-arch" viewBox="0 0 240 78" aria-hidden="true">
+              <path id="clear-arch-chippy" d="M8 72 Q120 -6 232 72" fill="none" />
+              <text fill="#6b452c" font-size="25" font-weight="800" letter-spacing="1.6">
+                <textPath href="#clear-arch-chippy" startOffset="50%" text-anchor="middle">STORYCLEAR</textPath>
+              </text>
+            </svg>
+            <svg class="clear-card-mark" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#6b452c" d="M12 2.2 14.7 8.6 21.6 9.2 16.4 13.6 18 20.2 12 16.8 6 20.2 7.6 13.6 2.4 9.2 9.3 8.6Z" />
+            </svg>
+            <h2>CHIPPY</h2>
+            <p class="clear-card-lead">暮らし体験クリア！</p>
+            <p class="clear-card-points">
+              <span class="clear-card-points-label">友情ポイント<img data-src="./images/star-icon.webp" alt="" data-defer="chippy"></span>
+              <strong><span class="clear-card-percent">+20%</span>ゲット！</strong>
+            </p>
+          </div>
+          <div class="clear-card-photo">
+            <img class="clear-card-art" data-src="./images/clear-chippy.png" alt="" data-defer="chippy">
+            <img class="clear-card-stamp" data-src="./images/clear-stamp.png" alt="" data-defer="chippy">
+            <button id="chippy-replay" type="button">また会いに行く</button>
+          </div>
+          </div>
         </section>
       </div>
 
@@ -813,13 +853,50 @@
           <p id="simpy-finish-message"></p>
           <button id="simpy-finish-home" type="button">クリア</button>
         </div>
+        <div id="simpy-repeat-clear" class="repeat-clear" data-character="simpy" hidden>
+          <div class="clear-stars" aria-hidden="true">
+            <img class="clear-star" data-src="./images/clear-star.png" alt="" data-defer="simpy">
+            <img class="clear-star" data-src="./images/clear-star.png" alt="" data-defer="simpy">
+            <img class="clear-star" data-src="./images/clear-star.png" alt="" data-defer="simpy">
+            <img class="clear-star" data-src="./images/clear-star.png" alt="" data-defer="simpy">
+            <img class="clear-star" data-src="./images/clear-star.png" alt="" data-defer="simpy">
+            <img class="clear-star" data-src="./images/clear-star.png" alt="" data-defer="simpy">
+            <img class="clear-star" data-src="./images/clear-star.png" alt="" data-defer="simpy">
+          </div>
+          <div class="repeat-clear-card">
+            <img class="repeat-clear-stamp" data-src="./images/clear-stamp-2.png" alt="" data-defer="simpy">
+            <h2>また来てくれてありがとう！</h2>
+            <p class="repeat-clear-line">ありがとう。また聴いた順番に並べてくれたね。</p>
+            <p class="repeat-clear-badge">✓ 友情ポイント獲得済み</p>
+            <button class="repeat-clear-home" type="button">ホームに戻る ▶</button>
+          </div>
+        </div>
         <section id="simpy-clear-panel" class="chippy-clear-panel simpy-clear-panel" hidden>
-          <p class="chippy-clear-kicker">SIMPY</p>
-          <h2>このストーリーはクリア！</h2>
-          <p>友情ポイントを20%もらったよ。</p>
-          <button id="simpy-replay" type="button">
-            もう一度<br />暮らしを見てみる？
-          </button>
+          <img class="clear-card-bg" data-src="./images/clear-bg-3.png" alt="" data-defer="simpy">
+          <div class="clear-card-face">
+          <div class="clear-card-copy">
+            <svg class="clear-card-arch" viewBox="0 0 240 78" aria-hidden="true">
+              <path id="clear-arch-simpy" d="M8 72 Q120 -6 232 72" fill="none" />
+              <text fill="#6b452c" font-size="25" font-weight="800" letter-spacing="1.6">
+                <textPath href="#clear-arch-simpy" startOffset="50%" text-anchor="middle">STORYCLEAR</textPath>
+              </text>
+            </svg>
+            <svg class="clear-card-mark" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#6b452c" d="M12 2.2 14.7 8.6 21.6 9.2 16.4 13.6 18 20.2 12 16.8 6 20.2 7.6 13.6 2.4 9.2 9.3 8.6Z" />
+            </svg>
+            <h2>SIMPY</h2>
+            <p class="clear-card-lead">暮らし体験クリア！</p>
+            <p class="clear-card-points">
+              <span class="clear-card-points-label">友情ポイント<img data-src="./images/star-icon.webp" alt="" data-defer="simpy"></span>
+              <strong><span class="clear-card-percent">+20%</span>ゲット！</strong>
+            </p>
+          </div>
+          <div class="clear-card-photo">
+            <img class="clear-card-art" data-src="./images/clear-shimpy.png" alt="" data-defer="simpy">
+            <img class="clear-card-stamp" data-src="./images/clear-stamp.png" alt="" data-defer="simpy">
+            <button id="simpy-replay" type="button">また会いに行く</button>
+          </div>
+          </div>
         </section>
       </div>
 
@@ -874,13 +951,50 @@
           <p id="nasupy-finish-message"></p>
           <button id="nasupy-finish-home" type="button">クリア</button>
         </div>
+        <div id="nasupy-repeat-clear" class="repeat-clear" data-character="nasupy" hidden>
+          <div class="clear-stars" aria-hidden="true">
+            <img class="clear-star" data-src="./images/clear-star.png" alt="" data-defer="nasupy">
+            <img class="clear-star" data-src="./images/clear-star.png" alt="" data-defer="nasupy">
+            <img class="clear-star" data-src="./images/clear-star.png" alt="" data-defer="nasupy">
+            <img class="clear-star" data-src="./images/clear-star.png" alt="" data-defer="nasupy">
+            <img class="clear-star" data-src="./images/clear-star.png" alt="" data-defer="nasupy">
+            <img class="clear-star" data-src="./images/clear-star.png" alt="" data-defer="nasupy">
+            <img class="clear-star" data-src="./images/clear-star.png" alt="" data-defer="nasupy">
+          </div>
+          <div class="repeat-clear-card">
+            <img class="repeat-clear-stamp" data-src="./images/clear-stamp-2.png" alt="" data-defer="nasupy">
+            <h2>また来てくれてありがとう！</h2>
+            <p class="repeat-clear-line">ありがとう。また新しい薬を一緒に作ってくれたね。</p>
+            <p class="repeat-clear-badge">✓ 友情ポイント獲得済み</p>
+            <button class="repeat-clear-home" type="button">ホームに戻る ▶</button>
+          </div>
+        </div>
         <section id="nasupy-clear-panel" class="chippy-clear-panel nasupy-clear-panel" hidden>
-          <p class="chippy-clear-kicker">NASUPY</p>
-          <h2>このストーリーはクリア！</h2>
-          <p>友情ポイントを20%もらったよ。</p>
-          <button id="nasupy-replay" type="button">
-            もう一度<br />暮らしを見てみる？
-          </button>
+          <img class="clear-card-bg" data-src="./images/clear-bg-3.png" alt="" data-defer="nasupy">
+          <div class="clear-card-face">
+          <div class="clear-card-copy">
+            <svg class="clear-card-arch" viewBox="0 0 240 78" aria-hidden="true">
+              <path id="clear-arch-nasupy" d="M8 72 Q120 -6 232 72" fill="none" />
+              <text fill="#6b452c" font-size="25" font-weight="800" letter-spacing="1.6">
+                <textPath href="#clear-arch-nasupy" startOffset="50%" text-anchor="middle">STORYCLEAR</textPath>
+              </text>
+            </svg>
+            <svg class="clear-card-mark" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#6b452c" d="M12 2.2 14.7 8.6 21.6 9.2 16.4 13.6 18 20.2 12 16.8 6 20.2 7.6 13.6 2.4 9.2 9.3 8.6Z" />
+            </svg>
+            <h2>NASUPY</h2>
+            <p class="clear-card-lead">暮らし体験クリア！</p>
+            <p class="clear-card-points">
+              <span class="clear-card-points-label">友情ポイント<img data-src="./images/star-icon.webp" alt="" data-defer="nasupy"></span>
+              <strong><span class="clear-card-percent">+20%</span>ゲット！</strong>
+            </p>
+          </div>
+          <div class="clear-card-photo">
+            <img class="clear-card-art" data-src="./images/clear-nasupy.png" alt="" data-defer="nasupy">
+            <img class="clear-card-stamp" data-src="./images/clear-stamp.png" alt="" data-defer="nasupy">
+            <button id="nasupy-replay" type="button">また会いに行く</button>
+          </div>
+          </div>
         </section>
       </div>
 
@@ -928,13 +1042,50 @@
           <p id="hitopy-finish-message"></p>
           <button id="hitopy-finish-home" type="button">クリア</button>
         </div>
+        <div id="hitopy-repeat-clear" class="repeat-clear" data-character="hitopy" hidden>
+          <div class="clear-stars" aria-hidden="true">
+            <img class="clear-star" data-src="./images/clear-star.png" alt="" data-defer="hitopy">
+            <img class="clear-star" data-src="./images/clear-star.png" alt="" data-defer="hitopy">
+            <img class="clear-star" data-src="./images/clear-star.png" alt="" data-defer="hitopy">
+            <img class="clear-star" data-src="./images/clear-star.png" alt="" data-defer="hitopy">
+            <img class="clear-star" data-src="./images/clear-star.png" alt="" data-defer="hitopy">
+            <img class="clear-star" data-src="./images/clear-star.png" alt="" data-defer="hitopy">
+            <img class="clear-star" data-src="./images/clear-star.png" alt="" data-defer="hitopy">
+          </div>
+          <div class="repeat-clear-card">
+            <img class="repeat-clear-stamp" data-src="./images/clear-stamp-2.png" alt="" data-defer="hitopy">
+            <h2>また来てくれてありがとう！</h2>
+            <p class="repeat-clear-line">ありがとう。またリズムを合わせてくれたね。</p>
+            <p class="repeat-clear-badge">✓ 友情ポイント獲得済み</p>
+            <button class="repeat-clear-home" type="button">ホームに戻る ▶</button>
+          </div>
+        </div>
         <section id="hitopy-clear-panel" class="chippy-clear-panel hitopy-clear-panel" hidden>
-          <p class="chippy-clear-kicker">HITOPY</p>
-          <h2>このストーリーはクリア！</h2>
-          <p>友情ポイントを20%もらったよ。</p>
-          <button id="hitopy-replay" type="button">
-            もう一度<br />暮らしを見てみる？
-          </button>
+          <img class="clear-card-bg" data-src="./images/clear-bg-3.png" alt="" data-defer="hitopy">
+          <div class="clear-card-face">
+          <div class="clear-card-copy">
+            <svg class="clear-card-arch" viewBox="0 0 240 78" aria-hidden="true">
+              <path id="clear-arch-hitopy" d="M8 72 Q120 -6 232 72" fill="none" />
+              <text fill="#6b452c" font-size="25" font-weight="800" letter-spacing="1.6">
+                <textPath href="#clear-arch-hitopy" startOffset="50%" text-anchor="middle">STORYCLEAR</textPath>
+              </text>
+            </svg>
+            <svg class="clear-card-mark" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#6b452c" d="M12 2.2 14.7 8.6 21.6 9.2 16.4 13.6 18 20.2 12 16.8 6 20.2 7.6 13.6 2.4 9.2 9.3 8.6Z" />
+            </svg>
+            <h2>HITOPY</h2>
+            <p class="clear-card-lead">暮らし体験クリア！</p>
+            <p class="clear-card-points">
+              <span class="clear-card-points-label">友情ポイント<img data-src="./images/star-icon.webp" alt="" data-defer="hitopy"></span>
+              <strong><span class="clear-card-percent">+20%</span>ゲット！</strong>
+            </p>
+          </div>
+          <div class="clear-card-photo">
+            <img class="clear-card-art" data-src="./images/clear-hitopy.png" alt="" data-defer="hitopy">
+            <img class="clear-card-stamp" data-src="./images/clear-stamp.png" alt="" data-defer="hitopy">
+            <button id="hitopy-replay" type="button">また会いに行く</button>
+          </div>
+          </div>
         </section>
       </div>
 
@@ -1491,6 +1642,7 @@
           ×
         </button>
         <div class="login-heading-wrap">
+          <img class="login-heading-image" data-src="./LP画像/login-txt.png" alt="地底の世界へようこそ！" data-defer="login">
           <h2 id="register-title">地底住民登録</h2>
           <p>登録すると、スマホでも続きから遊べるよ！</p>
         </div>
@@ -1537,6 +1689,7 @@
       <img class="login-art" data-src="./LP画像/login-bg.webp" alt="" data-defer="login">
       <div class="login-board">
         <div class="login-heading-wrap">
+          <img class="login-heading-image" data-src="./LP画像/login-txt.png" alt="地底の世界へようこそ！" data-defer="login">
           <h2>おかえりなさい！</h2>
         </div>
         <form id="signin-form">
