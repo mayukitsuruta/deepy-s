@@ -2487,6 +2487,7 @@ let melodyWaiters = [];
 let melodyPhase = "idle";
 let melodyQueue = [];
 let melodyRound = 0;
+let simpyDemoRound = false;
 let melodyTarget = [];
 let melodyOrder = [];
 let melodyRevealed = false;
@@ -2621,7 +2622,7 @@ function showSimpyClearScreen() {
 }
 
 function openSimpyStory() {
-  if (isSimpyStoryCleared()) {
+  if (location.hash !== "#demo" && isSimpyStoryCleared()) {
     showSimpyClearScreen();
     return;
   }
@@ -3138,7 +3139,9 @@ async function playTargetSequence({ replay = false, stay = false } = {}) {
   if (replay && melodyRevealed) melodyReplays += 1;
   if (first) {
     melodyRevealed = true;
-    melodyOrder = shuffledDifferent(melodyTarget);
+    melodyOrder = simpyDemoRound
+      ? [melodyTarget[1], melodyTarget[0], ...melodyTarget.slice(2)]
+      : shuffledDifferent(melodyTarget);
     roundStartedAt = Date.now();
   }
   if (melodyStatusEl) melodyStatusEl.textContent = "";
@@ -3180,9 +3183,12 @@ function previewMeasure(measure) {
   );
 }
 
-function beginRound() {
+function beginRound(demo = false) {
+  // Keep the same rules through playback and completion even if the hash changes.
+  simpyDemoRound = demo;
   const theme = melodyQueue[melodyRound];
-  melodyTarget = shuffle(buildMeasures(theme));
+  const measures = buildMeasures(theme);
+  melodyTarget = demo ? measures : shuffle(measures);
   melodyOrder = [];
   melodyRevealed = false;
   melodyAwaitingNext = false;
@@ -3249,18 +3255,21 @@ function startStoryMelodyGame() {
   if (simpyClearPanel) simpyClearPanel.hidden = true;
   simpyStoryView?.classList.add("is-playing");
   simpyStoryView?.classList.remove("is-cleared");
+  const demo = location.hash === "#demo";
   melodyQueue = [
-    MELODY_THEMES[Math.floor(Math.random() * MELODY_THEMES.length)],
+    demo
+      ? MELODY_THEMES.find((theme) => theme.id === "flower")
+      : MELODY_THEMES[Math.floor(Math.random() * MELODY_THEMES.length)],
   ];
   melodyRound = 0;
   if (melodyPlayEl) melodyPlayEl.hidden = false;
   updateSimpyPrev();
-  beginRound();
+  beginRound(demo);
 };;;
 
 function completeStoryMelody() {
   const already = isSimpyStoryCleared();
-  if (!already) {
+  if (!simpyDemoRound && !already) {
     awardStoryFriendship("simpyCleared", simpyFinishMessage, (points) => {
       if (simpyFinishMessage && !simpyFinish?.hidden) {
         simpyFinishMessage.textContent = `一曲になったよ。友情ポイントを${STORY_FRIENDSHIP_REWARD}%あげるね。ホームの右上は、いま${points}%だよ。`;
@@ -3273,12 +3282,15 @@ function completeStoryMelody() {
   if (melodyPlayEl) melodyPlayEl.hidden = true;
   simpyStoryView?.classList.remove("is-playing");
   if (
+    !simpyDemoRound &&
     beginStoryThanks("simpy", saySimpyThanks, () => finishSimpyThanks(already))
   )
     return;
   if (simpyDialogue) simpyDialogue.hidden = true;
   if (simpyFinishMessage) {
-    simpyFinishMessage.textContent = already
+    simpyFinishMessage.textContent = simpyDemoRound
+      ? "一曲になったよ。手伝ってくれてありがとう！"
+      : already
       ? "また、聴いた順番に並べられたね。"
       : `一曲になったよ。友情ポイントを${STORY_FRIENDSHIP_REWARD}%あげるね。`;
   }
