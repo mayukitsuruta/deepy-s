@@ -3207,7 +3207,7 @@ async function playTargetSequence({ replay = false, stay = false } = {}) {
   }
 
   if (melodyStatusEl) melodyStatusEl.textContent = "聴いてね。";
-  const start = ctx.currentTime + 0.08;
+  const start = Math.max(ctx.currentTime, bgmSilentAt) + 0.08;
   let cursor = start;
   const marks = melodyTarget.map((measure, index) => {
     const at = cursor;
@@ -3368,8 +3368,8 @@ function startStoryMelodyGame() {
   melodyRound = 0;
   if (melodyPlayEl) melodyPlayEl.hidden = false;
   updateSimpyPrev();
-  beginRound(demo);
   syncBgm();
+  beginRound(demo);
 }
 
 function completeStoryMelody() {
@@ -5022,6 +5022,8 @@ function playShutterSound() {
   shutterSound.play().catch(() => {});
 }
 
+let bgmPreview = location.hash === "#bgm";
+const BGM_VOLUME = 0.4;
 const bgmTracks = {
   ambient: new Audio(
     "./freegamebgm/cyberwave-orchestra-puzzle-game-loop-bright-casual-video-game-music-249201.mp3",
@@ -5036,9 +5038,16 @@ const bgmTracks = {
 Object.values(bgmTracks).forEach((audio) => {
   audio.loop = true;
   audio.preload = "auto";
-  audio.volume = 0.4;
+  audio.volume = bgmPreview ? 0 : BGM_VOLUME;
 });
 
+const BGM_FADE_OUT = 1.9;
+const BGM_FADE_IN = 2.15;
+const BGM_IN_DELAY = 0.65;
+const BGM_MELODY_FADE = 0.5;
+let bgmSilentAt = 0;
+const bgmGains = new Map();
+let bgmPauseTimer;
 let bgmUnlocked = false;
 let bgmCurrent = "";
 let bgmEnabled = true;
@@ -5105,7 +5114,96 @@ function desiredBgm() {
   return "ambient";
 }
 
+function previewBgm() {
+  if (homeScreen.hidden) return "scene";
+  if (undergroundView === "space") return "ambient";
+  if (undergroundView === "story") {
+    const track = desiredBgm();
+    if (track !== "ambient") return track;
+  }
+  return "scene";
+}
+
+// 短いランプをつなぎ、途中で画面が変わっても現在の音量から滑らかに切り替える。
+function fadeBgm(gain, target, now, delay, duration) {
+  const from = gain.value;
+  gain.cancelScheduledValues(now);
+  gain.setValueAtTime(from, now);
+  if (from === target) return;
+  const start = now + delay;
+  if (delay) gain.setValueAtTime(from, start);
+  const steps = 24;
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const eased = t * t * (3 - 2 * t);
+    gain.linearRampToValueAtTime(from + (target - from) * eased, start + duration * t);
+  }
+}
+
+function stopBgm() {
+  bgmSilentAt = 0;
+  clearTimeout(bgmPauseTimer);
+  bgmCurrent = "";
+  for (const audio of Object.values(bgmTracks)) {
+    audio.pause();
+    const gain = bgmGains.get(audio);
+    if (gain) {
+      gain.cancelScheduledValues(0);
+      gain.value = 0;
+    } else {
+      audio.volume = 0;
+    }
+  }
+}
+
+function syncPreviewBgm() {
+  if (!bgmEnabled || document.hidden) {
+    if (bgmCurrent) stopBgm();
+    return;
+  }
+  if (!bgmUnlocked) return;
+  const next = previewBgm();
+  const incoming = bgmTracks[next];
+  const ctx = simpyAudioContext();
+  if (next === bgmCurrent) {
+    if (incoming?.paused) incoming.play().catch(() => {});
+    return;
+  }
+
+  clearTimeout(bgmPauseTimer);
+  bgmCurrent = next;
+  const now = ctx?.currentTime ?? 0;
+  const fadeOut = incoming ? BGM_FADE_OUT : BGM_MELODY_FADE;
+  const switching = [...bgmGains.values()].some((gain) => gain.value > 0);
+  bgmSilentAt = !incoming && switching ? now + fadeOut : 0;
+  for (const audio of Object.values(bgmTracks)) {
+    const volume = audio === incoming ? BGM_VOLUME : 0;
+    if (ctx) {
+      let gain = bgmGains.get(audio);
+      if (!gain) {
+        const node = ctx.createGain();
+        node.gain.value = 0;
+        ctx.createMediaElementSource(audio).connect(node).connect(ctx.destination);
+        audio.volume = 1;
+        gain = node.gain;
+        bgmGains.set(audio, gain);
+      }
+      const delay = switching && audio === incoming && gain.value === 0 ? BGM_IN_DELAY : 0;
+      fadeBgm(gain, volume, now, delay, audio === incoming ? BGM_FADE_IN : fadeOut);
+    } else {
+      audio.volume = volume;
+    }
+  }
+  if (incoming?.paused) incoming.play().catch(() => {});
+  bgmPauseTimer = setTimeout(() => {
+    for (const audio of Object.values(bgmTracks)) {
+      if (audio !== incoming) audio.pause();
+    }
+  }, fadeOut * 1000);
+}
+
 function syncBgm() {
+  if (bgmPreview) return syncPreviewBgm();
   if (!bgmEnabled) {
     Object.values(bgmTracks).forEach((audio) => audio.pause());
     bgmCurrent = "";
@@ -5126,6 +5224,20 @@ function syncBgm() {
   bgmTracks[next].play().catch(() => {});
 }
 
+window.addEventListener("hashchange", () => {
+  const preview = location.hash === "#bgm";
+  if (bgmPreview === preview) return;
+  stopBgm();
+  bgmPreview = preview;
+  // Web Audio に接続した音源は通常版に戻しても同じノードを使う。
+  for (const audio of Object.values(bgmTracks)) {
+    const gain = bgmGains.get(audio);
+    if (gain) gain.value = preview ? 0 : 1;
+    audio.volume = preview ? (gain ? 1 : 0) : BGM_VOLUME;
+  }
+  syncBgm();
+});
+
 document.addEventListener(
   "pointerdown",
   () => {
@@ -5142,6 +5254,7 @@ document.addEventListener("keydown", () => {
 });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
+    if (bgmPreview) return stopBgm();
     Object.values(bgmTracks).forEach((audio) => audio.pause());
     bgmCurrent = "";
     return;
