@@ -4,7 +4,9 @@ import {
   addDoc,
   collection,
   deleteDoc,
+  endAt,
   getDoc,
+  getDocsFromServer,
   doc,
   limit,
   onSnapshot,
@@ -13,6 +15,7 @@ import {
   runTransaction,
   serverTimestamp,
   setDoc,
+  startAfter,
   updateDoc,
   where,
 } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
@@ -711,7 +714,7 @@ function createPlayerBoardItem(post, userId, deletePost, replyItem) {
   return item;
 }
 
-export function createSpaceBoard(list, deletePost, renderAvatars) {
+export function createSpaceBoard(list, deletePost, renderAvatars, loadOlder) {
   const notice = document.createElement("p");
   notice.className = "board-empty";
   notice.textContent = "読み込み中...";
@@ -721,10 +724,38 @@ export function createSpaceBoard(list, deletePost, renderAvatars) {
   let firstDay = Math.max(NPC_BOARD_FIRST_DAY, boardMidnight(Date.now()) - DAY_MS);
   const historyEnd = document.createElement("div");
   historyEnd.setAttribute("aria-hidden", "true");
+  let olderBefore = null;
+  let loading = false;
+  let disposed = false;
+  const retry = document.createElement("button");
+  retry.type = "button";
+  retry.className = "board-empty";
+  retry.textContent = "過去の投稿を再読み込み";
+  retry.hidden = true;
+  retry.addEventListener("click", loadHistory);
+
+  async function loadHistory() {
+    if (disposed || loading) return;
+    if (olderBefore !== null && (olderBefore >= firstDay || firstDay <= NPC_BOARD_FIRST_DAY)) {
+      loading = true;
+      retry.hidden = true;
+      try {
+        await loadOlder();
+      } catch (error) {
+        console.error("過去の投稿の取得エラー:", error);
+        retry.hidden = false;
+      } finally {
+        loading = false;
+        if (!disposed) render();
+      }
+    } else if (firstDay > NPC_BOARD_FIRST_DAY) {
+      firstDay -= DAY_MS;
+      refreshSchedule();
+    }
+  }
+
   const historyObserver = new IntersectionObserver((entries) => {
-    if (!entries.some((entry) => entry.isIntersecting) || firstDay <= NPC_BOARD_FIRST_DAY) return;
-    firstDay -= DAY_MS;
-    refreshSchedule();
+    if (retry.hidden && entries.some((entry) => entry.isIntersecting)) loadHistory();
   }, { root: list, rootMargin: "0px 0px 200px 0px" });
   let replyItems = new Map();
   let mailTarget = null;
@@ -737,14 +768,15 @@ export function createSpaceBoard(list, deletePost, renderAvatars) {
       : playerRows;
     const rows = [...visiblePlayers, ...scheduledRows.values()].sort((a, b) => b.publishedAt - a.publishedAt);
     list.replaceChildren(...rows.map(({ item }) => item));
-    // 通知の投稿が最新20件または表示中の日付の範囲外なら、一時的に先頭に表示する。
+    // 通知の投稿が読み込み済みの範囲外なら、一時的に先頭に表示する。
     if (mailTarget) {
       if (list.contains(replyItems.get(mailTarget.id)?.item ?? null)) mailTarget = null;
       else list.prepend(mailTarget.item);
     }
     if (!playerRows.length && !mailTarget) list.append(notice);
     historyObserver.unobserve(historyEnd);
-    if (hasOlderDays) {
+    if (!retry.hidden) list.append(retry);
+    else if (!loading && (hasOlderDays || olderBefore !== null)) {
       list.append(historyEnd);
       historyObserver.observe(historyEnd);
     }
@@ -815,7 +847,8 @@ export function createSpaceBoard(list, deletePost, renderAvatars) {
       mailTarget = null;
       render();
     },
-    renderPlayers(posts, userId) {
+    renderPlayers(posts, userId, cursorTime = null) {
+      olderBefore = cursorTime;
       const nextReplyItems = new Map();
       playerRows = posts.map((post) => {
         const reply = getNpcBoardReply(post);
@@ -835,15 +868,17 @@ export function createSpaceBoard(list, deletePost, renderAvatars) {
       });
       replyItems = nextReplyItems;
       notice.textContent = "ユーザーの投稿はまだありません。最初のメッセージを書いてみよう！";
-      render();
+      if (!loading) render();
     },
     showLoadError() {
+      olderBefore = null;
       replyItems.clear();
       playerRows = [];
       notice.textContent = "ユーザーの投稿を読み込めませんでした。";
       render();
     },
     dispose() {
+      disposed = true;
       historyObserver.disconnect();
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisibilityChange);
@@ -2975,7 +3010,7 @@ export function createSpaceView({
   // 掲示板のリアルタイム購読開始
   function startHouseMessagesListener() {
     if (unsubscribeHouseMessages) return;
-    // Keep this separate from the board's 20-post preview so every resident is covered.
+    // Keep this separate from the paginated board so every resident is covered.
     const recentPostsQuery = query(
       collection(db, "posts"),
       where("createdAt", ">=", new Date(Date.now() - HOUSE_MESSAGE_LIFETIME_MS)),
@@ -3001,29 +3036,62 @@ export function createSpaceView({
     startHouseMessagesListener();
     if (unsubscribeBoard) return;
 
-    board = createSpaceBoard(boardList, (id) => deleteDoc(doc(db, "posts", id)), renderBoardAvatars);
+    const pageSize = 20;
+    const posts = query(collection(db, "posts"), orderBy("createdAt", "desc"));
+    let recent = [];
+    const history = new Map();
+    let cursor = null;
+    let pinned = false;
+    let stopped = false;
+    let stopListening;
 
-    const postsQuery = query(
-      collection(db, "posts"),
-      orderBy("createdAt", "desc"),
-      limit(20),
-    );
+    function renderPosts() {
+      const rows = [...recent, ...history.values()].map((snapshot) => ({
+        ...snapshot.data({ serverTimestamps: "estimate" }),
+        id: snapshot.id,
+      }));
+      board.renderPlayers(rows, getSession().uid, cursor?.get("createdAt")?.toMillis());
+    }
 
-    const stopListening = onSnapshot(
-      postsQuery,
-      (snapshot) => {
-        const posts = [];
-        snapshot.forEach((docSnap) => {
-          posts.push({ ...docSnap.data({ serverTimestamps: "estimate" }), id: docSnap.id });
-        });
-        board.renderPlayers(posts, getSession().uid);
-      },
-      (error) => {
+    function listenToRecent(bound) {
+      return onSnapshot(query(posts, bound), { includeMetadataChanges: true }, (snapshot) => {
+        if (stopped) return;
+        recent = snapshot.docs;
+        if (!pinned) {
+          cursor = !snapshot.metadata.fromCache && recent.length === pageSize
+            ? recent.at(-1) : null;
+        }
+        renderPosts();
+      }, (error) => {
         console.error("掲示板の取得エラー:", error);
-        board.showLoadError();
-      },
-    );
+        if (!stopped) board.showLoadError();
+      });
+    }
+
+    async function loadOlder() {
+      if (!cursor || stopped) return;
+      // 最初のページの境界を固定し、新着で20件目が履歴との間に抜け落ちるのを防ぐ。
+      if (!pinned) {
+        pinned = true;
+        stopListening();
+        stopListening = listenToRecent(endAt(cursor));
+      }
+      const page = await getDocsFromServer(query(posts, startAfter(cursor), limit(pageSize)));
+      if (stopped) return;
+      for (const snapshot of page.docs) history.set(snapshot.id, snapshot);
+      cursor = page.size === pageSize ? page.docs.at(-1) : null;
+      renderPosts();
+    }
+
+    async function deletePost(id) {
+      await deleteDoc(doc(db, "posts", id));
+      if (!stopped && history.delete(id)) renderPosts();
+    }
+
+    board = createSpaceBoard(boardList, deletePost, renderBoardAvatars, loadOlder);
+    stopListening = listenToRecent(limit(pageSize));
     unsubscribeBoard = () => {
+      stopped = true;
       stopListening();
       board.dispose();
       board = null;

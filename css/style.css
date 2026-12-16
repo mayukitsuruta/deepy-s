@@ -8330,7 +8330,8 @@ body:has(#space-map-wrapper.is-placing-house) * {
   --npc-accent: #ff9b0a;
   --npc-bottom: max(clamp(12px, 2.8dvh, 28px), env(safe-area-inset-bottom));
   --npc-right-inset: 0px;
-  --npc-window-height: calc(100cqi * 278 / 982);
+  --npc-line-gap: max(8px, 2cqi);
+  --npc-window-height: calc(100cqi * 278 / 982 + var(--npc-line-gap));
   --npc-portrait-gap: 5cqi;
   position: fixed;
   inset: auto var(--npc-right-inset) var(--npc-bottom) var(--home-sidebar-width, 0px);
@@ -8461,25 +8462,31 @@ body:has(#space-map-wrapper.is-placing-house) * {
   grid-template-rows: minmax(0, 1fr) auto;
   box-sizing: border-box;
   block-size: var(--npc-window-height);
+  row-gap: var(--npc-line-gap);
   padding: 9.5cqi 7.6% 4.65cqi;
-  background: url("../images/messagewindow-bg.svg") center top / 100% auto no-repeat;
+  background: url("../images/messagewindow-bg.svg") center top / 100% var(--npc-window-height) no-repeat;
 }
 
+/* 名札の左下を背景の左上の斜辺に合わせる。 */
 .space-npc-name {
+  --edge-progress: 0.58;
   position: absolute;
-  inset-block-start: -5.7cqi;
-  inset-inline-start: -0.2cqi;
-  inline-size: 33.6cqi;
-  aspect-ratio: 330 / 131;
+  left: calc(8.07426% * (1 - var(--edge-progress)));
+  top: calc(var(--npc-window-height) * 102.191 / 278 * var(--edge-progress));
+  inline-size: max(125px, 33.6cqi);
   margin: 0;
 }
 
 .space-npc-name img {
-  position: absolute;
-  inset-block-end: 0;
   display: block;
   width: 100%;
   height: auto;
+  transform: translate(-10.682%, -96.955%);
+}
+
+/* CHIPPY と DEEPY の SVG は下側の余白が異なる。 */
+.space-npc-dialog:is([data-character="chippy"], [data-character="deepy"]) .space-npc-name img {
+  transform: translate(-10.682%, -89.131%);
 }
 
 .space-npc-dialogue button:focus-visible,
@@ -8834,15 +8841,10 @@ body:has(#space-map-wrapper.is-placing-house) * {
   .space-npc-dialogue {
     --npc-line-top: max(38px, 8.6cqi);
     --npc-line-bottom: 3.2cqi;
-    grid-template-rows: calc(var(--npc-window-height) - var(--npc-line-top) - var(--npc-line-bottom)) auto;
-    gap: calc(var(--npc-line-bottom) + 8px);
+    grid-template-rows: calc(var(--npc-window-height) - var(--npc-line-top) - var(--npc-line-bottom) - var(--npc-line-gap)) auto;
+    gap: calc(var(--npc-line-bottom) + 8px + var(--npc-line-gap));
     block-size: auto;
     padding-block: var(--npc-line-top) 0;
-  }
-
-  .space-npc-name {
-    inset-block-start: min(-22px, -5.7cqi);
-    inline-size: max(125px, 33.6cqi);
   }
 
   .space-npc-gift {
