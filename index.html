@@ -2849,7 +2849,7 @@
               </button>
             </div>
             <p>人間と地底人の交流から、新しい文化をみんなで育てよう！</p>
-            <p class="culture-feedback" role="status"></p>
+            <div class="culture-toast" role="status" aria-atomic="true"></div>
             <div id="culture-browser">
               <div class="culture-stages"></div>
               <div class="culture-actions">
@@ -2863,7 +2863,7 @@
               </div>
               <div class="culture-list"></div>
             </div>
-            <form hidden>
+            <form hidden novalidate>
               <label
                 >文化の名前<span class="culture-length"></span
                 ><input name="title" maxlength="20" required

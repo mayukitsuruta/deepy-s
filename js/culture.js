@@ -12,7 +12,7 @@ export function createCulturePlaza(view, getSession, getNpcBoardReply) {
   const browser = dialog.querySelector("#culture-browser");
   const form = dialog.querySelector("form");
   const tabs = browser.querySelectorAll(".culture-actions [aria-pressed]");
-  const notice = dialog.querySelector('[role="status"]');
+  const toast = dialog.querySelector(".culture-toast");
   const list = browser.querySelector(".culture-list");
   const record = view.querySelector("#culture-record");
   const toggle = view.querySelector("#toggle-culture-record");
@@ -31,6 +31,22 @@ export function createCulturePlaza(view, getSession, getNpcBoardReply) {
   let ripe = false;
   let canDelete = false;
   let session;
+
+  let toastTimer;
+  function clearToast() {
+    clearTimeout(toastTimer);
+    toast.textContent = "";
+    toast.classList.remove("is-celebration");
+  }
+
+  function showToast(message, celebration = false) {
+    if (!dialog.open) return;
+    clearTimeout(toastTimer);
+    toast.classList.toggle("is-celebration", celebration);
+    toast.textContent = message;
+    toastTimer = setTimeout(clearToast, celebration ? 4000 : 3200);
+  }
+  dialog.addEventListener("close", clearToast);
 
   function renderRecord() {
     const metrics = [
@@ -87,11 +103,12 @@ export function createCulturePlaza(view, getSession, getNpcBoardReply) {
         if (!browser.hidden) {
           const changed = updated && isRipe(updated) !== isRipe(item);
           if (changed && ripe === isRipe(item)) ripe = isRipe(updated);
-          notice.textContent = liked ? "共感を取り消しました。" :
-            changed ? "新しい地底文化の誕生です！" : "共感しました！";
+          if (changed && !liked && isRipe(updated)) {
+            showToast("新しい地底文化の誕生です！", true);
+          }
         }
       } catch (error) {
-        if (session === current) notice.textContent = "共感を保存できませんでした。";
+        if (session === current) showToast("共感を保存できませんでした。");
         console.warn("共感の保存に失敗:", error);
       } finally {
         if (session === current) {
@@ -115,9 +132,8 @@ export function createCulturePlaza(view, getSession, getNpcBoardReply) {
         remove.disabled = like.disabled = true;
         try {
           await deleteDoc(doc(cultures, item.id));
-          if (session === current) notice.textContent = "文化を削除しました。";
         } catch (error) {
-          if (session === current) notice.textContent = "削除できませんでした。権限を確認してください。";
+          if (session === current) showToast("削除できませんでした。権限を確認してください。");
           console.warn("文化の削除に失敗:", error);
         } finally {
           if (session === current) {
@@ -139,19 +155,19 @@ export function createCulturePlaza(view, getSession, getNpcBoardReply) {
     if (failed) list.textContent = "読み込めませんでした。交流スペースに入り直してください。";
   }
 
-  function showList(nextRipe, message = "") {
+  function showList(nextRipe) {
     ripe = nextRipe;
     form.hidden = true;
     browser.hidden = false;
     dialog.querySelector("h2").textContent = "文化の広場";
-    notice.textContent = message;
+    clearToast();
     renderList();
     dialog.scrollTop = 0;
   }
 
   tabs.forEach((tab, index) => tab.addEventListener("click", () => showList(index === 1)));
   browser.querySelector("#culture-add").addEventListener("click", () => {
-    notice.textContent = "";
+    clearToast();
     form.reset();
     browser.hidden = true;
     form.hidden = false;
@@ -173,7 +189,8 @@ export function createCulturePlaza(view, getSession, getNpcBoardReply) {
       field.setAttribute("aria-invalid", String(blocked));
       if (blocked) valid = false;
     }
-    notice.textContent = valid ? "" : "使えない言葉が含まれています。書き直してください。";
+    if (valid) clearToast();
+    else showToast("使えない言葉が含まれています。書き直してください。");
     return valid;
   }
 
@@ -195,18 +212,18 @@ export function createCulturePlaza(view, getSession, getNpcBoardReply) {
     const name = form.elements.title.value.trim();
     const description = form.elements.description.value.trim();
     if (!name || !description) {
-      notice.textContent = "文化の名前と説明を入力してね。";
+      showToast("文化の名前と説明を入力してね。");
       return;
     }
     submit.disabled = true;
-    notice.textContent = "タネをまいています…";
+    clearToast();
     try {
       await addDoc(cultures, {
         name, description, count: 0, uid: current.uid, createdAt: serverTimestamp(),
       });
-      if (session === current) showList(false, "新しい文化のタネがまかれました！");
+      if (session === current) showList(false);
     } catch (error) {
-      if (session === current) notice.textContent = "投稿できませんでした。もう一度試してね。";
+      if (session === current) showToast("投稿できませんでした。もう一度試してね。");
       console.warn("文化の保存に失敗:", error);
     } finally {
       if (session === current) submit.disabled = false;
