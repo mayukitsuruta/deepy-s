@@ -2509,10 +2509,10 @@ const MELODY_THEMES = [
 
 const MELODY_SCORE_MAX = 6000;
 const MELODY_ORB = {
-  white: "./音楽ゲーム素材/Ellipsewhite.png",
-  pink: "./音楽ゲーム素材/pink.png",
-  speaker: "./音楽ゲーム素材/speaker.png",
-  ear: "./音楽ゲーム素材/mimiicon.png",
+  white: "./音楽ゲーム素材/Ellipsewhite.webp",
+  pink: "./音楽ゲーム素材/pink.webp",
+  speaker: "./音楽ゲーム素材/speaker.webp",
+  ear: "./音楽ゲーム素材/mimiicon.webp",
 };
 
 const simpyDialogueText = document.getElementById("simpy-dialogue-text");
@@ -5843,7 +5843,7 @@ let activityRewardToken = 0;
 const storyRewardPending = new Set();
 const ACTIVITY_ITEM_HOSTS = {
   camera: {
-    character: "./images/stappy-icon.png",
+    character: "./images/stappy-icon.webp",
     bubbleImage: "./images/stappy-hukidasi.webp",
     bubbleAlt: "ガチオモイデ！",
   },

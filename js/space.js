@@ -1132,7 +1132,7 @@ export function friendshipPoints(data, legacy = {}) {
 export const FRIENDSHIP_BADGE = {
   id: "deepy-badge",
   name: "バッジ",
-  image: "./images/deepy-badge.png",
+  image: "./images/deepy-badge.webp",
 };
 
 export function friendshipChange(data, legacy, delta, storyField) {

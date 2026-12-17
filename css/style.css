@@ -40,7 +40,7 @@ html.touch-input :is(button, a, [tabindex]):focus:not(input, textarea, select, [
 /* 横長のスマホは背景を画面いっぱいにし、ロゴだけ右下に置く */
 html.is-phone-landscape .first-view {
   height: 100dvh;
-  background-image: url("../images/deepy-fv-bg.png");
+  background-image: url("../images/deepy-fv-bg.webp");
   background-size: cover;
   background-position: center 42%;
 }
@@ -3126,7 +3126,7 @@ textarea:focus-visible {
 }
 
 .chippy-story {
-  background: #2f3717 url("../images/chippy-home-bg.png") center / cover no-repeat;
+  background: #2f3717 url("../images/chippy-home-bg.webp") center / cover no-repeat;
 }
 
 .chippy-story.is-searching {
@@ -3214,7 +3214,7 @@ textarea:focus-visible {
 }
 
 .hitopy-story {
-  background: #f7ece2 url("../images/hitopy-home-bg.png") center / cover no-repeat;
+  background: #f7ece2 url("../images/hitopy-home-bg.webp") center / cover no-repeat;
   cursor: pointer;
 }
 
@@ -3229,19 +3229,19 @@ textarea:focus-visible {
 }
 
 .chippy-story.is-cleared {
-  background: #2f3717 url("../images/chippy-home-bg.png") center / cover no-repeat;
+  background: #2f3717 url("../images/chippy-home-bg.webp") center / cover no-repeat;
 }
 
 .simpy-story.is-cleared {
-  background: #f4e3a4 url("../images/simpy-home-bg.png") center / cover no-repeat;
+  background: #f4e3a4 url("../images/simpy-home-bg.webp") center / cover no-repeat;
 }
 
 .nasupy-story.is-cleared {
-  background: #d5e4f6 url("../images/nasupy-home-bg.png") center / cover no-repeat;
+  background: #d5e4f6 url("../images/nasupy-home-bg.webp") center / cover no-repeat;
 }
 
 .hitopy-story.is-cleared {
-  background: #f7ece2 url("../images/hitopy-home-bg.png") center / cover no-repeat;
+  background: #f7ece2 url("../images/hitopy-home-bg.webp") center / cover no-repeat;
 }
 
 .hitopy-story-character {
@@ -5434,7 +5434,7 @@ button.melody-card {
   background-color: #6a88a8;
   background-image:
     linear-gradient(rgba(36, 48, 68, 0.28), rgba(36, 48, 68, 0.28)),
-    url("../images/stappy-home-bg.png");
+    url("../images/stappy-home-bg.webp");
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;

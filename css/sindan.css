@@ -191,7 +191,7 @@
   height: 100dvh;
   min-height: 0;
   overflow: hidden;
-  background: #c48a50 url("../images/zarpy-home-bg.png") center / cover no-repeat;
+  background: #c48a50 url("../images/zarpy-home-bg.webp") center / cover no-repeat;
 }
 
 .home-screen:has(#diagnosis-view-content:not([hidden]) #diagnosis-question:not([hidden])) .home-main {
@@ -701,7 +701,7 @@
   height: 100dvh;
   min-height: 0;
   overflow: hidden;
-  background: #c48a50 url("../images/zarpy-home-bg.png") center / cover no-repeat;
+  background: #c48a50 url("../images/zarpy-home-bg.webp") center / cover no-repeat;
 }
 
 .home-screen:has(#diagnosis-view-content:not([hidden]) #diagnosis-result:not([hidden])) .home-main {
