@@ -7762,7 +7762,9 @@ body:has(#space-map-wrapper.is-placing-house) * {
   box-shadow: 0 24px 100px #1b100c66;
 }
 
-.house-picker::backdrop {
+.house-picker::backdrop,
+.resident-profile-dialog::backdrop,
+#culture-dialog::backdrop {
   background: #271b13aa;
   backdrop-filter: blur(4px);
 }
@@ -8964,28 +8966,32 @@ body:has(#space-map-wrapper.is-placing-house) * {
   box-shadow: 0 22px 66px #1f110c88;
   overscroll-behavior: contain;
   overflow-wrap: anywhere;
+}
+
+:is(.resident-profile-dialog, #culture-dialog) {
+  --dialog-duration: 160ms;
   opacity: 0;
   transform: translateY(12px) scale(0.98);
   transition:
-    opacity 160ms ease-in,
-    transform 160ms ease-in,
-    display 160ms allow-discrete,
-    overlay 160ms allow-discrete;
+    opacity var(--dialog-duration) ease-in,
+    transform var(--dialog-duration) ease-in,
+    display var(--dialog-duration) allow-discrete,
+    overlay var(--dialog-duration) allow-discrete,
+    --culture-scroll-thumb var(--thumb-fade, 0s);
 }
 
 .resident-profile-dialog:focus {
   outline: none;
 }
 
-.resident-profile-dialog[open] {
+:is(.resident-profile-dialog, #culture-dialog)[open] {
   opacity: 1;
   transform: none;
-  transition-duration: 240ms;
+  --dialog-duration: 240ms;
   transition-timing-function: cubic-bezier(0.2, 0.72, 0.25, 1);
 }
 
-.resident-profile-dialog::backdrop {
-  background: #26170f9c;
+:is(.resident-profile-dialog, #culture-dialog)::backdrop {
   opacity: 0;
   transition:
     opacity 160ms ease-in,
@@ -8993,29 +8999,29 @@ body:has(#space-map-wrapper.is-placing-house) * {
     overlay 160ms allow-discrete;
 }
 
-.resident-profile-dialog[open]::backdrop {
+:is(.resident-profile-dialog, #culture-dialog)[open]::backdrop {
   opacity: 1;
   transition-duration: 240ms;
   transition-timing-function: ease-out;
 }
 
 @starting-style {
-  .resident-profile-dialog[open] {
+  :is(.resident-profile-dialog, #culture-dialog)[open] {
     opacity: 0;
     transform: translateY(12px) scale(0.98);
   }
 
-  .resident-profile-dialog[open]::backdrop {
+  :is(.resident-profile-dialog, #culture-dialog)[open]::backdrop {
     opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
 
-  .resident-profile-dialog,
-  .resident-profile-dialog[open],
-  .resident-profile-dialog::backdrop,
-  .resident-profile-dialog[open]::backdrop {
+  :is(.resident-profile-dialog, #culture-dialog),
+  :is(.resident-profile-dialog, #culture-dialog)[open],
+  :is(.resident-profile-dialog, #culture-dialog)::backdrop,
+  :is(.resident-profile-dialog, #culture-dialog)[open]::backdrop {
     transition: none;
   }
 }
@@ -10615,7 +10621,7 @@ html.is-phone-landscape .space-view {
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  width: clamp(190px, 15vw, 254px);
+  width: clamp(285px, 22.5vw, 381px);
   padding: 0;
   border: none;
   background: transparent;
@@ -10637,7 +10643,8 @@ html.is-phone-landscape .space-view {
   position: absolute;
   bottom: 95%;
   left: 50%;
-  transform: translateX(-68.4%);
+  transform-origin: 68.4% bottom;
+  transform: translateX(-52%) scale(1.3);
   width: max-content;
   min-width: 112px;
   padding: 12px 16px 30px;
@@ -10718,7 +10725,8 @@ html.is-phone-landscape .space-view {
   scrollbar-gutter: stable;
   scrollbar-width: thin;
   scrollbar-color: var(--culture-scroll-thumb) transparent;
-  transition: --culture-scroll-thumb .25s;
+  --thumb-fade: .25s;
+  flex-direction: column;
   overscroll-behavior: contain;
   padding: clamp(14px, 3vw, 30px);
   padding-right: calc(clamp(14px, 3vw, 30px) - 6px);
@@ -10736,7 +10744,7 @@ html.is-phone-landscape .space-view {
 
 #culture-dialog.is-scrolling {
   --culture-scroll-thumb: var(--culture-card-bg);
-  transition-duration: 0s;
+  --thumb-fade: 0s;
 }
 
 @supports selector(::-webkit-scrollbar) {
@@ -10758,7 +10766,6 @@ html.is-phone-landscape .space-view {
   flex-direction: column;
 }
 #culture-browser:not([hidden]) { flex: 1 0 auto; }
-#culture-dialog::backdrop { background: #25170db0; }
 #culture-dialog :is(h2, h3, p) { margin: 0; }
 #culture-title { font-size: clamp(21px, 4vw, 27px); }
 #culture-dialog .space-dialog-close {
