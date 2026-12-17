@@ -51,7 +51,7 @@ html.is-phone-landscape .first-view-logo {
   z-index: 1;
   right: max(18px, env(safe-area-inset-right), var(--phone-cutout-right, 0px));
   bottom: max(14px, env(safe-area-inset-bottom));
-  width: min(34vh, 300px);
+  width: min(42vh, 380px);
   height: auto;
   pointer-events: none;
 }
@@ -968,7 +968,7 @@ textarea:focus-visible {
   font-size: 13px;
   font-weight: 800;
   line-height: 1.45;
-  transform: rotate(-3deg);
+  transform: rotate(3deg);
 }
 
 .deepy-speech::after {

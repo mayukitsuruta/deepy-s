@@ -105,8 +105,8 @@ body.is-deepy-intro-open .landing-layout::after {
 
 .deepy-intro .deepy-intro-copy {
   /* 吹き出しの丸い部分の内側に収まる範囲（hukidasi.png に合わせた値） */
-  left: 23%;
-  right: 25%;
+  left: 26%;
+  right: 22%;
   top: 31%;
   bottom: 33%;
   display: flex;

@@ -1391,7 +1391,7 @@ const chippyStoryLines = [
   "土をクリックすると、ぼくがすーって吸い込む。クリスタルが出てきたら、クリアだ！",
   "準備はいいかな。ゲームスタートを押して、いっしょに探そう。",
 ];
-const CHIPPY_SCENE_LINE = 3;
+const CHIPPY_SCENE_LINE = 4;
 
 const chippyItemArt = {
   crystal: "./images/chippy-crystal.webp",
@@ -1706,6 +1706,7 @@ const zukanEntries = [
     note: "地底に素敵な家を建てるのが夢。みんなの暮らしをつなぐ建築家。",
     tool: "ポケットに入った道具",
     surprise: "完成した家より、まだ建っていない家の話が好き。",
+    memo: "家を建てる前に、地層のリズムをひとりで何度も確かめる。",
   },
 
   {
@@ -2435,12 +2436,12 @@ document.addEventListener("keydown", (event) => {
 
 const simpyStoryLines = [
   "わたしはSIMPY。",
-  "職業は音の採集家。地底に響く音を、このシンバルでそっと拾ってるの。",
+  "職業は音の採集家。地底に響く音を、拾って集めてるの。",
   "鈴の音、古い楽器、だれかの歌声。にぎやかな音だけじゃなく、とても静かな音も集めてる。",
-  "夜になると、集めた音をひとりで歌い返すの。今日は、あなたにも聴いてほしくて。",
+  "夜になると、集めた音をひとりで歌い返すの。今日は、あなたにも音の集め方を知って欲しくて。",
   "3つの小節を、最初に正しい順番で鳴らすね。よく聴いて。",
   "そのあと小節がばらばらになるよ。クリックすると、その音だけもう一度鳴る。",
-  "聴いた順番どおりに並べられたら、一曲になる。準備はいいかな。",
+  "聴いた順番どおりに並べられたら、綺麗なリズムを収集できる。準備はいいかな。",
 ];
 
 const MELODY_THEMES = [
@@ -5101,11 +5102,7 @@ function desiredBgm() {
       return "scene";
     if (undergroundView === "story") {
       if (activeStoryId === "simpy" && simpyMelodyPlaying) return "none";
-      if (
-        activeStoryId === "chippy" &&
-        chippyGame &&
-        !chippyGame.hidden
-      )
+      if (activeStoryId === "chippy" && chippyGame && !chippyGame.hidden)
         return "story";
       if (activeStoryId === "nasupy" && nasupyPlaying) return "story";
       if (activeStoryId === "hitopy" && hitopyPlaying) return "story";
@@ -5136,7 +5133,10 @@ function fadeBgm(gain, target, now, delay, duration) {
   for (let i = 1; i <= steps; i++) {
     const t = i / steps;
     const eased = t * t * (3 - 2 * t);
-    gain.linearRampToValueAtTime(from + (target - from) * eased, start + duration * t);
+    gain.linearRampToValueAtTime(
+      from + (target - from) * eased,
+      start + duration * t,
+    );
   }
 }
 
@@ -5183,13 +5183,23 @@ function syncPreviewBgm() {
       if (!gain) {
         const node = ctx.createGain();
         node.gain.value = 0;
-        ctx.createMediaElementSource(audio).connect(node).connect(ctx.destination);
+        ctx
+          .createMediaElementSource(audio)
+          .connect(node)
+          .connect(ctx.destination);
         audio.volume = 1;
         gain = node.gain;
         bgmGains.set(audio, gain);
       }
-      const delay = switching && audio === incoming && gain.value === 0 ? BGM_IN_DELAY : 0;
-      fadeBgm(gain, volume, now, delay, audio === incoming ? BGM_FADE_IN : fadeOut);
+      const delay =
+        switching && audio === incoming && gain.value === 0 ? BGM_IN_DELAY : 0;
+      fadeBgm(
+        gain,
+        volume,
+        now,
+        delay,
+        audio === incoming ? BGM_FADE_IN : fadeOut,
+      );
     } else {
       audio.volume = volume;
     }
