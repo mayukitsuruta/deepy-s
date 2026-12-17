@@ -2843,14 +2843,9 @@
                 type="button"
                 aria-label="文化の広場を閉じる"
               >
-                <img
-                  class="space-dialog-close-art"
-                  data-src="./images/messagewindow-close.svg"
-                  alt=""
-                  width="27"
-                  height="26"
-                  data-defer="space"
-                />
+                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22">
+                  <path d="M4 4l14 14M18 4 4 18" stroke="currentColor" stroke-width="5" stroke-linecap="round" />
+                </svg>
               </button>
             </div>
             <p>人間と地底人の交流から、新しい文化をみんなで育てよう！</p>
@@ -2859,11 +2854,11 @@
               <div class="culture-stages"></div>
               <div class="culture-actions">
                 <button type="button" aria-pressed="true">
-                  育っている文化
+                  育ててる文化
                 </button>
                 <button type="button" aria-pressed="false">誕生した文化</button>
                 <button type="button" id="culture-add">
-                  ＋ 文化の種をまく
+                  ＋文化のタネをまく
                 </button>
               </div>
               <div class="culture-list"></div>
@@ -2884,7 +2879,7 @@
               </label>
               <div class="culture-actions">
                 <button type="button">戻る</button>
-                <button type="submit">種をまく</button>
+                <button type="submit">タネをまく</button>
               </div>
             </form>
           </dialog>
@@ -2897,7 +2892,15 @@
           >
             <section class="panel-card culture-card">
               <div class="card-header">
-                <h3>みんなの共創記録</h3>
+                <h3 class="card-title">
+                  <img
+                    data-src="./images/culture/record-title.svg"
+                    alt="みんなの共創記録"
+                    width="575"
+                    height="131"
+                    data-defer="space"
+                  />
+                </h3>
                 <button
                   id="toggle-culture-record"
                   class="text-link-btn"
