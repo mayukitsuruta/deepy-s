@@ -183,7 +183,7 @@ service cloud.firestore {
       allow delete: if canModerate("cultures");
       function validText(text, maximum) {
         return text is string && text.size() <= maximum && text.matches('(?s).*[^\\s　].*')
-          && !text.matches('(?s).*死[\\s　]*ね.*');
+          && !text.matches('(?s).*(死[\\s　]*ね|ク[\\s　]*ズ|バ[\\s　]*カ|消[\\s　]*え[\\s　]*ろ).*');
       }
       function validLikeChange() {
         let path = /databases/$(database)/documents/users/$(request.auth.uid)/cultureLikes/$(cultureId);
@@ -198,7 +198,7 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.count == 0
         && validText(request.resource.data.name, 20)
-        && validText(request.resource.data.description, 100);
+        && validText(request.resource.data.description, 80);
       allow update: if request.auth != null
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["count"])
         && validLikeChange();

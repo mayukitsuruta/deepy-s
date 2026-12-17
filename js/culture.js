@@ -34,15 +34,15 @@ export function createCulturePlaza(view, getSession, getNpcBoardReply) {
 
   function renderRecord() {
     const metrics = [
-      ["種族を越えた交流", answers == null || replies == null ? null : answers + replies, "回", "💬"],
-      ["贈り合ったプレゼント", gifts, "個", "🎁"],
-      ["生まれた居場所", houses, "軒", "⌂"],
-      ["まかれた文化の種", loaded ? items.length : null, "個", "🌱"],
-      ["文化への共感", loaded ? items.reduce((sum, item) => sum + item.count, 0) : null, "回", "♥"],
-      ["誕生した文化", loaded ? items.filter(isRipe).length : null, "種類", "🍊"],
+      ["種族を越えた交流", answers == null || replies == null ? null : answers + replies, "回", "emotions/emotion-icon01.webp"],
+      ["贈り合ったプレゼント", gifts, "個", "culture/gift-heart.png"],
+      ["生まれた居場所", houses, "軒", "house-tool-choose.webp"],
+      ["まかれた文化の種", loaded ? items.length : null, "個", "culture/sprout.png"],
+      ["文化への共感", loaded ? items.reduce((sum, item) => sum + item.count, 0) : null, "回", "culture/clover.svg"],
+      ["誕生した文化", loaded ? items.filter(isRipe).length : null, "種類", "culture/fruit.png"],
     ];
     record.querySelector("dl").innerHTML = metrics.map(([label, value, unit, icon]) =>
-      `<div><dt>${label}</dt><dd><span aria-hidden="true">${icon}</span> ${value ?? "—"}<small>${unit}</small></dd></div>`
+      `<div><dt>${label}</dt><dd><img src="./images/${icon}" alt="">${value ?? "—"}<small>${unit}</small></dd></div>`
     ).join("");
   }
 
@@ -65,7 +65,7 @@ export function createCulturePlaza(view, getSession, getNpcBoardReply) {
       <p></p>
       <small>${isRipe(item) ? "文化として認定" : `次の成長まであと ${10 - item.count % 10}人`}</small>
       <progress max="30" value="${Math.min(30, item.count)}" aria-label="文化の成長"></progress>
-      <footer>共感 ${item.count}人<button type="button" aria-pressed="${liked}">${liked ? "♥ 共感を取り消す" : "♡ 共感する"}</button></footer>`;
+      <footer>共感 ${item.count}人<button type="button" aria-pressed="${liked}"><img src="./images/culture/clover.svg" alt="">${liked ? "共感を取り消す" : "共感する"}</button></footer>`;
     article.querySelector("h3").textContent = item.name;
     article.querySelector("p").textContent = item.description;
     const like = article.querySelector("button");
@@ -161,10 +161,15 @@ export function createCulturePlaza(view, getSession, getNpcBoardReply) {
   form.querySelector('button[type="button"]').addEventListener("click", () => {
     showList(tabs[1].getAttribute("aria-pressed") === "true");
   });
+  const fields = [form.elements.title, form.elements.description];
+  function updateLength(field, length) {
+    field.parentElement.querySelector(".culture-length").textContent = `${length} / ${field.maxLength}字`;
+  }
+
   function validateText() {
     let valid = true;
-    for (const field of [form.elements.title, form.elements.description]) {
-      const blocked = /死[\s　]*ね/.test(field.value);
+    for (const field of fields) {
+      const blocked = /死ね|クズ|バカ|消えろ/.test(field.value.replace(/[\s　]/g, ""));
       field.setAttribute("aria-invalid", String(blocked));
       if (blocked) valid = false;
     }
@@ -173,11 +178,15 @@ export function createCulturePlaza(view, getSession, getNpcBoardReply) {
   }
 
   form.addEventListener("input", (event) => {
+    updateLength(event.target, event.target.value.length);
     if (!event.isComposing) validateText();
   });
   form.addEventListener("compositionend", validateText);
   form.addEventListener("reset", () => {
-    for (const field of form.querySelectorAll("[aria-invalid]")) field.removeAttribute("aria-invalid");
+    for (const field of fields) {
+      field.removeAttribute("aria-invalid");
+      updateLength(field, 0);
+    }
   });
   form.addEventListener("submit", async (event) => {
     event.preventDefault();

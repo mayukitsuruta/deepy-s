@@ -1945,6 +1945,13 @@ textarea:focus-visible {
     margin-bottom: 12vh;
   }
 
+  /* 最下部で DEEPY のタップ領域が「地底に降りる」に重ならないようにする。 */
+  @media (orientation: portrait) {
+    .landing-finale {
+      margin-bottom: max(12vh, var(--deepy-size));
+    }
+  }
+
   .landing-invite {
     width: min(100%, 68%);
   }
@@ -10625,6 +10632,7 @@ html.is-phone-landscape .space-view {
 }
 
 .culture-bubble {
+  color: #fff;
   position: absolute;
   bottom: 95%;
   left: 50%;
@@ -10635,6 +10643,10 @@ html.is-phone-landscape .space-view {
   font-size: 16px;
   line-height: 1.5;
   text-align: center;
+}
+
+.culture-bubble::after {
+  border-image-source: url("../images/culture/bubble.svg");
 }
 
 .culture-plaza:hover .culture-bubble { bottom: 98%; }
@@ -10669,7 +10681,22 @@ html.is-phone-landscape .space-view {
 
 .culture-metrics div { display: flex; flex-direction: column-reverse; }
 .culture-metrics dd { margin: 0; font-size: 26px; }
-.culture-metrics span { display: block; color: #c65a37; font-size: 26px; }
+.culture-metrics img {
+  display: block;
+  width: 40px;
+  height: 40px;
+  margin: 0 auto 2px;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 1px #603d2433);
+}
+.culture-metrics img[src$="emotion-icon01.webp"] {
+  box-sizing: border-box;
+  padding: 7px 9px 11px;
+  background: url("../images/spcbbl-deepy.svg") center / contain no-repeat;
+}
+.culture-metrics img[src$="gift-heart.png"] { scale: 1.3; }
+.culture-metrics img[src$="sprout.png"],
+.culture-metrics img[src$="fruit.png"] { scale: 1.65; }
 .culture-metrics small { font-size: 12px; margin-left: 2px; }
 
 #culture-dialog {
@@ -10741,7 +10768,7 @@ html.is-phone-landscape .space-view {
   max-width: 360px;
 }
 
-.culture-stages img, .culture-list img {
+.culture-stages img, .culture-list header img {
   display: block;
   width: 48px;
   height: 52px;
@@ -10768,6 +10795,12 @@ html.is-phone-landscape .space-view {
 
 .culture-list p { flex: 1; padding: 10px 0; white-space: pre-wrap; }
 .culture-list footer { justify-content: space-between; font-size: 13px; }
+.culture-list footer button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.culture-list footer img { width: 20px; height: 20px; }
 .culture-list progress {
   appearance: none;
   width: 100%;
@@ -10786,6 +10819,7 @@ html.is-phone-landscape .space-view {
   text-align: left;
 }
 #culture-dialog label { display: block; margin: 16px 0; }
+.culture-length { float: right; color: #88491c; font-size: 12px; }
 #culture-dialog :is(input, textarea) {
   display: block;
   text-align: left;

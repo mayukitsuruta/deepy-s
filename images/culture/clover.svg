@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <path id="heart" d="M32 29C29 26 19 19 19 12.5C19 5.4 27.6 3.4 32 9.2C36.4 3.4 45 5.4 45 12.5C45 19 35 26 32 29Z"/>
+  </defs>
+  <use href="#heart" fill="#a2bf56"/>
+  <use href="#heart" fill="#86ab46" transform="rotate(90 32 32)"/>
+  <use href="#heart" fill="#73983e" transform="rotate(180 32 32)"/>
+  <use href="#heart" fill="#92b54c" transform="rotate(270 32 32)"/>
+</svg>

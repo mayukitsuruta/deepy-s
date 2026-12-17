@@ -412,538 +412,6 @@
                   <span class="scroll-hint-line"></span>
                   <span class="scroll-hint-stone"></span>
                 </div>
-                <div class="character-info">
-                  <p class="character-kana">チッピー</p>
-                  <h3>CHIPPY</h3>
-                  <p class="character-subtitle">地底の土を吸い込む土吸収員</p>
-                  <p class="character-description">
-                    <span>ホースで土を吸い込んで、</span><br />
-                    <span>道や家を作っているよ！</span><br />
-                    <span>土にまぎれたクリスタルを</span><br />
-                    <span>見つけるのも大切なお仕事！</span>
-                  </p>
-                  <button class="character-button" data-character="chippy">
-                    この子に<br />会いに行く
-                  </button>
-                </div>
-              </article>
-
-              <article class="character-card simpy">
-                <div class="character-portrait">
-                  <img data-src="./images/pink.webp" alt="" data-defer="home">
-                </div>
-                <div class="character-info">
-                  <p class="character-kana">シンピー</p>
-                  <h3>SIMPY</h3>
-                  <p class="character-subtitle">地底の音を集める音の採集家</p>
-                  <p class="character-description">
-                    <span>シンバルで地底に響く音をキャッチ！</span><br />
-                    <span>集めた音を組み合わせて、</span><br />
-                    <span>素敵なメロディーを作っているよ！</span>
-                  </p>
-                  <button class="character-button" data-character="simpy">
-                    この子に<br />会いに行く
-                  </button>
-                </div>
-              </article>
-
-              <article class="character-card nasupy">
-                <div class="character-portrait">
-                  <img data-src="./images/nasupy-home.webp" alt="" data-defer="home">
-                </div>
-                <div class="character-info">
-                  <p class="character-kana">ナスピー</p>
-                  <h3>NASUPY</h3>
-                  <p class="character-subtitle">地底植物たちの頼れるお医者さん</p>
-                  <p class="character-description">
-                    <span>具合の悪い葉っぱたちを</span><br />
-                    <span>助けるのがお仕事！</span><br />
-                    <span>材料を調合して、</span><br />
-                    <span>植物にぴったりの薬を</span><br />
-                    <span>作っているよ！</span>
-                  </p>
-                  <button class="character-button" data-character="nasupy">
-                    この子に<br />会いに行く
-                  </button>
-                </div>
-              </article>
-
-              <article class="character-card hitopy">
-                <div class="character-portrait">
-                  <img data-src="./images/white.webp" alt="" data-defer="home">
-                </div>
-                <div class="character-info">
-                  <p class="character-kana">ヒトピー</p>
-                  <h3>HITOPY</h3>
-                  <p class="character-subtitle">地層を奏でる建築家</p>
-                  <p class="character-description">
-                    <span>地底の家づくりはおまかせ！</span><br />
-                    <span>土を叩く音ひとつにもこだわるよ！</span>
-                  </p>
-                  <button class="character-button" data-character="hitopy">
-                    この子に<br />会いに行く
-                  </button>
-                </div>
-              </article>
-            </div>
-          </div>
-          <button class="carousel-arrow carousel-next" type="button" aria-label="次の地底人">
-            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9.5 6 L15.5 12 L9.5 18" />
-            </svg>
-          </button>
-          <span class="carousel-status" role="status" aria-atomic="true"></span>
-        </section>
-      </div>
-
-      <div id="zukan-view-content" class="zukan-view" data-asset-group="zukan" hidden>
-        <div class="field-note" id="zukan-note"></div>
-      </div>
-
-      <div id="diagnosis-view-content" class="diagnosis-view" data-asset-group="diagnosis" hidden>
-        <div class="diagnosis-main">
-          <section id="diagnosis-start" class="diagnosis-screen diagnosis-top">
-            <img class="diagnosis-top-zarpy" data-src="./地底人診断素材/sindan-zarpy.webp" alt="" data-defer="diagnosis">
-            <div class="diagnosis-top-center">
-              <h1 class="diagnosis-top-title" tabindex="-1" data-focus>
-                <img data-src="./地底人診断素材/sindan-title.svg" alt="Hello Deepy's 地底人診断" data-defer="diagnosis">
-              </h1>
-              <button id="diagnosis-start-button" class="diagnosis-top-button" type="button">
-                <img data-src="./地底人診断素材/sindan-button.svg" alt="診断する" data-defer="diagnosis">
-              </button>
-            </div>
-            <p class="diagnosis-top-catch">
-              <span>キミに相性ぴったりの</span>
-              <span>地底人を見つけよう！</span>
-            </p>
-          </section>
-
-          <section id="diagnosis-question" class="diagnosis-screen diagnosis-chat-screen" hidden>
-            <div class="diagnosis-chat-scroll">
-              <div id="diagnosis-chat" class="diagnosis-chat"></div>
-            </div>
-            <div class="diagnosis-chat-dock">
-              <button id="diagnosis-back" class="diagnosis-chat-back" type="button" hidden>
-                <span class="diagnosis-chat-chevron" aria-hidden="true">‹</span>
-                一つ前の質問に戻る
-              </button>
-              <button id="diagnosis-redo" class="diagnosis-chat-redo" type="button">
-                <span class="diagnosis-chat-chevron" aria-hidden="true">‹</span>
-                はじめからやり直す
-              </button>
-            </div>
-          </section>
-
-          <section id="diagnosis-result" class="diagnosis-screen diagnosis-result" hidden aria-live="polite"></section>
-        </div>
-      </div>
-
-      <div id="story-view-content" class="chippy-story" data-asset-group="chippy" hidden>
-        <button id="chippy-story-back" class="chippy-story-back" type="button" aria-label="ホームに戻る">
-          <img data-src="./images/homeback.svg" alt="" data-defer="chippy">
-        </button>
-        <img class="chippy-story-character" data-src="./images/green.webp" alt="CHIPPY" data-defer="chippy">
-        <div id="chippy-game" class="chippy-game" hidden></div>
-        <div class="chippy-dialogue" id="chippy-dialogue">
-          <p class="chippy-dialogue-name">CHIPPY</p>
-          <p class="chippy-dialogue-text" id="chippy-dialogue-text" aria-live="polite"></p>
-          <div class="chippy-dialogue-footer">
-            <button id="chippy-story-prev" class="chippy-story-prev" type="button">
-              前へ
-            </button>
-            <button id="chippy-game-start" class="chippy-game-start" type="button" hidden>
-              ゲーム<br />スタート
-            </button>
-            <button id="chippy-dialogue-next" class="chippy-dialogue-next" type="button">
-              次へ
-            </button>
-          </div>
-        </div>
-        <div id="chippy-finish" class="chippy-finish" hidden>
-          <p id="chippy-finish-message"></p>
-          <button id="chippy-finish-home" type="button">クリア</button>
-        </div>
-        <div id="chippy-repeat-clear" class="repeat-clear" data-character="chippy" hidden>
-          <div class="clear-stars" aria-hidden="true">
-            <img class="clear-star" data-src="./images/clear-star.webp" alt="" data-defer="chippy">
-            <img class="clear-star" data-src="./images/clear-star.webp" alt="" data-defer="chippy">
-            <img class="clear-star" data-src="./images/clear-star.webp" alt="" data-defer="chippy">
-            <img class="clear-star" data-src="./images/clear-star.webp" alt="" data-defer="chippy">
-            <img class="clear-star" data-src="./images/clear-star.webp" alt="" data-defer="chippy">
-            <img class="clear-star" data-src="./images/clear-star.webp" alt="" data-defer="chippy">
-            <img class="clear-star" data-src="./images/clear-star.webp" alt="" data-defer="chippy">
-          </div>
-          <div class="repeat-clear-card">
-            <img class="repeat-clear-stamp" data-src="./images/clear-stamp-2.webp" alt="" data-defer="chippy">
-            <h2>また来てくれてありがとう！</h2>
-            <p class="repeat-clear-line">ありがとう。またクリスタルを見つけてくれたね。</p>
-            <p class="repeat-clear-badge">✓ 友情ポイント獲得済み</p>
-            <button class="repeat-clear-home" type="button">ホームに戻る ▶</button>
-          </div>
-        </div>
-        <section id="chippy-clear-panel" class="chippy-clear-panel" hidden>
-          <img class="clear-card-bg" data-src="./images/clear-bg-3.webp" alt="" data-defer="chippy">
-          <div class="clear-card-face">
-          <div class="clear-card-copy">
-            <svg class="clear-card-arch" viewBox="0 0 240 78" aria-hidden="true">
-              <path id="clear-arch-chippy" d="M8 72 Q120 -6 232 72" fill="none" />
-              <text fill="#6b452c" font-size="25" font-weight="800" letter-spacing="1.6">
-                <textPath href="#clear-arch-chippy" startOffset="50%" text-anchor="middle">STORYCLEAR</textPath>
-              </text>
-            </svg>
-            <svg class="clear-card-mark" viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="#6b452c" d="M12 2.2 14.7 8.6 21.6 9.2 16.4 13.6 18 20.2 12 16.8 6 20.2 7.6 13.6 2.4 9.2 9.3 8.6Z" />
-            </svg>
-            <h2>CHIPPY</h2>
-            <p class="clear-card-lead">暮らし体験クリア！</p>
-            <p class="clear-card-points">
-              <span class="clear-card-points-label">友情ポイント<img data-src="./images/star-icon.webp" alt="" data-defer="chippy"></span>
-              <strong><span class="clear-card-percent">+20%</span>ゲット！</strong>
-            </p>
-          </div>
-          <div class="clear-card-photo">
-            <img class="clear-card-art" data-src="./images/clear-chippy.webp" alt="" data-defer="chippy">
-            <img class="clear-card-stamp" data-src="./images/clear-stamp.webp" alt="" data-defer="chippy">
-            <button id="chippy-replay" type="button">また会いに行く</button>
-          </div>
-          </div>
-        </section>
-      </div>
-
-      <div id="simpy-story-view" class="chippy-story simpy-story" data-asset-group="simpy" hidden>
-        <button id="simpy-story-back" class="chippy-story-back" type="button" aria-label="ホームに戻る">
-          <img data-src="./images/homeback.svg" alt="" data-defer="simpy">
-        </button>
-        <img class="chippy-story-character simpy-story-character" data-src="./images/pink.webp" alt="SIMPY" data-defer="simpy">
-        <div class="chippy-dialogue" id="simpy-dialogue">
-          <p class="chippy-dialogue-name simpy-dialogue-name">SIMPY</p>
-          <p class="chippy-dialogue-text" id="simpy-dialogue-text" aria-live="polite"></p>
-          <div class="chippy-dialogue-footer">
-            <button id="simpy-story-prev" class="chippy-story-prev" type="button">
-              前へ
-            </button>
-            <button id="simpy-game-start" class="chippy-game-start" type="button" hidden>
-              ゲーム<br />スタート
-            </button>
-            <button id="simpy-dialogue-next" class="chippy-dialogue-next" type="button">
-              次へ
-            </button>
-          </div>
-        </div>
-        <div id="melody-play" class="simpy-melody" hidden>
-          <div class="melody-copy">
-            <p id="melody-round" class="melody-round"></p>
-            <p class="melody-hint">小節を聴いて、最初の並びと同じになるようにスライドして入れ替えてね。</p>
-            <p id="melody-status" class="melody-status" aria-live="polite"></p>
-          </div>
-          <div id="melody-staff" class="melody-staff"></div>
-          <div class="melody-actions">
-            <button id="melody-listen" class="melody-secondary" type="button">
-              はじめの音を聴く
-            </button>
-            <button id="melody-submit" class="melody-primary" type="button">
-              この並びで答える
-            </button>
-          </div>
-        </div>
-        <div id="simpy-finish" class="chippy-finish" hidden>
-          <p id="simpy-finish-message"></p>
-          <button id="simpy-finish-home" type="button">クリア</button>
-        </div>
-        <div id="simpy-repeat-clear" class="repeat-clear" data-character="simpy" hidden>
-          <div class="clear-stars" aria-hidden="true">
-            <img class="clear-star" data-src="./images/clear-star.webp" alt="" data-defer="simpy">
-            <img class="clear-star" data-src="./images/clear-star.webp" alt="" data-defer="simpy">
-            <img class="clear-star" data-src="./images/clear-star.webp" alt="" data-defer="simpy">
-            <img class="clear-star" data-src="./images/clear-star.webp" alt="" data-defer="simpy">
-            <img class="clear-star" data-src="./images/clear-star.webp" alt="" data-defer="simpy">
-            <img class="clear-star" data-src="./images/clear-star.webp" alt="" data-defer="simpy">
-            <img class="clear-star" data-src="./images/clear-star.webp" alt="" data-defer="simpy">
-          </div>
-          <div class="repeat-clear-card">
-            <img class="repeat-clear-stamp" data-src="./images/clear-stamp-2.webp" alt="" data-defer="simpy">
-            <h2>また来てくれてありがとう！</h2>
-            <p class="repeat-clear-line">ありがとう。また聴いた順番に並べてくれたね。</p>
-            <p class="repeat-clear-badge">✓ 友情ポイント獲得済み</p>
-            <button class="repeat-clear-home" type="button">ホームに戻る ▶</button>
-          </div>
-        </div>
-        <section id="simpy-clear-panel" class="chippy-clear-panel simpy-clear-panel" hidden>
-          <img class="clear-card-bg" data-src="./images/clear-bg-3.webp" alt="" data-defer="simpy">
-          <div class="clear-card-face">
-          <div class="clear-card-copy">
-            <svg class="clear-card-arch" viewBox="0 0 240 78" aria-hidden="true">
-              <path id="clear-arch-simpy" d="M8 72 Q120 -6 232 72" fill="none" />
-              <text fill="#6b452c" font-size="25" font-weight="800" letter-spacing="1.6">
-                <textPath href="#clear-arch-simpy" startOffset="50%" text-anchor="middle">STORYCLEAR</textPath>
-              </text>
-            </svg>
-            <svg class="clear-card-mark" viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="#6b452c" d="M12 2.2 14.7 8.6 21.6 9.2 16.4 13.6 18 20.2 12 16.8 6 20.2 7.6 13.6 2.4 9.2 9.3 8.6Z" />
-            </svg>
-            <h2>SIMPY</h2>
-            <p class="clear-card-lead">暮らし体験クリア！</p>
-            <p class="clear-card-points">
-              <span class="clear-card-points-label">友情ポイント<img data-src="./images/star-icon.webp" alt="" data-defer="simpy"></span>
-              <strong><span class="clear-card-percent">+20%</span>ゲット！</strong>
-            </p>
-          </div>
-          <div class="clear-card-photo">
-            <img class="clear-card-art" data-src="./images/clear-shimpy.webp" alt="" data-defer="simpy">
-            <img class="clear-card-stamp" data-src="./images/clear-stamp.webp" alt="" data-defer="simpy">
-            <button id="simpy-replay" type="button">また会いに行く</button>
-          </div>
-          </div>
-        </section>
-      </div>
-
-      <div id="nasupy-story-view" class="chippy-story nasupy-story" data-asset-group="nasupy" hidden>
-        <button id="nasupy-story-back" class="chippy-story-back" type="button" aria-label="ホームに戻る">
-          <img data-src="./images/homeback.svg" alt="" data-defer="nasupy">
-        </button>
-        <img class="chippy-story-character nasupy-story-character" data-src="./images/purple.webp"
-          alt="NASUPY" data-defer="nasupy">
-        <div id="nasupy-game" class="nasupy-game" hidden>
-          <button id="nasupy-hint-open" class="nasupy-hint" type="button" aria-haspopup="dialog"
-            aria-controls="nasupy-hint-dialog" aria-label="ヒントを見る">
-            <img data-src="./調合ゲーム素材/hinto.svg" alt="" draggable="false" data-defer="nasupy">
-          </button>
-          <div class="nasupy-stage">
-            <div class="nasupy-items" id="nasupy-items"></div>
-            <div class="nasupy-bowl-slot" id="nasupy-bowl-slot">
-              <img id="nasupy-bowl-image" class="nasupy-bowl-image" data-src="./調合ゲーム素材/nasupy-bowl.webp" alt="調合のボウル"
-                draggable="false" data-defer="nasupy">
-            </div>
-          </div>
-        </div>
-        <dialog id="nasupy-hint-dialog" class="nasupy-hint-dialog" aria-labelledby="nasupy-hint-title">
-          <div class="nasupy-hint-card">
-            <h2 id="nasupy-hint-title">正解の組み合わせ</h2>
-            <div class="nasupy-hint-items">
-              <img data-src="./調合ゲーム素材/nasupy-item02.webp" alt="くすりのバケツ" data-defer="nasupy">
-              <img data-src="./調合ゲーム素材/nasupy-item03.webp" alt="まきひげの葉" data-defer="nasupy">
-              <img data-src="./調合ゲーム素材/nasupy-item05.webp" alt="とろけるビン" data-defer="nasupy">
-            </div>
-            <button id="nasupy-hint-close" class="nasupy-hint-close" type="button" aria-label="閉じる">
-              <img data-src="./images/close.svg" alt="" data-defer="nasupy">
-            </button>
-          </div>
-        </dialog>
-        <div class="chippy-dialogue" id="nasupy-dialogue">
-          <p class="chippy-dialogue-name nasupy-dialogue-name">NASUPY</p>
-          <p class="chippy-dialogue-text" id="nasupy-dialogue-text" aria-live="polite"></p>
-          <div class="chippy-dialogue-footer">
-            <button id="nasupy-story-prev" class="chippy-story-prev" type="button">
-              前へ
-            </button>
-            <button id="nasupy-game-start" class="chippy-game-start" type="button" hidden>
-              ゲーム<br />スタート
-            </button>
-            <button id="nasupy-dialogue-next" class="chippy-dialogue-next" type="button">
-              次へ
-            </button>
-          </div>
-        </div>
-        <div id="nasupy-finish" class="chippy-finish" hidden>
-          <p id="nasupy-finish-message"></p>
-          <button id="nasupy-finish-home" type="button">クリア</button>
-        </div>
-        <div id="nasupy-repeat-clear" class="repeat-clear" data-character="nasupy" hidden>
-          <div class="clear-stars" aria-hidden="true">
-            <img class="clear-star" data-src="./images/clear-star.webp" alt="" data-defer="nasupy">
-            <img class="clear-star" data-src="./images/clear-star.webp" alt="" data-defer="nasupy">
-            <img class="clear-star" data-src="./images/clear-star.webp" alt="" data-defer="nasupy">
-            <img class="clear-star" data-src="./images/clear-star.webp" alt="" data-defer="nasupy">
-            <img class="clear-star" data-src="./images/clear-star.webp" alt="" data-defer="nasupy">
-            <img class="clear-star" data-src="./images/clear-star.webp" alt="" data-defer="nasupy">
-            <img class="clear-star" data-src="./images/clear-star.webp" alt="" data-defer="nasupy">
-          </div>
-          <div class="repeat-clear-card">
-            <img class="repeat-clear-stamp" data-src="./images/clear-stamp-2.webp" alt="" data-defer="nasupy">
-            <h2>また来てくれてありがとう！</h2>
-            <p class="repeat-clear-line">ありがとう。また新しい薬を一緒に作ってくれたね。</p>
-            <p class="repeat-clear-badge">✓ 友情ポイント獲得済み</p>
-            <button class="repeat-clear-home" type="button">ホームに戻る ▶</button>
-          </div>
-        </div>
-        <section id="nasupy-clear-panel" class="chippy-clear-panel nasupy-clear-panel" hidden>
-          <img class="clear-card-bg" data-src="./images/clear-bg-3.webp" alt="" data-defer="nasupy">
-          <div class="clear-card-face">
-          <div class="clear-card-copy">
-            <svg class="clear-card-arch" viewBox="0 0 240 78" aria-hidden="true">
-              <path id="clear-arch-nasupy" d="M8 72 Q120 -6 232 72" fill="none" />
-              <text fill="#6b452c" font-size="25" font-weight="800" letter-spacing="1.6">
-                <textPath href="#clear-arch-nasupy" startOffset="50%" text-anchor="middle">STORYCLEAR</textPath>
-              </text>
-            </svg>
-            <svg class="clear-card-mark" viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="#6b452c" d="M12 2.2 14.7 8.6 21.6 9.2 16.4 13.6 18 20.2 12 16.8 6 20.2 7.6 13.6 2.4 9.2 9.3 8.6Z" />
-            </svg>
-            <h2>NASUPY</h2>
-            <p class="clear-card-lead">暮らし体験クリア！</p>
-            <p class="clear-card-points">
-              <span class="clear-card-points-label">友情ポイント<img data-src="./images/star-icon.webp" alt="" data-defer="nasupy"></span>
-              <strong><span class="clear-card-percent">+20%</span>ゲット！</strong>
-            </p>
-          </div>
-          <div class="clear-card-photo">
-            <img class="clear-card-art" data-src="./images/clear-nasupy.webp" alt="" data-defer="nasupy">
-            <img class="clear-card-stamp" data-src="./images/clear-stamp.webp" alt="" data-defer="nasupy">
-            <button id="nasupy-replay" type="button">また会いに行く</button>
-          </div>
-          </div>
-        </section>
-      </div>
-
-      <div id="hitopy-story-view" class="chippy-story hitopy-story" data-asset-group="hitopy" hidden>
-        <button id="hitopy-story-back" class="chippy-story-back" type="button" aria-label="ホームに戻る">
-          <img data-src="./images/homeback.svg" alt="" data-defer="hitopy">
-        </button>
-        <img class="chippy-story-character hitopy-story-character" data-src="./images/white.webp"
-          alt="HITOPY" data-defer="hitopy">
-        <div id="hitopy-game" class="hitopy-game" hidden>
-          <div id="hitopy-rhythm-play" class="rhythm-play" hidden>
-            <div class="rhythm-hud">
-              <p id="hitopy-rhythm-combo" class="rhythm-combo">COMBO 0</p>
-              <p id="hitopy-rhythm-progress" class="rhythm-progress">0 / 8</p>
-              <p id="hitopy-rhythm-points" class="rhythm-points">0点</p>
-            </div>
-            <div id="hitopy-rhythm-lane" class="rhythm-lane">
-              <div id="hitopy-rhythm-hit-zone" class="rhythm-hit-zone" aria-hidden="true"></div>
-            </div>
-            <p id="hitopy-rhythm-judge" class="rhythm-judge" aria-live="polite"></p>
-          </div>
-          <div id="hitopy-rhythm-done" class="rhythm-done" hidden>
-            <p id="hitopy-rhythm-done-text"></p>
-            <button id="hitopy-rhythm-again" class="melody-primary" type="button">
-              もう一度
-            </button>
-          </div>
-        </div>
-        <div class="chippy-dialogue" id="hitopy-dialogue">
-          <p class="chippy-dialogue-name hitopy-dialogue-name">HITOPY</p>
-          <p class="chippy-dialogue-text" id="hitopy-dialogue-text" aria-live="polite"></p>
-          <div class="chippy-dialogue-footer">
-            <button id="hitopy-story-prev" class="chippy-story-prev" type="button">
-              前へ
-            </button>
-            <button id="hitopy-game-start" class="chippy-game-start" type="button" hidden>
-              ゲーム<br />スタート
-            </button>
-            <button id="hitopy-dialogue-next" class="chippy-dialogue-next" type="button">
-              次へ
-            </button>
-          </div>
-        </div>
-        <div id="hitopy-finish" class="chippy-finish" hidden>
-          <p id="hitopy-finish-message"></p>
-          <button id="hitopy-finish-home" type="button">クリア</button>
-        </div>
-        <div id="hitopy-repeat-clear" class="repeat-clear" data-character="hitopy" hidden>
-          <div class="clear-stars" aria-hidden="true">
-            <img class="clear-star" data-src="./images/clear-star.webp" alt="" data-defer="hitopy">
-            <img class="clear-star" data-src="./images/clear-star.webp" alt="" data-defer="hitopy">
-            <img class="clear-star" data-src="./images/clear-star.webp" alt="" data-defer="hitopy">
-            <img class="clear-star" data-src="./images/clear-star.webp" alt="" data-defer="hitopy">
-            <img class="clear-star" data-src="./images/clear-star.webp" alt="" data-defer="hitopy">
-            <img class="clear-star" data-src="./images/clear-star.webp" alt="" data-defer="hitopy">
-            <img class="clear-star" data-src="./images/clear-star.webp" alt="" data-defer="hitopy">
-          </div>
-          <div class="repeat-clear-card">
-            <img class="repeat-clear-stamp" data-src="./images/clear-stamp-2.webp" alt="" data-defer="hitopy">
-            <h2>また来てくれてありがとう！</h2>
-            <p class="repeat-clear-line">ありがとう。またリズムを合わせてくれたね。</p>
-            <p class="repeat-clear-badge">✓ 友情ポイント獲得済み</p>
-            <button class="repeat-clear-home" type="button">ホームに戻る ▶</button>
-          </div>
-        </div>
-        <section id="hitopy-clear-panel" class="chippy-clear-panel hitopy-clear-panel" hidden>
-          <img class="clear-card-bg" data-src="./images/clear-bg-3.webp" alt="" data-defer="hitopy">
-          <div class="clear-card-face">
-          <div class="clear-card-copy">
-            <svg class="clear-card-arch" viewBox="0 0 240 78" aria-hidden="true">
-              <path id="clear-arch-hitopy" d="M8 72 Q120 -6 232 72" fill="none" />
-              <text fill="#6b452c" font-size="25" font-weight="800" letter-spacing="1.6">
-                <textPath href="#clear-arch-hitopy" startOffset="50%" text-anchor="middle">STORYCLEAR</textPath>
-              </text>
-            </svg>
-            <svg class="clear-card-mark" viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="#6b452c" d="M12 2.2 14.7 8.6 21.6 9.2 16.4 13.6 18 20.2 12 16.8 6 20.2 7.6 13.6 2.4 9.2 9.3 8.6Z" />
-            </svg>
-            <h2>HITOPY</h2>
-            <p class="clear-card-lead">暮らし体験クリア！</p>
-            <p class="clear-card-points">
-              <span class="clear-card-points-label">友情ポイント<img data-src="./images/star-icon.webp" alt="" data-defer="hitopy"></span>
-              <strong><span class="clear-card-percent">+20%</span>ゲット！</strong>
-            </p>
-          </div>
-          <div class="clear-card-photo">
-            <img class="clear-card-art" data-src="./images/clear-hitopy.webp" alt="" data-defer="hitopy">
-            <img class="clear-card-stamp" data-src="./images/clear-stamp.webp" alt="" data-defer="hitopy">
-            <button id="hitopy-replay" type="button">また会いに行く</button>
-          </div>
-          </div>
-        </section>
-      </div>
-
-      <dialog id="friendship-badge" class="story-item-reward" aria-labelledby="badge-title">
-        <div class="story-item-reward-stage">
-          <div class="story-item-reward-figure">
-            <img class="story-item-reward-character" src="./images/deepy-2.webp" alt="ディーピー">
-          </div>
-          <form method="dialog" class="story-item-reward-card">
-            <img class="story-item-reward-bg" src="./images/itemget-bg.webp" alt="">
-            <img class="story-item-reward-item" alt="">
-            <div class="story-item-reward-copy">
-              <strong id="badge-title"></strong>
-              <p class="badge-name"></p>
-              <p id="badge-note" hidden>220ブースでシールがもらえるよ！<br>行ってみてね！</p>
-            </div>
-            <button class="story-item-reward-close" autofocus>OK</button>
-          </form>
-        </div>
-      </dialog>
-
-      <!-- 交流スペース画面コンテンツ -->
-      <div id="space-view-content" class="space-view" data-asset-group="space" hidden>
-        <button id="toggle-space-panel" class="space-panel-toggle" type="button" aria-controls="space-right-panel"
-          aria-expanded="true" aria-label="右パネルを閉じる" title="右パネルを閉じる">
-          <svg class="space-panel-toggle-icon" aria-hidden="true" width="36" height="36" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" stroke-width="3.25" stroke-linecap="round" stroke-linejoin="round">
-            <path d="m9 5 7 7-7 7" />
-          </svg>
-        </button>
-        <!-- 中央エリア：地層マップエリア -->
-        <div class="space-map-wrapper" id="space-map-wrapper">
-          <div class="space-map-viewport" id="space-map-viewport" tabindex="0"
-            aria-label="地層マップ。ドラッグやスワイプで移動し、トラックパッドのピンチで拡大・縮小できます">
-            <div class="space-map-size">
-              <div class="space-map-canvas" id="space-map-canvas">
-                <!-- 地勢・深度メモリ（左側） -->
-                <div class="stratum-depth-scale" aria-hidden="true">
-                  <span class="depth-tick" style="top: 40px">0m</span>
-                  <span class="depth-tick" style="top: 16.7%">-50m</span>
-                  <span class="depth-tick" style="top: 33.3%">-100m</span>
-                  <span class="depth-tick" style="top: 50%">-150m</span>
-                  <span class="depth-tick" style="top: 66.7%">-200m</span>
-                  <span class="depth-tick" style="top: 83.3%">-250m</span>
-                  <span class="depth-tick" style="top: 97%">-300m</span>
-                </div>
-
-                <!-- 第1層：上層（明るい砂土・陽だまり層） -->
-                <section class="stratum-layer layer-1" aria-label="第1層（上層）"></section>
-
-                <!-- 第2層：中層（赤土と鉱石の回廊） -->
-                <section class="stratum-layer layer-2" aria-label="第2層（中層）">
-                  <button class="culture-plaza" type="button" aria-haspopup="dialog" aria-controls="culture-dialog">
-                    <img data-src="./images/culture/plaza.png" alt="" draggable="false" data-defer="space">
-                    <span class="culture-bubble">文化の広場</span>
-                  </button>
-                </section>
-
-                <!-- 第3層：深層（暗い黒土と深淵の層） -->
-                <section class="stratum-layer layer-3" aria-label="第3層（深層）"></section>
               </div>
             </div>
             <p class="landing-lead">
@@ -960,73 +428,32 @@
 
           <div class="landing-ground" aria-hidden="true"></div>
 
-        <dialog id="culture-dialog" aria-labelledby="culture-title">
-          <div class="card-header">
-            <h2 id="culture-title">文化の広場</h2>
-            <button class="space-dialog-close" type="button" aria-label="文化の広場を閉じる">
-              <img class="space-dialog-close-art" data-src="./images/messagewindow-close.svg" alt="" width="27" height="26" data-defer="space">
-            </button>
-          </div>
-          <p>人間と地底人の交流から、新しい文化をみんなで育てよう！</p>
-          <p class="culture-feedback" role="status"></p>
-          <div id="culture-browser">
-            <div class="culture-stages"></div>
-            <div class="culture-actions">
-              <button type="button" aria-pressed="true">育っている文化</button>
-              <button type="button" aria-pressed="false">誕生した文化</button>
-              <button type="button" id="culture-add">＋ 文化の種をまく</button>
-            </div>
-            <div class="culture-list"></div>
-          </div>
-          <form hidden>
-            <label>文化の名前<input name="title" maxlength="20" required></label>
-            <label>どんな文化？<textarea name="description" rows="4" maxlength="100" required></textarea></label>
-            <div class="culture-actions">
-              <button type="button">戻る</button>
-              <button type="submit">種をまく</button>
-            </div>
-          </form>
-        </dialog>
-
-        <!-- 右カラム：共創記録・私の家・プロフィール・掲示板 -->
-        <aside class="space-right-panel" id="space-right-panel" aria-label="共創記録・私の家・プロフィール・掲示板">
-          <section class="panel-card culture-card">
-            <div class="card-header">
-              <h3>みんなの共創記録</h3>
-              <button id="toggle-culture-record" class="text-link-btn" type="button" aria-controls="culture-record"
-                aria-expanded="false">
-                <span class="board-more-label">もっと見る</span>
-                <svg class="board-more-icon" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none"
-                  stroke="currentColor" stroke-width="3.25" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="m9 5 7 7-7 7" />
-                </svg>
-              </button>
-            </div>
-            <div id="culture-record" hidden>
-              <p>みんなで育ててきた地底の世界</p>
-              <dl class="culture-metrics"></dl>
-              <p>あなたの交流も、この世界の一部。</p>
-            </div>
-          </section>
-
-          <!-- ① 私の家カード -->
-          <section class="panel-card my-house-card">
-            <div class="card-header">
-              <h3 class="card-title">
-                <img data-src="./images/house-title.svg" alt="私の家" width="261" height="114" data-defer="space">
-              </h3>
-            </div>
-
-            <div class="house-preview" id="house-preview-box">
-              <div class="house-preview-art">
-                <button id="house-preview-enter" class="house-preview-enter" type="button" aria-label="私の家に入る"
-                  aria-haspopup="dialog" hidden>
-                  <img id="house-preview-image" alt="" draggable="false" />
-                </button>
-                <p id="house-preview-empty">
-                  家がないよ！<br>
-                  作ってね！
-                </p>
+          <div class="landing-cave">
+            <div class="landing-beat landing-beat-find">
+              <p class="landing-copy">
+                調査を進めると、かつて日本の調査員とピラミッドの<br />
+                遺跡を調査したことがあるという<span class="shine-text"
+                  >地底人を発見！</span
+                ><br />
+                私たちは彼らとの<span
+                  class="shine-text"
+                  style="--shine-delay: 0.3s"
+                  >交流を始める</span
+                >ことにした。
+              </p>
+              <div class="landing-pyramid-scene">
+                <img
+                  class="float-in landing-mini-deepy"
+                  data-src="./LP画像/deepy-2.webp"
+                  alt=""
+                  data-defer="landing"
+                />
+                <img
+                  class="float-in landing-pyramid"
+                  data-src="./LP画像/pyramid 2.webp"
+                  alt="調査メモのようなピラミッド"
+                  data-defer="landing"
+                />
               </div>
             </div>
 
@@ -1124,43 +551,39 @@
       </div>
     </div>
 
-  <!-- アカウント削除の確認 -->
-  <dialog id="delete-account-modal" class="modal-content delete-account-dialog"
-    aria-labelledby="delete-account-title" aria-describedby="delete-account-warning">
-    <h2 id="delete-account-title">アカウントを消す</h2>
-    <p id="delete-account-warning">データがもう戻りませんが本当に消しますか？</p>
-    <div class="delete-account-actions">
-      <button id="confirm-delete-account" class="delete-account-yes" type="button">はい</button>
-      <button id="cancel-delete-account" type="button" autofocus>いいえ</button>
-    </div>
-  </dialog>
-
-  <dialog id="delete-account-final" class="modal-content delete-account-dialog"
-    aria-labelledby="delete-account-final-title" aria-describedby="delete-account-final-warning">
-    <h2 id="delete-account-final-title">最後の確認</h2>
-    <p id="delete-account-final-warning">本当にアカウントを消しますか？<br>この操作は取り消せません。</p>
-    <div class="delete-account-actions">
-      <button id="cancel-delete-account-final" type="button" autofocus>いいえ</button>
-      <button id="confirm-delete-account-final" class="delete-account-yes" type="button">はい</button>
-    </div>
-    <p id="delete-account-message" role="status"></p>
-  </dialog>
-
-  <!-- ログイン画面 -->
-  <section id="signin-screen" class="screen signin-screen" data-asset-group="login" hidden>
-    <div class="login-stage">
-      <img class="login-art" data-src="./LP画像/login-bg.webp" alt="" data-defer="login">
-      <div class="login-board">
-        <div class="login-heading-wrap">
-          <img class="login-heading-image" data-src="./LP画像/login-txt.webp" alt="地底の世界へようこそ！" data-defer="login">
-          <h2>おかえりなさい！</h2>
-        </div>
-        <form id="signin-form">
-          <label for="signin-email">メールアドレス</label>
-          <input id="signin-email" type="email" autocomplete="email" required />
-          <label for="signin-password">パスワード</label>
-          <input id="signin-password" type="password" autocomplete="current-password" required />
-          <button id="signin-submit" class="login-board-accent" type="submit">
+    <!-- ログイン・ゲスト参加 -->
+    <section
+      id="login-screen"
+      class="screen login-screen"
+      data-asset-group="login"
+      hidden
+    >
+      <div class="login-stage">
+        <img
+          class="login-art"
+          data-src="./LP画像/login-bg.webp"
+          alt=""
+          data-defer="login"
+        />
+        <div class="login-board">
+          <div class="login-heading-wrap">
+            <h2 id="login-heading" tabindex="-1">
+              <img
+                class="login-heading-image"
+                data-src="./LP画像/login-txt.webp"
+                alt="地底の世界へようこそ！"
+                data-defer="login"
+              />
+            </h2>
+            <p>どうやって地底に入る？</p>
+          </div>
+          <button id="guest-button" type="button">ゲストとして遊ぶ</button>
+          <button id="register-button" type="button">新規登録</button>
+          <button class="google-login-button" data-google-login type="button">
+            <span class="google-mark" aria-hidden="true">G</span
+            >Googleでログイン
+          </button>
+          <button id="login-button" class="login-board-accent" type="button">
             続きからログイン
           </button>
           <p class="google-auth-message" role="status" aria-live="polite"></p>
@@ -2929,7 +2352,12 @@
                   <section
                     class="stratum-layer layer-2"
                     aria-label="第2層（中層）"
-                  ></section>
+                  >
+                    <button class="culture-plaza" type="button" aria-haspopup="dialog" aria-controls="culture-dialog">
+                      <img data-src="./images/culture/plaza.png" alt="" draggable="false" data-defer="space">
+                      <span class="culture-bubble">文化の広場</span>
+                    </button>
+                  </section>
 
                   <!-- 第3層：深層（暗い黒土と深淵の層） -->
                   <section
@@ -3407,12 +2835,55 @@
             <div id="room-message" role="status" hidden></div>
           </dialog>
 
-          <!-- 右カラム：私の家・プロフィール・掲示板 -->
-          <aside
-            class="space-right-panel"
-            id="space-right-panel"
-            aria-label="私の家・プロフィール・掲示板"
-          >
+          <dialog id="culture-dialog" aria-labelledby="culture-title">
+            <div class="card-header">
+              <h2 id="culture-title">文化の広場</h2>
+              <button class="space-dialog-close" type="button" aria-label="文化の広場を閉じる">
+                <img class="space-dialog-close-art" data-src="./images/messagewindow-close.svg" alt="" width="27" height="26" data-defer="space">
+              </button>
+            </div>
+            <p>人間と地底人の交流から、新しい文化をみんなで育てよう！</p>
+            <p class="culture-feedback" role="status"></p>
+            <div id="culture-browser">
+              <div class="culture-stages"></div>
+              <div class="culture-actions">
+                <button type="button" aria-pressed="true">育っている文化</button>
+                <button type="button" aria-pressed="false">誕生した文化</button>
+                <button type="button" id="culture-add">＋ 文化の種をまく</button>
+              </div>
+              <div class="culture-list"></div>
+            </div>
+            <form hidden>
+              <label>文化の名前<span class="culture-length"></span><input name="title" maxlength="20" required></label>
+              <label>どんな文化？<span class="culture-length"></span><textarea name="description" rows="4" maxlength="80" required></textarea></label>
+              <div class="culture-actions">
+                <button type="button">戻る</button>
+                <button type="submit">種をまく</button>
+              </div>
+            </form>
+          </dialog>
+
+          <!-- 右カラム：共創記録・私の家・プロフィール・掲示板 -->
+          <aside class="space-right-panel" id="space-right-panel" aria-label="共創記録・私の家・プロフィール・掲示板">
+            <section class="panel-card culture-card">
+              <div class="card-header">
+                <h3>みんなの共創記録</h3>
+                <button id="toggle-culture-record" class="text-link-btn" type="button" aria-controls="culture-record"
+                  aria-expanded="false">
+                  <span class="board-more-label">もっと見る</span>
+                  <svg class="board-more-icon" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="3.25" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m9 5 7 7-7 7" />
+                  </svg>
+                </button>
+              </div>
+              <div id="culture-record" hidden>
+                <p>みんなで育ててきた地底の世界</p>
+                <dl class="culture-metrics"></dl>
+                <p>あなたの交流も、この世界の一部。</p>
+              </div>
+            </section>
+
             <!-- ① 私の家カード -->
             <section class="panel-card my-house-card">
               <div class="card-header">
@@ -4145,22 +3616,26 @@
     </div>
 
     <!-- アカウント削除の確認 -->
-    <div id="delete-account-modal" class="modal" hidden>
-      <div
-        class="modal-content"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="delete-account-title"
-      >
-        <h2 id="delete-account-title">アカウントを消す</h2>
-        <p>データがもう戻りませんが本当に消しますか？</p>
-        <div class="delete-account-actions">
-          <button id="confirm-delete-account" type="button">はい</button>
-          <button id="cancel-delete-account" type="button">いいえ</button>
-        </div>
-        <p id="delete-account-message" role="status"></p>
+    <dialog id="delete-account-modal" class="modal-content delete-account-dialog"
+      aria-labelledby="delete-account-title" aria-describedby="delete-account-warning">
+      <h2 id="delete-account-title">アカウントを消す</h2>
+      <p id="delete-account-warning">データがもう戻りませんが本当に消しますか？</p>
+      <div class="delete-account-actions">
+        <button id="confirm-delete-account" class="delete-account-yes" type="button">はい</button>
+        <button id="cancel-delete-account" type="button" autofocus>いいえ</button>
       </div>
-    </div>
+    </dialog>
+
+    <dialog id="delete-account-final" class="modal-content delete-account-dialog"
+      aria-labelledby="delete-account-final-title" aria-describedby="delete-account-final-warning">
+      <h2 id="delete-account-final-title">最後の確認</h2>
+      <p id="delete-account-final-warning">本当にアカウントを消しますか？<br>この操作は取り消せません。</p>
+      <div class="delete-account-actions">
+        <button id="cancel-delete-account-final" type="button" autofocus>いいえ</button>
+        <button id="confirm-delete-account-final" class="delete-account-yes" type="button">はい</button>
+      </div>
+      <p id="delete-account-message" role="status"></p>
+    </dialog>
 
     <!-- ログイン画面 -->
     <section
