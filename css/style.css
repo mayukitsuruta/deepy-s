@@ -2173,6 +2173,29 @@ textarea:focus-visible {
   display: none !important;
 }
 
+dialog.delete-account-dialog {
+  width: min(420px, 100% - 32px);
+  padding: 35px clamp(14px, 5vw, 25px);
+  margin: auto;
+  text-align: center;
+}
+
+.delete-account-dialog::backdrop {
+  background: rgba(30, 18, 12, 0.7);
+}
+
+dialog.delete-account-dialog h2 {
+  margin: 0 0 24px;
+}
+
+.delete-account-dialog p {
+  margin: 0;
+  color: #c41926;
+  font-weight: 700;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
 .delete-account-actions {
   display: flex;
   justify-content: center;
@@ -2180,36 +2203,31 @@ textarea:focus-visible {
   margin-top: 22px;
 }
 
-#confirm-delete-account,
-#cancel-delete-account {
-  min-width: 120px;
-  padding: 12px 18px;
+.delete-account-actions button {
+  width: 120px;
+  min-width: 0;
+  padding: 12px 8px;
+  border: 2px solid #9d6d49;
   border-radius: 999px;
+  background: #fff;
+  color: #513524;
   font-size: 16px;
   font-weight: 700;
   cursor: pointer;
 }
 
-#confirm-delete-account {
-  border: none;
-  background: #a85a45;
-  color: #fff8f4;
+.delete-account-actions .delete-account-yes {
+  border-color: transparent;
+  background: #d11b2b;
+  color: #fff;
 }
 
-#cancel-delete-account {
-  border: 2px solid #9d6d49;
-  background: #fff;
-  color: #513524;
-}
-
-#confirm-delete-account:disabled,
-#cancel-delete-account:disabled {
+.delete-account-actions button:disabled {
   opacity: 0.6;
   cursor: wait;
 }
 
-#delete-account-message {
-  min-height: 1.4em;
+#delete-account-message:not(:empty) {
   margin-top: 15px;
   font-size: 14px;
 }
@@ -7466,7 +7484,8 @@ body:has(#space-map-wrapper.is-placing-house) * {
   -webkit-user-select: text;
 }
 
-.house-speech::after {
+.house-speech::after,
+.culture-bubble::after {
   content: "";
   position: absolute;
   z-index: -1;
@@ -9408,27 +9427,24 @@ body:has(#space-map-wrapper.is-placing-house) * {
 #house-picker-description {
   font-size: 13px;
   line-height: 1.7;
-  margin: 16px 0 22px;
+  margin: 16px 0 0;
 }
 
 .house-picker-options {
+  margin-top: 20px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
 
 .house-type-option {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
+  display: grid;
+  place-items: center;
   min-width: 0;
-  padding: 12px 10px 16px;
+  padding: 12px 10px;
   border: 1px solid #d9c0a0;
   border-radius: 16px;
   background: #efe1c9;
-  color: #563d28;
-  font: inherit;
   cursor: pointer;
 }
 
@@ -9441,15 +9457,6 @@ body:has(#space-map-wrapper.is-placing-house) * {
   width: 100%;
   height: 135px;
   object-fit: contain;
-}
-
-.house-type-option strong {
-  font-size: 13px;
-}
-
-.house-type-option span {
-  font-size: 10px;
-  line-height: 1.5;
 }
 
 @media (max-width: 1200px) and (min-width: 951px) {
@@ -9505,10 +9512,6 @@ body:has(#space-map-wrapper.is-placing-house) * {
 
   .house-type-option img {
     height: 110px;
-  }
-
-  .house-type-option span {
-    font-size: 9px;
   }
 }
 
@@ -10595,4 +10598,205 @@ html.is-phone-landscape .space-view {
     bottom: max(14px, env(safe-area-inset-bottom));
     left: auto;
   }
+}
+
+/* 交流スペース・文化の広場 */
+.culture-plaza {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: clamp(165px, 13vw, 220px);
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: #552a0c;
+  font: inherit;
+  font-weight: bold;
+}
+
+.culture-plaza img {
+  display: block;
+  aspect-ratio: 848 / 699;
+  width: 100%;
+  filter: drop-shadow(0 5px 4px #47210c55);
+}
+
+.culture-bubble {
+  position: absolute;
+  bottom: 95%;
+  left: 50%;
+  transform: translateX(-68.4%);
+  width: max-content;
+  min-width: 112px;
+  padding: 12px 16px 30px;
+  font-size: 16px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.culture-plaza:hover .culture-bubble { bottom: 98%; }
+.is-placing-house .culture-plaza { pointer-events: none; opacity: .5; }
+
+.culture-card {
+  background: #f0d6b6;
+  border: 2px solid #694126;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 3px #d6b18a;
+}
+
+.culture-card .card-header { margin: 0; flex-wrap: wrap; }
+.culture-card h3 { margin: 0; font-size: 16px; color: #552a0c; }
+.culture-card .text-link-btn { margin-left: auto; padding: 4px 0; }
+
+#culture-record {
+  text-align: center;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.culture-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px 4px;
+  padding: 14px 4px;
+  background: #fff3e3;
+  border-radius: 9px;
+  font-size: 11px;
+}
+
+.culture-metrics div { display: flex; flex-direction: column-reverse; }
+.culture-metrics dd { margin: 0; font-size: 26px; }
+.culture-metrics span { display: block; color: #c65a37; font-size: 26px; }
+.culture-metrics small { font-size: 12px; margin-left: 2px; }
+
+#culture-dialog {
+  pointer-events: auto;
+  box-sizing: border-box;
+  width: min(650px, 94vw);
+  height: min(520px, 90dvh);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  padding: clamp(14px, 3vw, 24px);
+  border: 3px solid #60371d;
+  border-radius: 18px;
+  background: #fff0dc;
+  color: #552a0c;
+  box-shadow: inset 0 0 0 4px #e0bd94;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: bold;
+  line-height: 1.5;
+}
+
+#culture-dialog[open], #culture-browser:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+}
+#culture-browser:not([hidden]) { flex: 1 0 auto; }
+#culture-dialog::backdrop { background: #25170db0; }
+#culture-dialog :is(h2, h3, p) { margin: 0; }
+#culture-dialog small { color: #88491c; }
+#culture-dialog [role="status"] { color: #984519; margin-top: 10px; }
+.culture-list { margin-top: 12px; }
+#culture-dialog button:not(.space-dialog-close) {
+  cursor: pointer;
+  color: #552a0c;
+  font: inherit;
+  padding: 7px 12px;
+  border: 1px solid #bd9875;
+  border-radius: 24px;
+  background: #fff9ed;
+}
+
+#culture-dialog button:is([aria-pressed="true"], #culture-add, [type="submit"]),
+#culture-dialog footer button:not(.space-dialog-close) { background: #ffad63; }
+#culture-dialog footer button[aria-pressed="true"]:not(.space-dialog-close) { background: #fff0dc; color: #9c3825; }
+#culture-dialog :is(input, textarea)[aria-invalid="true"] { border-color: #ac3319; }
+#culture-dialog footer button:disabled { opacity: .65; cursor: default; }
+#culture-dialog button.culture-delete {
+  margin-left: auto;
+  flex: none;
+  padding: 5px 9px;
+  color: #9c3825;
+  border-color: #d5b28c;
+  font-size: 12px;
+}
+#culture-dialog button.culture-delete:hover { background: #ffe2d5; }
+
+.culture-stages, .culture-actions, .culture-list header, .culture-list footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.culture-stages {
+  justify-content: space-evenly;
+  margin: 18px auto;
+  text-align: center;
+  font-size: 12px;
+  max-width: 360px;
+}
+
+.culture-stages img, .culture-list img {
+  display: block;
+  width: 48px;
+  height: 52px;
+  object-fit: contain;
+}
+
+.culture-actions { flex-wrap: wrap; justify-content: center; }
+.culture-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; }
+.culture-list:not(:has(article)) {
+  flex: 1 0 auto;
+  grid-template-columns: 1fr;
+  place-items: center;
+  text-align: center;
+}
+.culture-list article {
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+  background: #fff9ed;
+  border: 1px solid #d5b28c;
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.culture-list p { flex: 1; padding: 10px 0; white-space: pre-wrap; }
+.culture-list footer { justify-content: space-between; font-size: 13px; }
+.culture-list progress {
+  appearance: none;
+  width: 100%;
+  height: 7px;
+  margin: 7px 0 12px;
+  overflow: hidden;
+  border: none;
+  border-radius: 8px;
+  background: #ead8bf;
+}
+.culture-list progress::-webkit-progress-bar { background: #ead8bf; }
+.culture-list progress::-webkit-progress-value { background: #ee923b; }
+.culture-list progress::-moz-progress-bar { background: #ee923b; }
+#culture-dialog form {
+  margin-block: auto;
+  text-align: left;
+}
+#culture-dialog label { display: block; margin: 16px 0; }
+#culture-dialog :is(input, textarea) {
+  display: block;
+  text-align: left;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px;
+  margin-top: 5px;
+  background: #fffaf1;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  border: 1px solid #c9a17b;
+  border-radius: 8px;
 }

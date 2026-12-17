@@ -2,6 +2,20 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    // 権限は Firebase 管理側でのみ付与・解除する。本人が編集できるプロフィールとは分離する。
+    function registeredMember() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider != "anonymous";
+    }
+
+    function canModerate(scope) {
+      return registeredMember()
+        && get(/databases/$(database)/documents/spaceModerators/$(request.auth.uid)).data.get(scope, false) == true;
+    }
+
+    match /spaceModerators/{userId} {
+      allow get: if registeredMember() && request.auth.uid == userId;
+    }
+
     // 地底人の情報は誰でも閲覧できる
     match /characters/{characterId} {
       allow read: if true;
@@ -162,6 +176,91 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["claimedAt"])
         && request.resource.data.claimedAt == request.time
         && changedInventory(resource.data.itemId, 1);
+    }
+
+    // 文化の種と共感。ゲストも Firebase 匿名認証の UID で参加する。
+    match /spaceCultures/{cultureId} {
+      allow delete: if canModerate("cultures");
+      function validText(text, maximum) {
+        return text is string && text.size() <= maximum && text.matches('(?s).*[^\\s　].*')
+          && !text.matches('(?s).*死[\\s　]*ね.*');
+      }
+      function validLikeChange() {
+        let path = /databases/$(database)/documents/users/$(request.auth.uid)/cultureLikes/$(cultureId);
+        let delta = request.resource.data.count - resource.data.count;
+        return (delta == 1 && !exists(path) && existsAfter(path))
+          || (delta == -1 && resource.data.count > 0 && exists(path) && !existsAfter(path));
+      }
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(["uid", "name", "description", "count", "createdAt"])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.count == 0
+        && validText(request.resource.data.name, 20)
+        && validText(request.resource.data.description, 100);
+      allow update: if request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["count"])
+        && validLikeChange();
+    }
+
+    match /users/{userId}/cultureLikes/{cultureId} {
+      function owner() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+      function counted(delta) {
+        let path = /databases/$(database)/documents/spaceCultures/$(cultureId);
+        return getAfter(path).data.count == get(path).data.count + delta;
+      }
+      allow read: if owner();
+      allow create: if owner()
+        && request.resource.data.keys().hasOnly(["createdAt"])
+        && request.resource.data.createdAt == request.time && counted(1);
+      allow delete: if owner() && counted(-1);
+    }
+
+    // 各自の最新の回答時刻と全体の交流回数は同時に更新する。
+    match /spaceAnswers/{userId} {
+      function counted() {
+        let path = /databases/$(database)/documents/spaceStats/conversations;
+        return getAfter(path).data.count == (exists(path) ? get(path).data.count : 0) + 1;
+      }
+      allow create, update: if request.auth != null && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(["characterId", "answeredAt"])
+        && request.resource.data.characterId in ["deepy", "chippy", "simpy", "nasupy", "hitopy", "zarpy", "stappy"]
+        && request.resource.data.answeredAt == request.time && counted();
+    }
+
+    // プレゼント本体は受取人だけに公開し、全体には件数のみを公開する。
+    match /spaceStats/{metric} {
+      function answered() {
+        return getAfter(/databases/$(database)/documents/spaceAnswers/$(request.auth.uid)).data.answeredAt == request.time;
+      }
+      function validGiftChange() {
+        let uid = request.auth.uid;
+        let path = /databases/$(database)/documents/users/$(uid);
+        let before = get(path).data;
+        let after = getAfter(path).data;
+        let day = int((request.time.toMillis() + 32400000) / 86400000);
+        let npcMail = /databases/$(database)/documents/spaceGifts/$("npc:" + uid + ":" + string(day));
+        let items = before.get("spaceInventory", before.get("spaceItems", [])).removeAll(["star", "amber-ore"]);
+        return (after.get("spaceNpcMailDay", -1) == day && before.get("spaceNpcMailDay", -1) != day
+            && !exists(npcMail) && existsAfter(npcMail))
+          || (after.spaceInventory.size() == items.size() - 1
+            && (after.spaceGiftOperation == "npc-gift" || newLetter(after.spaceGiftOperation)));
+      }
+      function newLetter(id) {
+        let path = /databases/$(database)/documents/spaceGifts/$(id);
+        return !exists(path) && getAfter(path).data.senderId == request.auth.uid;
+      }
+      allow get: if request.auth != null && metric in ["gifts", "conversations"];
+      allow create: if request.auth != null && metric == "conversations" && answered()
+        && request.resource.data.keys().hasOnly(["count"]) && request.resource.data.count == 1;
+      allow update: if request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["count"])
+        && request.resource.data.count == resource.data.count + 1
+        && ((metric == "conversations" && answered())
+          || (metric == "gifts" && request.auth.token.firebase.sign_in_provider != "anonymous" && validGiftChange()));
     }
 
     // その他のデータは、まだアクセス禁止
