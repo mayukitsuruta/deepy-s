@@ -5037,7 +5037,6 @@ function playShutterSound() {
   shutterSound.play().catch(() => {});
 }
 
-let bgmPreview = location.hash === "#bgm";
 const BGM_VOLUME = 0.4;
 const bgmTracks = {
   ambient: new Audio(
@@ -5053,7 +5052,7 @@ const bgmTracks = {
 Object.values(bgmTracks).forEach((audio) => {
   audio.loop = true;
   audio.preload = "auto";
-  audio.volume = bgmPreview ? 0 : BGM_VOLUME;
+  audio.volume = 0;
 });
 
 const BGM_FADE_OUT = 1.9;
@@ -5111,26 +5110,14 @@ function placeBgmToggle() {
 window.addEventListener("resize", placeBgmToggle);
 
 function desiredBgm() {
-  if (!homeScreen.hidden) {
-    if (undergroundView === "camera" || undergroundView === "diagnosis")
-      return "scene";
-    if (undergroundView === "story") {
-      if (activeStoryId === "simpy" && simpyMelodyPlaying) return "none";
-      if (activeStoryId === "chippy" && chippyGame && !chippyGame.hidden)
-        return "story";
-      if (activeStoryId === "nasupy" && nasupyPlaying) return "story";
-      if (activeStoryId === "hitopy" && hitopyPlaying) return "story";
-    }
-  }
-  return "ambient";
-}
-
-function previewBgm() {
   if (homeScreen.hidden) return "scene";
   if (undergroundView === "space") return "ambient";
   if (undergroundView === "story") {
-    const track = desiredBgm();
-    if (track !== "ambient") return track;
+    if (activeStoryId === "simpy" && simpyMelodyPlaying) return "none";
+    if (activeStoryId === "chippy" && chippyGame && !chippyGame.hidden)
+      return "story";
+    if (activeStoryId === "nasupy" && nasupyPlaying) return "story";
+    if (activeStoryId === "hitopy" && hitopyPlaying) return "story";
   }
   return "scene";
 }
@@ -5170,13 +5157,13 @@ function stopBgm() {
   }
 }
 
-function syncPreviewBgm() {
+function syncBgm() {
   if (!bgmEnabled || document.hidden) {
     if (bgmCurrent) stopBgm();
     return;
   }
   if (!bgmUnlocked) return;
-  const next = previewBgm();
+  const next = desiredBgm();
   const incoming = bgmTracks[next];
   const ctx = simpyAudioContext();
   if (next === bgmCurrent) {
@@ -5226,42 +5213,6 @@ function syncPreviewBgm() {
   }, fadeOut * 1000);
 }
 
-function syncBgm() {
-  if (bgmPreview) return syncPreviewBgm();
-  if (!bgmEnabled) {
-    Object.values(bgmTracks).forEach((audio) => audio.pause());
-    bgmCurrent = "";
-    return;
-  }
-  if (!bgmUnlocked || document.hidden) return;
-  const next = desiredBgm();
-  if (next === bgmCurrent) {
-    const current = bgmTracks[next];
-    if (current?.paused) current.play().catch(() => {});
-    return;
-  }
-  Object.entries(bgmTracks).forEach(([key, audio]) => {
-    if (key !== next) audio.pause();
-  });
-  bgmCurrent = next;
-  if (next === "none") return;
-  bgmTracks[next].play().catch(() => {});
-}
-
-window.addEventListener("hashchange", () => {
-  const preview = location.hash === "#bgm";
-  if (bgmPreview === preview) return;
-  stopBgm();
-  bgmPreview = preview;
-  // Web Audio に接続した音源は通常版に戻しても同じノードを使う。
-  for (const audio of Object.values(bgmTracks)) {
-    const gain = bgmGains.get(audio);
-    if (gain) gain.value = preview ? 0 : 1;
-    audio.volume = preview ? (gain ? 1 : 0) : BGM_VOLUME;
-  }
-  syncBgm();
-});
-
 document.addEventListener(
   "pointerdown",
   () => {
@@ -5278,9 +5229,7 @@ document.addEventListener("keydown", () => {
 });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
-    if (bgmPreview) return stopBgm();
-    Object.values(bgmTracks).forEach((audio) => audio.pause());
-    bgmCurrent = "";
+    stopBgm();
     return;
   }
   syncBgm();
