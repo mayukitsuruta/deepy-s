@@ -10,7 +10,7 @@
       content="black-translucent"
     />
     <meta name="apple-mobile-web-app-title" content="DEEPY’s" />
-    <title>DEEPY’s - 地底人との暮らし</title>
+    <title>HELLO DEEPY’s｜地底のルームメイト</title>
     <script>
       if (
         navigator.standalone === true ||
@@ -2353,8 +2353,18 @@
                     class="stratum-layer layer-2"
                     aria-label="第2層（中層）"
                   >
-                    <button class="culture-plaza" type="button" aria-haspopup="dialog" aria-controls="culture-dialog">
-                      <img data-src="./images/culture/plaza.png" alt="" draggable="false" data-defer="space">
+                    <button
+                      class="culture-plaza"
+                      type="button"
+                      aria-haspopup="dialog"
+                      aria-controls="culture-dialog"
+                    >
+                      <img
+                        data-src="./images/culture/plaza.png"
+                        alt=""
+                        draggable="false"
+                        data-defer="space"
+                      />
                       <span class="culture-bubble">文化の広場</span>
                     </button>
                   </section>
@@ -2838,8 +2848,19 @@
           <dialog id="culture-dialog" aria-labelledby="culture-title">
             <div class="card-header">
               <h2 id="culture-title">文化の広場</h2>
-              <button class="space-dialog-close" type="button" aria-label="文化の広場を閉じる">
-                <img class="space-dialog-close-art" data-src="./images/messagewindow-close.svg" alt="" width="27" height="26" data-defer="space">
+              <button
+                class="space-dialog-close"
+                type="button"
+                aria-label="文化の広場を閉じる"
+              >
+                <img
+                  class="space-dialog-close-art"
+                  data-src="./images/messagewindow-close.svg"
+                  alt=""
+                  width="27"
+                  height="26"
+                  data-defer="space"
+                />
               </button>
             </div>
             <p>人間と地底人の交流から、新しい文化をみんなで育てよう！</p>
@@ -2847,15 +2868,30 @@
             <div id="culture-browser">
               <div class="culture-stages"></div>
               <div class="culture-actions">
-                <button type="button" aria-pressed="true">育っている文化</button>
+                <button type="button" aria-pressed="true">
+                  育っている文化
+                </button>
                 <button type="button" aria-pressed="false">誕生した文化</button>
-                <button type="button" id="culture-add">＋ 文化の種をまく</button>
+                <button type="button" id="culture-add">
+                  ＋ 文化の種をまく
+                </button>
               </div>
               <div class="culture-list"></div>
             </div>
             <form hidden>
-              <label>文化の名前<span class="culture-length"></span><input name="title" maxlength="20" required></label>
-              <label>どんな文化？<span class="culture-length"></span><textarea name="description" rows="4" maxlength="80" required></textarea></label>
+              <label
+                >文化の名前<span class="culture-length"></span
+                ><input name="title" maxlength="20" required
+              /></label>
+              <label
+                >どんな文化？<span class="culture-length"></span
+                ><textarea
+                  name="description"
+                  rows="4"
+                  maxlength="80"
+                  required
+                ></textarea>
+              </label>
               <div class="culture-actions">
                 <button type="button">戻る</button>
                 <button type="submit">種をまく</button>
@@ -2864,15 +2900,34 @@
           </dialog>
 
           <!-- 右カラム：共創記録・私の家・プロフィール・掲示板 -->
-          <aside class="space-right-panel" id="space-right-panel" aria-label="共創記録・私の家・プロフィール・掲示板">
+          <aside
+            class="space-right-panel"
+            id="space-right-panel"
+            aria-label="共創記録・私の家・プロフィール・掲示板"
+          >
             <section class="panel-card culture-card">
               <div class="card-header">
                 <h3>みんなの共創記録</h3>
-                <button id="toggle-culture-record" class="text-link-btn" type="button" aria-controls="culture-record"
-                  aria-expanded="false">
+                <button
+                  id="toggle-culture-record"
+                  class="text-link-btn"
+                  type="button"
+                  aria-controls="culture-record"
+                  aria-expanded="false"
+                >
                   <span class="board-more-label">もっと見る</span>
-                  <svg class="board-more-icon" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="3.25" stroke-linecap="round" stroke-linejoin="round">
+                  <svg
+                    class="board-more-icon"
+                    aria-hidden="true"
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3.25"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
                     <path d="m9 5 7 7-7 7" />
                   </svg>
                 </button>
@@ -3616,23 +3671,51 @@
     </div>
 
     <!-- アカウント削除の確認 -->
-    <dialog id="delete-account-modal" class="modal-content delete-account-dialog"
-      aria-labelledby="delete-account-title" aria-describedby="delete-account-warning">
+    <dialog
+      id="delete-account-modal"
+      class="modal-content delete-account-dialog"
+      aria-labelledby="delete-account-title"
+      aria-describedby="delete-account-warning"
+    >
       <h2 id="delete-account-title">アカウントを消す</h2>
-      <p id="delete-account-warning">データがもう戻りませんが本当に消しますか？</p>
+      <p id="delete-account-warning">
+        データがもう戻りませんが本当に消しますか？
+      </p>
       <div class="delete-account-actions">
-        <button id="confirm-delete-account" class="delete-account-yes" type="button">はい</button>
-        <button id="cancel-delete-account" type="button" autofocus>いいえ</button>
+        <button
+          id="confirm-delete-account"
+          class="delete-account-yes"
+          type="button"
+        >
+          はい
+        </button>
+        <button id="cancel-delete-account" type="button" autofocus>
+          いいえ
+        </button>
       </div>
     </dialog>
 
-    <dialog id="delete-account-final" class="modal-content delete-account-dialog"
-      aria-labelledby="delete-account-final-title" aria-describedby="delete-account-final-warning">
+    <dialog
+      id="delete-account-final"
+      class="modal-content delete-account-dialog"
+      aria-labelledby="delete-account-final-title"
+      aria-describedby="delete-account-final-warning"
+    >
       <h2 id="delete-account-final-title">最後の確認</h2>
-      <p id="delete-account-final-warning">本当にアカウントを消しますか？<br>この操作は取り消せません。</p>
+      <p id="delete-account-final-warning">
+        本当にアカウントを消しますか？<br />この操作は取り消せません。
+      </p>
       <div class="delete-account-actions">
-        <button id="cancel-delete-account-final" type="button" autofocus>いいえ</button>
-        <button id="confirm-delete-account-final" class="delete-account-yes" type="button">はい</button>
+        <button id="cancel-delete-account-final" type="button" autofocus>
+          いいえ
+        </button>
+        <button
+          id="confirm-delete-account-final"
+          class="delete-account-yes"
+          type="button"
+        >
+          はい
+        </button>
       </div>
       <p id="delete-account-message" role="status"></p>
     </dialog>
