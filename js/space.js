@@ -1,3 +1,4 @@
+import { createCulturePlaza } from "./culture.js";
 import { createRoomEditor, roomEntries, remainingItems, validRoomPhoto } from "./room.js";
 import { db } from "./firebase.js";
 import {
@@ -6,6 +7,7 @@ import {
   deleteDoc,
   endAt,
   getDoc,
+  increment,
   getDocsFromServer,
   doc,
   limit,
@@ -927,7 +929,7 @@ function mapGiftButton(recipient, openGift) {
   return button;
 }
 
-export function createSpaceNpcs(viewport, dialog, onFriendshipChange, openGift) {
+export function createSpaceNpcs(viewport, dialog, onFriendshipChange, openGift, recordAnswer) {
   const layers = [...viewport.querySelectorAll(".stratum-layer")];
   const nameArt = dialog.querySelector("#space-npc-name-art");
   const portrait = dialog.querySelector("#space-npc-portrait");
@@ -954,7 +956,7 @@ export function createSpaceNpcs(viewport, dialog, onFriendshipChange, openGift) 
     pendingLayout = 0;
     if (!viewport.clientWidth || !npcs.length) return;
     const gap = 12 * getMapZoom(viewport);
-    const occupied = [...viewport.querySelectorAll(".placed-house, .house-speech")]
+    const occupied = [...viewport.querySelectorAll(".culture-plaza, .culture-bubble, .placed-house, .house-speech")]
       .map((element) => element.getBoundingClientRect())
       .filter((rect) => rect.width && rect.height);
 
@@ -1026,6 +1028,7 @@ export function createSpaceNpcs(viewport, dialog, onFriendshipChange, openGift) 
         continueButton.focus();
 
         try {
+          recordAnswer(character.id);
           const { delta: preview, saved } = onFriendshipChange(NPC_FRIENDSHIP_DELTAS[result]);
           friendshipStatus.textContent = formatFriendshipDelta(preview);
           const change = await saved;
@@ -1175,7 +1178,6 @@ const HOUSE_TYPES = [
   {
     id: "home-1",
     name: "赤い葉っぱの家",
-    description: "大きな葉っぱと、まあるい窓。",
     interior: {
       lit: "./images/home-1-interior-lit.webp",
       dark: "./images/home-1-interior-dark.webp",
@@ -1188,7 +1190,6 @@ const HOUSE_TYPES = [
   {
     id: "home-2",
     name: "どんぐりの家",
-    description: "小さな灯りが迎えてくれる家。",
     interior: {
       lit: "./images/home-2-interior-lit.webp",
       dark: "./images/home-2-interior-dark.webp",
@@ -1201,7 +1202,6 @@ const HOUSE_TYPES = [
   {
     id: "home-3",
     name: "丸太の家",
-    description: "木のぬくもりに包まれて。",
     interior: {
       lit: "./images/home-3-interior-lit.webp",
       dark: "./images/home-3-interior-dark.webp",
@@ -1214,7 +1214,6 @@ const HOUSE_TYPES = [
   {
     id: "home-4",
     name: "きのこの家",
-    description: "きのこの屋根で、ひと休み。",
     interior: {
       lit: "./images/home-4-interior-lit.webp",
       dark: "./images/home-4-interior-dark.webp",
@@ -1227,7 +1226,6 @@ const HOUSE_TYPES = [
   {
     id: "home-5",
     name: "花のつぼみの家",
-    description: "やわらかな花びらのおうち。",
     interior: {
       lit: "./images/home-5-interior-lit.webp",
       dark: "./images/home-5-interior-dark.webp",
@@ -1240,7 +1238,6 @@ const HOUSE_TYPES = [
   {
     id: "home-6",
     name: "松ぼっくり屋根の家",
-    description: "木の階段をのぼって、まあるい扉へ。",
     interior: {
       lit: "./images/home-6-interior-lit.webp",
       dark: "./images/home-6-interior-dark.webp",
@@ -1578,7 +1575,9 @@ export function createSpaceHousing({ onChange, canSave, ownerName = () => "私",
   function openPicker() {
     mode = null;
     pendingType = null;
-    byId("house-picker-title").textContent = houses.length ? "家のデザインを変えよう" : "どの家にしよう？";
+    const hasHouse = houses.length > 0;
+    byId("house-picker-title").textContent = hasHouse ? "家のデザインを変えよう" : "どの家にしよう？";
+    byId("house-picker-description").hidden = hasHouse;
     render();
     picker.showModal();
   }
@@ -1588,15 +1587,12 @@ export function createSpaceHousing({ onChange, canSave, ownerName = () => "私",
     option.type = "button";
     option.className = "house-type-option";
     option.dataset.houseType = type.id;
+    option.setAttribute("aria-label", type.name);
     const image = document.createElement("img");
     image.alt = "";
     image.draggable = false;
     mountSpaceImage(image, `./images/${type.id}.webp`);
-    const name = document.createElement("strong");
-    name.textContent = type.name;
-    const description = document.createElement("span");
-    description.textContent = type.description;
-    option.append(image, name, description);
+    option.append(image);
     option.addEventListener("click", () => {
       picker.close();
       if (houses[0]) {
@@ -2050,7 +2046,7 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
       const respawns = getSession().data.spaceItemRespawns || {};
       const now = Date.now();
       let nextRespawn = Infinity;
-      const occupied = [...viewport.querySelectorAll(".placed-house, .house-speech, .space-npc-marker:not([hidden])")]
+      const occupied = [...viewport.querySelectorAll(".culture-plaza, .culture-bubble, .placed-house, .house-speech, .space-npc-marker:not([hidden])")]
         .map((node) => node.getBoundingClientRect())
         .filter((rect) => rect.width && rect.height);
       for (const { item, button, spots } of mapItems) {
@@ -2151,9 +2147,8 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
             claimedAt: null,
           });
         }
-        return letter
-          ? { spaceInventory: inventory, spaceGiftOperation: letter.id }
-          : { spaceInventory: inventory };
+        transaction.update(doc(db, "spaceStats", "gifts"), { count: increment(1) });
+        return { spaceInventory: inventory, spaceGiftOperation: letter?.id ?? "npc-gift" };
       });
       if (!isCurrentSession(session) || giftTarget !== recipient) return;
       giftStatus.textContent = result
@@ -2288,6 +2283,7 @@ function createSpaceItems(view, viewport, getSession, isCurrentSession, onSpaceP
         if (profile.spaceNpcMailDay >= day) return null;
         if (delivers) {
           const letter = doc(db, "spaceGifts", `npc:${session.uid}:${day}`);
+          transaction.update(doc(db, "spaceStats", "gifts"), { count: increment(1) });
           transaction.set(letter, {
             senderKind: "npc", senderId: npc.id, senderName: npc.name,
             recipientId: session.uid, itemId: item.id,
@@ -2508,6 +2504,7 @@ export function createSpaceView({
   onProfileChange,
   onFriendshipChange,
 }) {
+  const culture = createCulturePlaza(view, getSession, getNpcBoardReply);
   const homeScreen = view.closest("#home-screen");
   let latestUsersDocs = [];
   let residentProfileOwnerId = null;
@@ -3472,6 +3469,7 @@ export function createSpaceView({
     document.getElementById("space-npc-dialog"),
     onFriendshipChange,
     (recipient) => spaceItems.openGift(recipient),
+    culture.recordAnswer,
   );
   const spaceItems = createSpaceItems(
     view, spaceMapViewport, getSession, isCurrentSession, onSpaceProgressChange,
@@ -3625,6 +3623,7 @@ export function createSpaceView({
 
   function renderResidents(users) {
     latestUsersDocs = users;
+    culture.setHouseCount(users.filter((user) => normalizeSpaceHouses(user.spaceHouses).length).length);
     if (residentProfileDialog.open) {
       const resident = users.find((user) => user.id === residentProfileOwnerId);
       if (resident) renderAvatar(residentProfileAvatar, resident, 36);
@@ -3657,6 +3656,7 @@ export function createSpaceView({
       renderResidentStatus(isUserOnline(resident, now));
     },
     enter(visitCharacterId) {
+      culture.start();
       syncSpacePreviewZoom();
       const target = spaceNpcs.enter(visitCharacterId);
       spaceItems.startMail({ checkDelivery: true });
@@ -3680,6 +3680,7 @@ export function createSpaceView({
       phrasebook.close();
       spaceItems.close();
       houseInterior.close();
+      culture.stop();
       residentProfileDialog.close();
       spaceHousing.cancel();
     },
@@ -3692,6 +3693,7 @@ export function createSpaceView({
       unsubscribeHouseMessages = null;
       closeProfileEditForm();
       houseInterior.close();
+      culture.stop();
       residentProfileDialog.close();
       spaceNpcs.leave();
       phrasebook.close();

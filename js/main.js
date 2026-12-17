@@ -324,6 +324,9 @@ const deleteAccountButton = document.getElementById("delete-account");
 const deleteAccountModal = document.getElementById("delete-account-modal");
 const confirmDeleteAccount = document.getElementById("confirm-delete-account");
 const cancelDeleteAccount = document.getElementById("cancel-delete-account");
+const deleteAccountFinal = document.getElementById("delete-account-final");
+const confirmDeleteFinal = document.getElementById("confirm-delete-account-final");
+const cancelDeleteFinal = document.getElementById("cancel-delete-account-final");
 const deleteAccountMessage = document.getElementById("delete-account-message");
 const closeRegister = document.getElementById("close-register");
 const registerModal = document.getElementById("register-modal");
@@ -889,37 +892,48 @@ logoutButton.addEventListener("click", () => {
   });
 });
 
-function closeDeleteAccountModal() {
-  if (confirmDeleteAccount.disabled) return;
-  deleteAccountModal.hidden = true;
-  deleteAccountMessage.textContent = "";
-}
+let deletionUid = null;
 
 deleteAccountButton.addEventListener("click", () => {
   const user = auth.currentUser;
-  if (!user || user.isAnonymous) return;
+  if (!user || user.isAnonymous || deleteAccountFinal.open) return;
+  deletionUid = user.uid;
   deleteAccountMessage.textContent = "";
-  deleteAccountModal.hidden = false;
-  cancelDeleteAccount.focus();
+  deleteAccountModal.showModal();
 });
 
-cancelDeleteAccount.addEventListener("click", closeDeleteAccountModal);
+cancelDeleteAccount.addEventListener("click", () => deleteAccountModal.close());
+cancelDeleteFinal.addEventListener("click", () => deleteAccountFinal.close());
 
-deleteAccountModal.addEventListener("click", (event) => {
-  if (event.target === deleteAccountModal) closeDeleteAccountModal();
+for (const dialog of [deleteAccountModal, deleteAccountFinal]) {
+  dialog.addEventListener("click", (event) => {
+    if (event.target !== dialog || confirmDeleteFinal.disabled) return;
+    const rect = dialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right ||
+        event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+  });
+}
+
+deleteAccountFinal.addEventListener("cancel", (event) => {
+  if (confirmDeleteFinal.disabled) event.preventDefault();
 });
 
-document.addEventListener("keydown", (event) => {
-  if (event.key !== "Escape" || deleteAccountModal.hidden) return;
-  closeDeleteAccountModal();
+confirmDeleteAccount.addEventListener("click", () => {
+  if (!deleteAccountModal.open) return;
+  deleteAccountModal.close();
+  if (auth.currentUser?.uid === deletionUid) deleteAccountFinal.showModal();
 });
 
-confirmDeleteAccount.addEventListener("click", async () => {
+confirmDeleteFinal.addEventListener("click", async () => {
+  if (!deleteAccountFinal.open || confirmDeleteFinal.disabled) return;
   const user = auth.currentUser;
-  if (!user || user.isAnonymous) return;
+  if (!user || user.isAnonymous || user.uid !== deletionUid) {
+    deleteAccountFinal.close();
+    return;
+  }
 
-  confirmDeleteAccount.disabled = true;
-  cancelDeleteAccount.disabled = true;
+  confirmDeleteFinal.disabled = true;
+  cancelDeleteFinal.disabled = true;
   deleteAccountMessage.textContent = "消しています...";
 
   const uid = user.uid;
@@ -956,7 +970,7 @@ confirmDeleteAccount.addEventListener("click", async () => {
     resetPlayMemory();
     guestName.value = "";
     homeNickname.textContent = "ゲストさん";
-    deleteAccountModal.hidden = true;
+    deleteAccountFinal.close();
     deleteAccountMessage.textContent = "";
     returnToTop();
     if (heartbeatTimer) {
@@ -970,8 +984,8 @@ confirmDeleteAccount.addEventListener("click", async () => {
         ? "もう一度ログインしてから、アカウントを消してね。"
         : "消せませんでした。もう一度試してね。";
   } finally {
-    confirmDeleteAccount.disabled = false;
-    cancelDeleteAccount.disabled = false;
+    confirmDeleteFinal.disabled = false;
+    cancelDeleteFinal.disabled = false;
   }
 });
 
