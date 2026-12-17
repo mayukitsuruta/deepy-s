@@ -33,10 +33,39 @@ html.touch-input :is(button, a, [tabindex]):focus:not(input, textarea, select, [
   overflow: hidden;
 }
 
-/* 横長のスマホでは、背景イラスト全体（キャラクターとロゴ）が画面内に収まる */
+.first-view-logo {
+  display: none;
+}
+
+/* 横長のスマホは背景を画面いっぱいにし、ロゴだけ右下に置く */
 html.is-phone-landscape .first-view {
   height: 100dvh;
-  background-size: contain;
+  background-image: url("../images/deepy-fv-bg.png");
+  background-size: cover;
+  background-position: center 42%;
+}
+
+html.is-phone-landscape .first-view-logo {
+  display: block;
+  position: absolute;
+  z-index: 1;
+  right: max(18px, env(safe-area-inset-right), var(--phone-cutout-right, 0px));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  width: min(34vh, 300px);
+  height: auto;
+  pointer-events: none;
+}
+
+html.is-phone-landscape .meet-button {
+  z-index: 2;
+}
+
+html.is-phone-landscape.cutout-right .landing-rail {
+  right: var(--phone-cutout-right, 0px);
+}
+
+html.is-phone-landscape .bgm-toggle {
+  right: max(14px, env(safe-area-inset-right), var(--phone-cutout-right, 0px));
 }
 
 @media (orientation: landscape) and (max-height: 520px) {
@@ -10139,13 +10168,13 @@ html.is-phone-landscape .character-carousel {
   touch-action: manipulation;
 }
 
-/* 横長の端末では、縮小表示で安全領域が過小になる場合もカメラを避ける。 */
+/* 横長の端末では、縮小表示で安全領域が過小になる場合もダイナミックアイランドを避ける。 */
 @media (min-aspect-ratio: 19/10) {
-  html.is-phone-landscape:not(.cutout-right) .space-mode {
+  html.is-phone-landscape:not(.cutout-right) {
     --phone-cutout-left: 6vw;
   }
 
-  html.is-phone-landscape.cutout-right .space-mode {
+  html.is-phone-landscape.cutout-right {
     --phone-cutout-right: 6vw;
   }
 }
@@ -10172,6 +10201,25 @@ html.is-phone-landscape .space-view {
 
   html.is-phone-landscape.cutout-right #home-screen.space-mode {
     --phone-safe-left: 0px;
+  }
+
+  html.is-phone-landscape #home-screen:not(.space-mode) {
+    --phone-safe-left: max(env(safe-area-inset-left, 0px), var(--phone-cutout-left, 0px));
+    --phone-safe-right: max(env(safe-area-inset-right, 0px), var(--phone-cutout-right, 0px));
+    --home-sidebar-width: calc(235px + var(--phone-safe-left));
+  }
+
+  html.is-phone-landscape.cutout-right #home-screen:not(.space-mode) {
+    --phone-safe-left: 0px;
+    --home-sidebar-width: 235px;
+  }
+
+  html.is-phone-landscape #home-screen:not(.space-mode) .home-sidebar {
+    padding-left: calc(16px + var(--phone-safe-left, 0px));
+  }
+
+  html.is-phone-landscape.cutout-right #home-screen:not(.space-mode) .home-main {
+    margin-right: var(--phone-safe-right, 0px);
   }
 
   html.is-phone-landscape .space-mode .home-main {

@@ -16,6 +16,7 @@ const screens = {
   result: document.getElementById("diagnosis-result"),
 };
 const startButton = document.getElementById("diagnosis-start-button");
+const backButton = document.getElementById("diagnosis-back");
 const redoButton = document.getElementById("diagnosis-redo");
 const chatLog = document.getElementById("diagnosis-chat");
 const chatScroll = chatLog.parentElement;
@@ -165,6 +166,7 @@ function renderChat() {
     nodes.push(el("div", "diagnosis-chat-spacer"));
   }
 
+  if (backButton) backButton.hidden = currentIndex <= 0;
   chatLog.replaceChildren(...nodes);
   chatLog.querySelectorAll("img").forEach((img) => {
     if (!img.complete) img.addEventListener("load", scrollCurrentQuestion, { once: true });
@@ -175,6 +177,12 @@ function renderChat() {
 function selectOption(index) {
   answers[currentIndex] = index;
   currentIndex += 1;
+  renderChat();
+}
+
+function goBack() {
+  if (currentIndex <= 0) return;
+  currentIndex -= 1;
   renderChat();
 }
 
@@ -374,4 +382,5 @@ function restart() {
 }
 
 startButton.addEventListener("click", start);
+backButton?.addEventListener("click", goBack);
 redoButton.addEventListener("click", restart);

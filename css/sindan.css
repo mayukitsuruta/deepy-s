@@ -245,7 +245,9 @@
 .diagnosis-chat-dock {
   flex: none;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
   padding: 12px 22px max(16px, env(safe-area-inset-bottom));
   background: transparent;
 }
@@ -400,7 +402,8 @@
 }
 
 .diagnosis-chat-next,
-.diagnosis-chat-redo {
+.diagnosis-chat-redo,
+.diagnosis-chat-back {
   position: relative;
   display: flex;
   align-items: center;
@@ -420,10 +423,32 @@
   color: #f08a1f;
 }
 
-.diagnosis-chat-redo {
+.diagnosis-chat-next,
+.diagnosis-chat-redo,
+.diagnosis-chat-back {
+  transition: scale 0.18s ease;
+}
+
+.diagnosis-chat-redo,
+.diagnosis-chat-back {
   background: #fff;
   color: #5a3418;
   box-shadow: 0 2px 0 rgba(90, 52, 24, 0.12);
+}
+
+@media (hover: hover) {
+  .diagnosis-chat-next:hover,
+  .diagnosis-chat-redo:hover,
+  .diagnosis-chat-back:hover,
+  .diagnosis-chat-next:focus-visible,
+  .diagnosis-chat-redo:focus-visible,
+  .diagnosis-chat-back:focus-visible {
+    scale: 1.05;
+  }
+}
+
+.diagnosis-chat-back[hidden] {
+  display: none;
 }
 
 .diagnosis-chat-chevron {
@@ -439,7 +464,8 @@
   right: 18px;
 }
 
-.diagnosis-chat-redo .diagnosis-chat-chevron {
+.diagnosis-chat-redo .diagnosis-chat-chevron,
+.diagnosis-chat-back .diagnosis-chat-chevron {
   left: 18px;
 }
 
@@ -1356,8 +1382,20 @@ html.is-phone-landscape .diagnosis-guide-button {
   }
 
   .diagnosis-top-button:hover,
-  .diagnosis-top-button:active {
+  .diagnosis-top-button:active,
+  .diagnosis-chat-next:hover,
+  .diagnosis-chat-redo:hover,
+  .diagnosis-chat-back:hover,
+  .diagnosis-chat-next:focus-visible,
+  .diagnosis-chat-redo:focus-visible,
+  .diagnosis-chat-back:focus-visible {
     scale: 1;
+  }
+
+  .diagnosis-chat-next,
+  .diagnosis-chat-redo,
+  .diagnosis-chat-back {
+    transition: none;
   }
 }
 
